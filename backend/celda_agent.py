@@ -31,6 +31,7 @@ Variables de entorno (todas opcionales; tabla en docs/variables_entorno.md):
     AETHER_CELL_STREAM_FPS  cuadros por segundo del video (def. 10, 1 a 30)
     CELDA_HMI_CLAVE / CELDA_HMI_USUARIO   cuenta de la HMI (sin clave nadie inicia sesión)
     LINE_VISION_CAMERA_*  INDEX / BACKEND / FOURCC / WIDTH / HEIGHT (def. 0, v4l2, MJPG, 640x480)
+    LINE_VISION_CAMERA_URL  base de la SICK Inspector PIM60 (p. ej. http://192.168.1.110); si está, manda sobre INDEX
 """
 
 import logging
@@ -162,7 +163,8 @@ def _crear_procesador():
 
 
 publicador = AgentCameraPublisher(
-    camera_index=int(os.environ.get("LINE_VISION_CAMERA_INDEX", "0")),
+    # Con LINE_VISION_CAMERA_URL (p. ej. http://192.168.1.110) se usa la SICK PIM60 por red en vez de la USB.
+    camera_index=os.environ.get("LINE_VISION_CAMERA_URL", "").strip() or int(os.environ.get("LINE_VISION_CAMERA_INDEX", "0")),
     make_processor=_crear_procesador,
     label="line-vision",
     jpeg_quality=JPEG_QUALITY,
