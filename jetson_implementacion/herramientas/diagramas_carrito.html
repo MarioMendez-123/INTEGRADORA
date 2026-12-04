@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagramas del carrito Aether</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hoja de banco de taller, clara y paciente, para alguien que nunca ha armado un robot.
+   IDEA: los planos de servicio del carrito: lo que ya funciona dibujado en firme, lo que falta punteado, y una ruta de energía paso a paso.
+   PICTURE: tres esquemas grandes (verificado, lo que falta con la torre de motores a pasos, Jetson a la pila).
+   COLOUR and TYPE: verde de placa; rojo 12 V, naranja 18 V, ámbar 5 V, azul señales, turquesa USB, gris punteado lo que falta; Barlow.
+   LAYOUT: título y resumen, índice, cada diagrama a todo lo ancho con su tabla debajo; en teléfono el dibujo se desliza de lado. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f1,#0e1813);--ink:light-dark(#10201a,#e5eee8);--mut:light-dark(#4d5d55,#9fb2a8);
+--card:light-dark(#fff,#15241c);--line:light-dark(#cfd9d2,#2a3d33);--pcb:light-dark(#1f6b45,#3fa874);--v12:#d6342a;--v18:#e8590c;--v5:#d99000;
+--sig:light-dark(#1d6fd6,#5c9cf0);--usb:light-dark(#0b8a8a,#3cc6c6);--pend:light-dark(#8a958f,#7d8c85);--box:light-dark(#f7faf7,#1b2c23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px);max-width:1240px;margin:auto}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:32px;margin-top:.3em}h3{font-size:22px;margin-top:1em}
+p{max-width:72ch;margin:.4em 0}.mut{color:var(--mut)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+nav.scroll a{flex:none;font-weight:600;color:var(--ink);text-decoration:none;border:2px solid var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center}
+nav.scroll a:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:18px 0}
+.cifras div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.cifras b{display:block;font:700 30px "Barlow Semi Condensed",sans-serif}
+figure{margin:14px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.dib{overflow-x:auto}.dib svg{display:block;width:100%;min-width:780px;height:auto}
+figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+svg text{font-family:Barlow,sans-serif;font-size:13px;fill:currentColor}
+svg .t{font:700 15px "Barlow Semi Condensed",sans-serif}
+svg .s{font-size:12px;fill:var(--mut)}
+svg .ok{font-size:12px;fill:var(--pcb);font-weight:600}
+svg .b{fill:var(--box);stroke:currentColor;stroke-width:1.5}
+svg .pz{fill:none;stroke:var(--line);stroke-width:1.5}
+svg .p{fill:none;stroke:var(--pend);stroke-width:2;stroke-dasharray:7 5}
+svg .bp{fill:var(--box);stroke:var(--pend);stroke-width:2;stroke-dasharray:7 5}
+svg .w12{stroke:var(--v12);stroke-width:3;fill:none}svg .w18{stroke:var(--v18);stroke-width:3;fill:none}svg .w5{stroke:var(--v5);stroke-width:3;fill:none}
+svg .wg{stroke:currentColor;stroke-width:2.5;fill:none}svg .ws{stroke:var(--sig);stroke-width:2;fill:none}svg .wu{stroke:var(--usb);stroke-width:3;fill:none}
+svg .nw{stroke:var(--sig);stroke-width:3.5;fill:none;stroke-dasharray:10 6}
+svg .dot{fill:currentColor}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:12px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:700}
+.ley{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}
+.ley span{display:inline-flex;align-items:center;gap:6px}.ley i{display:inline-block;width:28px;height:0;border-top:3px solid}
+.paso{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.num{width:44px;height:44px;border-radius:50%;background:var(--pcb);color:#fff;display:grid;place-items:center;font:700 22px "Barlow Semi Condensed",sans-serif}
+.paso ul,.paso ol{margin:.3em 0;padding-left:1.2em}.paso li{margin:.25em 0}
+.alto{border:2px solid var(--v12);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--card)}
+.alto b{color:var(--v12)}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+code{font-size:.92em;overflow-wrap:anywhere}
+html{scroll-padding-top:16px}
+@media(max-width:700px){.dos{grid-template-columns:minmax(0,1fr)}.paso{grid-template-columns:minmax(0,1fr)}h2{font-size:27px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:600}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<section class="band">
+<h1>Diagramas del carrito Aether</h1>
+<p>Al 3 de diciembre de 2026 ya funciona la base de las ruedas: pila, fusibles, paro, relé, step-up, los dos M0601, la placa con el ESP32 y el USB a la Jetson. Faltan la brújula y los sensores, la Jetson con la pila y toda la torre de motores a pasos.</p>
+<div class="cifras">
+<div><b>15</b>conexiones verificadas</div>
+<div><b>9</b>grupos por conectar</div>
+<div><b>2</b>M0601 con ID 1 y 2</div>
+<div><b>0.10 m/s</b>velocidad de las pruebas</div>
+</div>
+<nav class="scroll" aria-label="Secciones"><a href="#verificado">1 · Verificado</a><a href="#falta">2 · Lo que falta</a><a href="#pasos">2b · Motores a pasos</a><a href="#jetson">3 · Jetson a la pila</a></nav>
+<div class="ley"><span><i style="border-color:var(--v12)"></i>12 V</span><span><i style="border-color:var(--v18)"></i>18 V</span><span><i style="border-color:var(--v5)"></i>5 V</span><span><i style="border-color:var(--sig)"></i>señal</span><span><i style="border-color:var(--usb)"></i>USB</span><span><i style="border-color:currentColor"></i>tierra</span><span><i style="border-color:var(--pend);border-top-style:dashed"></i>falta</span><span><i style="border-color:var(--sig);border-top-style:dashed;border-top-width:4px"></i>cable nuevo (diagrama 3)</span></div>
+</section>
+
+<section class="band" id="verificado">
+<h2>1 · Lo que ya está conectado y verificado</h2>
+<p>Todo lo de este dibujo se probó con el carrito real (las marcas ✓ dicen cómo). Las llantas siempre estuvieron en el aire.</p>
+<figure><div class="dib">
+<svg viewBox="0 0 1200 640" role="img" aria-label="Conexiones verificadas: pila, fusible de 5 A, KCD1, XL4005, placa con ESP32 y MAX485, paro y relé, fusible de 10 A, step-up de 18 V, dos M0601 por RS485, divisor del paro en GPIO34 y USB a la Jetson">
+<rect class="b" x="30" y="255" width="120" height="120" rx="10"/><text class="t" x="90" y="300" text-anchor="middle">Pila</text><text x="90" y="322" text-anchor="middle">BR-1224</text><text x="90" y="342" text-anchor="middle">12 V 24 Ah</text>
+<polyline class="w12" points="150,285 175,285 175,90 200,90"/><polyline class="w12" points="175,285 175,430 200,430"/><circle class="dot" cx="175" cy="285" r="4"/>
+<rect class="b" x="200" y="65" width="100" height="50" rx="8"/><text class="t" x="250" y="95" text-anchor="middle">Fusible 5 A</text>
+<rect class="b" x="200" y="405" width="100" height="50" rx="8"/><text class="t" x="250" y="435" text-anchor="middle">Fusible 10 A</text><text class="s" x="250" y="472" text-anchor="middle">plano: 15 A</text>
+<line class="w12" x1="300" y1="90" x2="330" y2="90"/>
+<rect class="b" x="330" y="65" width="100" height="50" rx="8"/><text class="t" x="380" y="95" text-anchor="middle">KCD1</text>
+<line class="w12" x1="430" y1="90" x2="490" y2="90"/><circle class="dot" cx="455" cy="90" r="4"/>
+<rect class="b" x="490" y="55" width="140" height="70" rx="8"/><text class="t" x="560" y="84" text-anchor="middle">XL4005</text><text x="560" y="104" text-anchor="middle">12 → 5.0 V</text>
+<text class="ok" x="560" y="142" text-anchor="middle">✓ 5.08 V en J2</text>
+<line class="w5" x1="630" y1="90" x2="690" y2="90"/><text class="s" x="660" y="80" text-anchor="middle">J2</text>
+<rect class="pz" x="690" y="30" width="320" height="270" rx="12"/><text class="s" x="705" y="292">placa (zócalos)</text>
+<rect class="b" x="705" y="62" width="135" height="95" rx="8"/><text class="t" x="772" y="90" text-anchor="middle">ESP32 38 pines</text><text x="772" y="110" text-anchor="middle">de cabeza</text><text class="s" x="772" y="130" text-anchor="middle">motor_control</text>
+<rect class="b" x="870" y="62" width="125" height="95" rx="8"/><text class="t" x="932" y="90" text-anchor="middle">MAX485</text><text x="932" y="110" text-anchor="middle">+ convertidor</text><text class="s" x="932" y="130" text-anchor="middle">de cabeza</text>
+<line class="ws" x1="840" y1="110" x2="870" y2="110"/><text class="s" x="855" y="174" text-anchor="middle">17 · 4 · 16</text>
+<rect class="b" x="705" y="190" width="135" height="90" rx="8"/><text class="t" x="772" y="214" text-anchor="middle">Divisor del paro</text><text class="ok" x="772" y="236" text-anchor="middle">✓ ≈2 V suelto</text><text class="ok" x="772" y="256" text-anchor="middle">✓ 142 mV apretado</text>
+<line class="ws" x1="772" y1="190" x2="772" y2="157"/><text class="s" x="780" y="180">GPIO34</text>
+<rect class="b" x="870" y="200" width="125" height="60" rx="8"/><text class="t" x="932" y="228" text-anchor="middle">J3</text><text class="s" x="932" y="247" text-anchor="middle">A · B · GND</text>
+<line class="ws" x1="932" y1="157" x2="932" y2="200"/>
+<rect class="b" x="1050" y="40" width="130" height="80" rx="8"/><text class="t" x="1115" y="70" text-anchor="middle">Jetson</text><text class="s" x="1115" y="90" text-anchor="middle">cargador de pared</text><text class="s" x="1115" y="107" text-anchor="middle">/dev/ttyUSB0</text>
+<rect class="b" x="1050" y="165" width="130" height="45" rx="8"/><text x="1115" y="193" text-anchor="middle">Cámara USB</text>
+<line class="wu" x1="1115" y1="165" x2="1115" y2="120"/>
+<polyline class="wu" points="772,62 772,22 1030,22 1030,80 1050,80"/><text class="ok" x="900" y="16" text-anchor="middle">✓ USB de datos sin 5 V · 115200</text>
+<rect class="b" x="330" y="185" width="100" height="50" rx="8"/><text class="t" x="380" y="215" text-anchor="middle">Paro (NC)</text>
+<polyline class="w12" points="455,90 455,160 380,160 380,185"/>
+<line class="w12" x1="430" y1="210" x2="490" y2="210"/><text class="ok" x="380" y="258" text-anchor="middle">✓ apretado corta</text>
+<rect class="b" x="490" y="185" width="140" height="270" rx="8"/><line class="pz" x1="490" y1="300" x2="630" y2="300"/>
+<text class="t" x="560" y="214" text-anchor="middle">Relé · bobina</text><text class="s" x="560" y="234" text-anchor="middle">DC+ ← paro</text>
+<line stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 4" x1="560" y1="245" x2="560" y2="395"/><text class="s" x="568" y="330">cierra</text>
+<text class="t" x="560" y="425" text-anchor="middle">contacto</text><text class="s" x="560" y="444" text-anchor="middle">COM → NO</text>
+<line class="w12" x1="300" y1="430" x2="490" y2="430"/>
+<line class="w12" x1="630" y1="430" x2="690" y2="430"/><circle class="dot" cx="660" cy="430" r="4"/>
+<polyline class="w12" points="660,430 660,250 705,250"/><text class="s" x="667" y="345">J13 PARO</text>
+<rect class="b" x="690" y="395" width="140" height="70" rx="8"/><text class="t" x="760" y="424" text-anchor="middle">Step-up</text><text x="760" y="444" text-anchor="middle">12 → 18 V</text>
+<polyline class="w18" points="830,430 865,430 865,387 900,387"/><polyline class="w18" points="865,430 865,497 900,497"/><circle class="dot" cx="865" cy="430" r="4"/>
+<text class="ok" x="760" y="485" text-anchor="middle">✓ 18 V</text>
+<rect class="b" x="900" y="360" width="170" height="55" rx="8"/><text class="t" x="985" y="385" text-anchor="middle">M0601 izquierdo</text><text x="985" y="404" text-anchor="middle">ID 1</text>
+<rect class="b" x="900" y="470" width="170" height="55" rx="8"/><text class="t" x="985" y="495" text-anchor="middle">M0601 derecho</text><text x="985" y="514" text-anchor="middle">ID 2</text>
+<text class="ok" x="985" y="545" text-anchor="middle">✓ contestan y giran</text>
+<polyline class="ws" points="995,230 1120,230 1120,497 1070,497"/><polyline class="ws" points="1120,387 1070,387"/><circle class="dot" cx="1120" cy="387" r="4" fill="var(--sig)"/>
+<text class="s" x="1127" y="300">RS485</text>
+<polyline class="wg" points="90,375 90,600 1150,600"/><line class="wg" x1="560" y1="455" x2="560" y2="600"/><line class="wg" x1="805" y1="465" x2="805" y2="600"/><line class="wg" x1="850" y1="300" x2="850" y2="600"/>
+<text x="620" y="622" text-anchor="middle">Tierra común (pila −)</text><text class="ok" x="620" y="590" text-anchor="middle">✓ pila − ↔ J2 GND pita</text>
+</svg></div>
+<figcaption>Dos ramas desde la pila: la de 5 A (lógica, siempre encendida con el KCD1) y la de 10 A (motores, solo si el paro está suelto). El hilo J13 PARO sale de la entrada del step-up: así el ESP32 ve lo mismo que reciben los motores.</figcaption></figure>
+<table class="stack"><thead><tr><th>Conexión</th><th>Cómo quedó</th><th>Prueba</th></tr></thead><tbody>
+<tr><td>Pila → 5 A → KCD1 → XL4005 → J2</td><td>5.0–5.1 V; J2 +12V AUX desconectado a propósito</td><td>J2 a 5.08 V; el ESP32 enciende con el fusible</td></tr>
+<tr><td>XL4005 IN+ → paro NC → bobina del relé</td><td>El paro corta la bobina</td><td>Apretado: motores sin 18 V</td></tr>
+<tr><td>Pila → 10 A → relé COM→NO → step-up → M0601</td><td>Rojo pin 1 = +18 V, negro pin 2 = GND</td><td>Los dos giran en el aire</td></tr>
+<tr><td>ESP32 → MAX485 → J3 → M0601</td><td>GPIO17 DI, GPIO4 DE+RE, RO → HV1 → LV1 → GPIO16; blanco A, naranja B, café GND</td><td>ID 1 e ID 2 contestan con CRC correcto</td></tr>
+<tr><td>J13 PARO → 100 kΩ → GPIO34 → 20 kΩ + 100 nF → GND</td><td>Hilo de GPIO34 resoldado en la unión (estaba del lado de 0 V)</td><td>2060 mV suelto, 142 mV apretado, REARME funciona</td></tr>
+<tr><td>ESP32 → Jetson (USB) y cámara → Jetson</td><td>Cable de datos nuevo, sin 5 V; ModemManager apagado</td><td>Datos 100 % limpios; joystick y programas mueven las ruedas</td></tr>
+</tbody></table>
+<p class="mut">Lista completa con fechas: <code>jetson_implementacion/CONEXIONES_VERIFICADAS.md</code>.</p>
+</section>
+
+<section class="band" id="falta">
+<h2>2 · Lo que falta conectar</h2>
+<p>Punteado = todavía no está. Cada cosa entra a la placa por su bornera; el número es el GPIO del ESP32 (plano rev. 3.29).</p>
+<figure><div class="dib">
+<svg viewBox="0 0 1200 460" role="img" aria-label="Pendientes alrededor del ESP32: Jetson a la pila, medición de batería, voltímetro, paro desde la bobina del relé, BNO055, cuatro VL53L0X, servo, finales de carrera y la torre">
+<rect class="b" x="470" y="150" width="260" height="150" rx="10"/><text class="t" x="600" y="210" text-anchor="middle">ESP32 en la placa</text><text class="s" x="600" y="232" text-anchor="middle">ya funciona (diagrama 1)</text>
+<rect class="bp" x="40" y="30" width="300" height="70" rx="8"/><text class="t" x="190" y="58" text-anchor="middle">Jetson ← pila (C19)</text><text class="s" x="190" y="80" text-anchor="middle">plug 5.5 × 2.5 · ver diagrama 3</text>
+<rect class="bp" x="40" y="130" width="300" height="70" rx="8"/><text class="t" x="190" y="158" text-anchor="middle">Medición de batería</text><text class="s" x="190" y="180" text-anchor="middle">J2 +12V AUX → 100 k / 20 k → GPIO39</text>
+<rect class="bp" x="40" y="230" width="300" height="60" rx="8"/><text class="t" x="190" y="258" text-anchor="middle">Voltímetro (C24)</text><text class="s" x="190" y="278" text-anchor="middle">XL4005 IN+ / IN−</text>
+<rect class="bp" x="40" y="320" width="300" height="70" rx="8"/><text class="t" x="190" y="348" text-anchor="middle">J13 PARO desde K1:DC+</text><text class="s" x="190" y="370" text-anchor="middle">opcional: hoy sale del step-up y funciona</text>
+<rect class="bp" x="860" y="30" width="300" height="70" rx="8"/><text class="t" x="1010" y="58" text-anchor="middle">BNO055 (brújula)</text><text class="s" x="1010" y="80" text-anchor="middle">J5 · SDA 21 · SCL 22 · 0x28 · 3.3 V</text>
+<rect class="bp" x="860" y="125" width="300" height="90" rx="8"/><text class="t" x="1010" y="153" text-anchor="middle">4 × VL53L0X (distancia)</text><text class="s" x="1010" y="175" text-anchor="middle">bus I²C en J5 · XSHUT en J6</text><text class="s" x="1010" y="195" text-anchor="middle">frente 32 · izq 33 · der 15 · pila sin XSHUT</text>
+<rect class="bp" x="860" y="240" width="300" height="60" rx="8"/><text class="t" x="1010" y="268" text-anchor="middle">Servo MG90S (uña)</text><text class="s" x="1010" y="288" text-anchor="middle">J11 · SIG GPIO5 · 5 V del XL4005</text>
+<rect class="bp" x="860" y="325" width="300" height="70" rx="8"/><text class="t" x="1010" y="353" text-anchor="middle">Finales de carrera (NC)</text><text class="s" x="1010" y="375" text-anchor="middle">J4: 18 · 19 · 23 · J13 FC4: 35</text>
+<rect class="bp" x="470" y="350" width="260" height="70" rx="8"/><text class="t" x="600" y="378" text-anchor="middle">Torre: 3 A4988 + 3 NEMA 17</text><text class="s" x="600" y="400" text-anchor="middle">J1 · J7 · J8 · J9 → diagrama 2b</text>
+<polyline class="p" points="340,165 405,165 405,175 470,175"/><polyline class="p" points="340,260 405,260 405,215 470,215"/><polyline class="p" points="340,355 405,355 405,255 470,255"/>
+<polyline class="p" points="860,65 795,65 795,170 730,170"/><polyline class="p" points="860,170 795,170"/><polyline class="p" points="860,270 795,270 795,230 730,230"/><polyline class="p" points="860,360 795,360 795,280 730,280"/>
+<line class="p" x1="600" y1="300" x2="600" y2="350"/>
+</svg></div>
+<figcaption>Sin la BNO055 no funcionan avanzar, girar, ir_a, acoplar ni las misiones; hoy solo mueven el carrito el joystick y adelante/atras/girar_ruedas/ruedas. Sin los VL53L0X no hay freno automático a 40 cm.</figcaption></figure>
+<div class="alto"><b>Antes de conectar J2 +12V AUX:</b> el 27 de noviembre entraron 12 V a la lógica (3V3 llegó a 4.2 V y se dañó un ESP32) con J2 +12V AUX o J13 conectados. J13 ya está bien; el +12V AUX se queda fuera hasta medir, con el ESP32 fuera, que el hueco de 3V3 siga en menos de 0.5 V con él puesto.</div>
+</section>
+
+<section class="band" id="pasos">
+<h2>2b · Cómo funciona el conjunto de motores a pasos</h2>
+<div class="dos">
+<div><p>La torre tiene <b>3 motores NEMA 17HS4401</b> (1.8° por paso, 200 pasos por vuelta). Ninguno sabe dónde está: el ESP32 cuenta los pulsos que manda y los <b>finales de carrera</b> le dan el cero (home).</p>
+<p>Cada motor tiene su <b>driver A4988</b>, que convierte pulsos en corriente para las 2 bobinas. Con MS1, MS2 y MS3 a 3.3 V trabaja en <b>1/16 de paso</b>: 3200 pulsos = 1 vuelta, más suave y silencioso.</p></div>
+<div><p><b>Elevador:</b> los A4988 #1 y #2 reciben el <b>mismo STEP (GPIO25) y DIR (GPIO26)</b>, así los dos husillos giran igual y la plataforma sube derecha. Husillo TR8 de 2 mm por vuelta (a verificar) = 1600 pulsos por mm.</p>
+<p><b>Empujador:</b> A4988 #3 con STEP GPIO27 y DIR GPIO14; piñón de 20 dientes sobre cremallera = 94.25 mm por vuelta, unos 34 pulsos por mm, carrera de 25 cm.</p></div>
+</div>
+<figure><div class="dib">
+<svg viewBox="0 0 1200 520" role="img" aria-label="Motores a pasos: el ESP32 manda STEP, DIR y ENABLE a tres A4988; los 12 V del relé entran por J1 y van en cadena; cada A4988 mueve un NEMA por J7, J8 o J9 hacia los husillos del elevador o el piñón del empujador">
+<rect class="bp" x="30" y="50" width="170" height="380" rx="10"/><text class="t" x="45" y="76">ESP32</text>
+<text class="s" x="190" y="90" text-anchor="end">GPIO25 STEP</text><text class="s" x="190" y="110" text-anchor="end">GPIO26 DIR</text><text class="s" x="190" y="130" text-anchor="end">GPIO13 EN</text>
+<text class="s" x="190" y="350" text-anchor="end">GPIO27 STEP</text><text class="s" x="190" y="370" text-anchor="end">GPIO14 DIR</text><text class="s" x="190" y="410" text-anchor="end">3V3 → VDD</text>
+<polyline class="p" points="200,85 330,85"/><polyline class="p" points="200,105 330,105"/><polyline class="p" points="200,125 330,125"/>
+<polyline class="p" points="255,85 255,215 330,215"/><polyline class="p" points="275,105 275,235 330,235"/><polyline class="p" points="295,125 295,255 330,255"/><polyline class="p" points="295,255 295,385 330,385"/>
+<polyline class="p" points="200,345 330,345"/><polyline class="p" points="200,365 330,365"/>
+<circle class="dot" cx="255" cy="85" r="4"/><circle class="dot" cx="275" cy="105" r="4"/><circle class="dot" cx="295" cy="125" r="4"/><circle class="dot" cx="295" cy="255" r="4"/>
+<text class="s" x="115" y="290" text-anchor="middle">EN con 10 kΩ a 3V3:</text><text class="s" x="115" y="306" text-anchor="middle">sueltos al arrancar</text>
+<rect class="bp" x="330" y="60" width="200" height="90" rx="8"/><text class="t" x="430" y="88" text-anchor="middle">A4988 #1</text><text class="s" x="430" y="108" text-anchor="middle">1/16 · Vref 0.80 V (R100)</text><text class="s" x="430" y="126" text-anchor="middle">RESET–SLEEP puenteados</text>
+<rect class="bp" x="330" y="190" width="200" height="90" rx="8"/><text class="t" x="430" y="218" text-anchor="middle">A4988 #2</text><text class="s" x="430" y="238" text-anchor="middle">mismo STEP y DIR que #1</text>
+<rect class="bp" x="330" y="320" width="200" height="90" rx="8"/><text class="t" x="430" y="348" text-anchor="middle">A4988 #3</text><text class="s" x="430" y="368" text-anchor="middle">propio STEP y DIR</text>
+<polyline class="w12" points="500,470 500,410"/><polyline class="w12" points="500,320 500,280"/><polyline class="w12" points="500,190 500,150"/>
+<text class="s" x="508" y="305">VMOT</text><text class="s" x="508" y="175">VMOT</text>
+<rect class="bp" x="380" y="470" width="300" height="42" rx="8"/><text x="530" y="496" text-anchor="middle">J1 · 12 V del relé (NO): el paro lo corta</text>
+<g class="s"><text x="545" y="140">100 µF</text><text x="545" y="270">100 µF</text><text x="545" y="400">100 µF</text></g>
+<polyline class="p" points="530,105 620,105"/><polyline class="p" points="530,235 620,235"/><polyline class="p" points="530,365 620,365"/>
+<rect class="bp" x="620" y="80" width="70" height="50" rx="6"/><text class="t" x="655" y="110" text-anchor="middle">J7</text>
+<rect class="bp" x="620" y="210" width="70" height="50" rx="6"/><text class="t" x="655" y="240" text-anchor="middle">J8</text>
+<rect class="bp" x="620" y="340" width="70" height="50" rx="6"/><text class="t" x="655" y="370" text-anchor="middle">J9</text>
+<polyline class="p" points="690,105 750,105"/><polyline class="p" points="690,235 750,235"/><polyline class="p" points="690,365 750,365"/>
+<text class="s" x="720" y="64" text-anchor="middle">2 bobinas</text>
+<rect class="bp" x="750" y="70" width="150" height="70" rx="8"/><text class="t" x="825" y="100" text-anchor="middle">NEMA elev. izq.</text><text class="s" x="825" y="120" text-anchor="middle">M3 · 1.0 A</text>
+<rect class="bp" x="750" y="200" width="150" height="70" rx="8"/><text class="t" x="825" y="230" text-anchor="middle">NEMA elev. der.</text><text class="s" x="825" y="250" text-anchor="middle">M4 · 1.0 A</text>
+<rect class="bp" x="750" y="330" width="150" height="70" rx="8"/><text class="t" x="825" y="360" text-anchor="middle">NEMA empujador</text><text class="s" x="825" y="380" text-anchor="middle">M5 · 1.0 A</text>
+<polyline class="p" points="900,105 940,105"/><polyline class="p" points="900,235 940,235"/><polyline class="p" points="900,365 940,365"/>
+<rect class="bp" x="940" y="60" width="230" height="95" rx="8"/><text class="t" x="1055" y="86" text-anchor="middle">Husillo TR8 izquierdo</text><text class="s" x="1055" y="106" text-anchor="middle">1600 pulsos/mm · home 38.35 cm</text><text class="s" x="1055" y="126" text-anchor="middle">final FC1 → GPIO18</text><text class="s" x="1055" y="144" text-anchor="middle">tope FC4 83.15 cm → GPIO35</text>
+<rect class="bp" x="940" y="190" width="230" height="90" rx="8"/><text class="t" x="1055" y="216" text-anchor="middle">Husillo TR8 derecho</text><text class="s" x="1055" y="236" text-anchor="middle">mismos pulsos que el izquierdo</text><text class="s" x="1055" y="256" text-anchor="middle">final FC2 → GPIO19</text>
+<rect class="bp" x="940" y="320" width="230" height="90" rx="8"/><text class="t" x="1055" y="346" text-anchor="middle">Piñón + cremallera</text><text class="s" x="1055" y="366" text-anchor="middle">~34 pulsos/mm · 25 cm · 80 mm/s</text><text class="s" x="1055" y="386" text-anchor="middle">home FC3 → GPIO23</text>
+</svg></div>
+<figcaption>Un pulso en STEP = 1/16 de paso; DIR decide el sentido; ENABLE en 0 da fuerza a los 3 motores a la vez. Los 12 V entran por J1 y van en cadena #3 → #2 → #1, cada driver con su capacitor de 100 µF.</figcaption></figure>
+<table class="stack"><thead><tr><th>Qué</th><th>Valor</th><th>Por qué importa</th></tr></thead><tbody>
+<tr><td>Corriente por motor</td><td>Vref 0.80 V (resistencia R100) o 0.54 V (R068) ≈ 1.0 A</td><td>Vref = corriente × 8 × R. Más corriente calienta el driver; menos, el motor se salta pasos</td></tr>
+<tr><td>Ajuste de Vref</td><td>Desarmador de plástico, sin motor conectado, entre el potenciómetro y GND</td><td>Se hace una vez por driver, antes de poner los NEMA</td></tr>
+<tr><td>Bobinas del NEMA</td><td>Los 2 cables con ~1.5 Ω entre sí son una bobina (1A–1B o 2A–2B)</td><td>Si gira al revés, se voltea solo una bobina</td></tr>
+<tr><td>Paro</td><td>Corta los 12 V de J1 (relé) y el firmware pone ENABLE en 1</td><td>El husillo de 2 mm se autobloquea: la plataforma no cae. Si fuera de 8 mm se cae (plan B de la guía)</td></tr>
+<tr><td>Finales de carrera</td><td>Contacto NC: un cable roto se lee como presionado</td><td>El eje se detiene en vez de chocar</td></tr>
+<tr><td>Firmware</td><td><b>No existe todavía</b> (Etapa 8 de PLAN.md)</td><td>Hay que aprobar primero las órdenes nuevas (home, altura, empujar, uña)</td></tr>
+</tbody></table>
+<div class="alto"><b>Nunca conectes ni desconectes un NEMA con su driver encendido:</b> quema el A4988. Apaga con el paro o el KCD1, espera 5 s y mide 0 V en J1 antes.</div>
+</section>
+
+<section class="band" id="jetson">
+<h2>3 · Energizar la Jetson con la pila</h2>
+<p>Hoy la Jetson usa su cargador de pared. Para montarla en el carrito se alimenta de la <b>rama de 5 A</b>, después del KCD1 (cable C19 del plano): la Jetson Orin Nano Super acepta de 9 a 20 V y la pila da 11.8 a 14.4 V. El paro no la apaga; el KCD1 sí.</p>
+<figure><div class="dib">
+<svg viewBox="0 0 1200 430" role="img" aria-label="Cable nuevo C19: de XL4005 IN+ al centro de un plug 5.5 por 2.5 y de XL4005 IN− al exterior, hasta la entrada de la Jetson; el multímetro debe marcar más 12 voltios con la punta roja en el centro">
+<rect class="b" x="30" y="150" width="120" height="110" rx="10"/><text class="t" x="90" y="195" text-anchor="middle">Pila</text><text x="90" y="217" text-anchor="middle">12 V</text>
+<polyline class="w12" points="150,175 170,175 170,100 190,100"/>
+<rect class="b" x="190" y="80" width="80" height="40" rx="6"/><text x="230" y="105" text-anchor="middle">XT60</text>
+<line class="w12" x1="270" y1="100" x2="310" y2="100"/>
+<rect class="b" x="310" y="75" width="100" height="50" rx="8"/><text class="t" x="360" y="105" text-anchor="middle">Fusible 5 A</text>
+<line class="w12" x1="410" y1="100" x2="450" y2="100"/>
+<rect class="b" x="450" y="75" width="100" height="50" rx="8"/><text class="t" x="500" y="105" text-anchor="middle">KCD1</text>
+<line class="w12" x1="550" y1="100" x2="590" y2="100"/>
+<rect class="b" x="590" y="60" width="160" height="110" rx="8"/><text class="t" x="670" y="88" text-anchor="middle">XL4005</text><text x="670" y="112" text-anchor="middle">IN+ (12 V)</text><text x="670" y="152" text-anchor="middle">IN− (tierra)</text>
+<text class="ok" x="725" y="190" text-anchor="middle">ya conectado</text>
+<polyline class="nw" points="750,107 960,107"/><text x="855" y="98" text-anchor="middle">rojo 18 AWG</text>
+<polyline class="nw" points="750,147 900,147 900,135 960,135"/><text x="840" y="170" text-anchor="middle">negro 18 AWG</text>
+<rect x="960" y="92" width="70" height="58" rx="6" fill="var(--box)" stroke="var(--sig)" stroke-width="2.5"/><text class="s" x="995" y="166" text-anchor="middle">plug 5.5 × 2.5</text>
+<line stroke="var(--sig)" stroke-width="3" x1="1030" y1="121" x2="1060" y2="121"/>
+<rect class="b" x="1060" y="70" width="120" height="100" rx="8"/><text class="t" x="1120" y="105" text-anchor="middle">Jetson</text><text class="s" x="1120" y="125" text-anchor="middle">entrada DC</text><text class="s" x="1120" y="143" text-anchor="middle">9–20 V</text>
+<polyline class="wg" points="90,260 90,330 670,330 670,170"/><text x="380" y="322" text-anchor="middle">pila − → step-up IN− → XL4005 IN− (tierra común, ya está)</text>
+<g transform="translate(780,230)">
+<circle cx="90" cy="90" r="78" fill="var(--box)" stroke="currentColor" stroke-width="2"/><circle cx="90" cy="90" r="52" fill="var(--bg)" stroke="currentColor" stroke-width="1.5"/><circle cx="90" cy="90" r="14" fill="var(--v12)"/>
+<text class="t" x="90" y="95" text-anchor="middle" style="fill:#fff">+</text><text class="t" x="90" y="160" text-anchor="middle">−</text>
+<text class="s" x="90" y="-4" text-anchor="middle">el plug visto de frente</text>
+<line stroke="var(--v12)" stroke-width="3" x1="104" y1="90" x2="230" y2="60"/><line stroke="currentColor" stroke-width="3" x1="160" y1="125" x2="230" y2="140"/>
+<rect class="b" x="230" y="40" width="140" height="120" rx="10"/><text class="t" x="300" y="80" text-anchor="middle">Multímetro</text><text style="font:700 26px 'Barlow Semi Condensed',sans-serif;fill:var(--pcb)" x="300" y="118" text-anchor="middle">+12.6 V</text><text class="s" x="300" y="142" text-anchor="middle">rojo al centro</text>
+</g>
+<text class="s" x="40" y="395">Si el multímetro marca −12 V, los cables están al revés: corrígelos antes de conectar la Jetson.</text>
+</svg></div>
+<figcaption>Solo se agrega un cable de 2 hilos (punteado azul). Todo lo demás ya existe y funciona. Centro del plug = + siempre.</figcaption></figure>
+
+<h3>Material (plano rev. 3.29, cable C19)</h3>
+<ul>
+<li>2 tramos de cable <b>18 AWG</b>, uno rojo y uno negro, con la longitud de la XL4005 a la Jetson más ~15 cm de holgura.</li>
+<li>1 <b>plug macho 5.5 × 2.5 mm</b> (el de la entrada DC de la Jetson), con tornillos o para soldar.</li>
+<li>Termofit, cautín y estaño (o casquillos/ferrules para el tornillo), pinzas pelacables, desarmador.</li>
+<li>Multímetro. Cinta o marcador para etiquetar las 2 puntas del cable ("C19 +" y "C19 −").</li>
+</ul>
+
+<div class="alto"><b>Riesgos, antes de empezar:</b>
+<ul>
+<li><b>Polaridad al revés</b> en el plug daña la Jetson: se mide antes de conectarla (paso 5).</li>
+<li><b>Apagar con el KCD1 a la Jetson encendida</b> puede corromper su disco: primero se apaga desde Ubuntu (paso 9).</li>
+<li>El tornillo IN+ de la XL4005 ya tiene cables (KCD1, paro, voltímetro). Si no entra otro bien apretado, une los cables antes del tornillo con un empalme soldado y termofit, o con un conector de palanca; nunca a medio apretar.</li>
+<li>No uses J2 +12V AUX ni la salida de 5 V de la XL4005 para la Jetson.</li>
+</ul></div>
+
+<div class="paso"><div class="num">1</div><div><b>Todo apagado.</b> Paro apretado, KCD1 en apagado, saca los fusibles de 5 A y 10 A. La Jetson sigue con su cargador de pared por ahora.</div></div>
+<div class="paso"><div class="num">2</div><div><b>Revisa la pila.</b> Multímetro en V DC sobre los bornes: <b>12.2 V o más</b> (cargada marca ~12.8 V). Si marca menos de 12 V, cárgala primero.</div></div>
+<div class="paso"><div class="num">3</div><div><b>Arma el cable C19.</b> Abre el plug: el <b>rojo al pin del centro</b>, el <b>negro a la camisa de afuera</b>. Suelda o atornilla, pon termofit y cierra. Con el multímetro en continuidad: centro ↔ punta roja pita, afuera ↔ punta negra pita, roja ↔ negra <b>no</b> pita.</div></div>
+<div class="paso"><div class="num">4</div><div><b>Conecta el otro extremo.</b> Rojo al tornillo <b>IN+ de la XL4005</b> (12 V después del KCD1). Negro al tornillo <b>IN− de la XL4005</b> (tierra común). Jala cada cable suave: no debe salirse. El plug queda colgando, <b>sin</b> conectar a la Jetson.</div></div>
+<div class="paso"><div class="num">5</div><div><b>Mide la polaridad.</b> Pon solo el fusible de 5 A y enciende el KCD1. Punta roja en el <b>centro</b> del plug, negra en la <b>camisa</b>: debe marcar <b>+11.8 a +13 V</b> (positivo). Si sale negativo, apaga el KCD1 y voltea los cables en la XL4005. Apaga el KCD1.</div></div>
+<div class="paso"><div class="num">6</div><div><b>Apaga la Jetson bien.</b> Desde Ubuntu: menú de apagado → Apagar (o <code>sudo shutdown -h now</code> en una terminal). Espera a que se apague el LED verde y el ventilador. Desconecta el cargador de pared.</div></div>
+<div class="paso"><div class="num">7</div><div><b>Conecta el plug a la Jetson</b> (KCD1 todavía apagado). Revisa que la Jetson esté atornillada en su placa con separadores, que el USB del ESP32 y el de la cámara sigan puestos y que ningún cable de potencia roce la tarjeta.</div></div>
+<div class="paso"><div class="num">8</div><div><b>Enciende.</b> KCD1 → la Jetson arranca sola (LED verde) en ~1 minuto, y el ESP32 también. Después, con las llantas en el aire, pon el fusible de 10 A y suelta el paro: la Jetson <b>no</b> debe reiniciarse cuando los motores reciben 18 V. Abre el simulador (icono "Aether Simulador") y comprueba que diga "ESP32 real conectado".</div></div>
+<div class="paso"><div class="num">9</div><div><b>Para apagar, siempre en este orden:</b> aprieta el paro → apaga la Jetson desde Ubuntu → espera a que se apague el LED → KCD1 en apagado. Para cargar la pila, quita los fusibles.</div></div>
+
+<h3>Montaje en el carrito (guía 3.21)</h3>
+<ul>
+<li>Jetson sobre su placa de MDF en el <b>marco superior trasero</b>, con separadores, puertos hacia atrás.</li>
+<li>Cámara arriba al frente en su repisa, mirando a la banda ~6° hacia abajo; su USB a la Jetson.</li>
+<li>Potencia (14–18 AWG) por un lado y señal (22 AWG, USB, I²C, RS485) por otro, un cincho cada ~10 cm, cada cable etiquetado en sus dos puntas.</li>
+<li>El paro, al alcance de la mano en cualquier momento.</li>
+</ul>
+<p class="mut">Consumo estimado de la rama de 5 A con la Jetson: Jetson hasta ~2.1 A a 12 V en modo 25 W, más ESP32, MAX485, relé y servo: alrededor de 3 A. No comprobado: mídelo con el multímetro en 10 A la primera vez.</p>
+</section>
+</body></html>

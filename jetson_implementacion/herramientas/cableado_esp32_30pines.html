@@ -1,0 +1,154 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cableado ESP32 de 30 pines y MAX485</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#fff;color:#111;text-align:center}
+nav{padding:6px;background:#f2f2f2;border-bottom:1px solid #ccc}
+button{font-size:19px;padding:7px 16px;margin:3px;border:1px solid #888;border-radius:6px;background:#fff;cursor:pointer}
+button.on{background:#111;color:#fff}
+#t{font-size:21px;margin:8px auto;min-height:70px;max-width:1100px}
+svg{width:100%;max-width:1200px;max-height:80vh}
+table{border-collapse:collapse;margin:10px auto 30px;font-size:17px;max-width:1100px}
+td,th{border:1px solid #bbb;padding:5px 9px;text-align:left}
+th{background:#eee}.ya{background:#e8f5e9}.no{color:#888}.ojo{background:#fff3e0}
+#tabla{display:none}
+</style>
+<nav>
+<button id="b0" onclick="vista(0)">1. Cables ESP32 → zócalo</button>
+<button id="b1" onclick="vista(1)">2. MAX485: DI, DE, RE, RO</button>
+<button id="b2" onclick="vista(2)">3. MAX485 y convertidor vistos en la placa</button>
+<button id="b3" onclick="vista(3)">4. Tabla completa</button>
+</nav>
+<div id="pasos"><button onclick="ir(-1)">&#9664; Anterior</button><button onclick="ir(1)">Siguiente &#9654;</button><button onclick="paso=-1;pinta()">Ver todos</button></div>
+<div id="t"></div>
+<svg id="s" viewBox="0 0 1200 900"></svg>
+<div id="tabla"></div>
+<script>
+// ---------- datos (rev. 3.29: ESP32, MAX485 y convertidor van DE CABEZA en la placa) ----------
+// ESP32 de 30 pines suelto, chip hacia ti, USB abajo. Pines contados de abajo hacia arriba.
+const EL="VIN GND D13 D12 D14 D27 D26 D25 D33 D32 D35 D34 VN VP EN".split(" "),
+      ER="3V3 GND D15 D2 D4 RX2 TX2 D5 D18 D19 D21 RX0 TX0 D22 D23".split(" ");
+// Zócalo de 38 de la placa, visto desde arriba, USB abajo, A4988 a la derecha. Agujeros de abajo hacia arriba.
+const ZL="CLK SD0 SD1 15 2 0 4 16 17 5 18 19 GND 21 RX TX 22 23 GND".split(" "),
+      ZR="5V CMD SD3 SD2 13 GND 12 14 27 26 25 33 32 35 34 39 36 EN 3V3".split(" ");
+// [lado ESP, pin, lado zócalo, agujero, color, texto]
+const C=[
+["L",2,"L",13,"#111","TIERRA 1: el GND junto a VIN → columna IZQUIERDA del zócalo, agujero 13."],
+["R",2,"L",19,"#555","TIERRA 2: el GND junto a 3V3 → columna IZQUIERDA, agujero 19 (el de hasta arriba)."],
+["R",5,"L",7,"#6a1b9a","D4 (GPIO 4) → IZQUIERDA, agujero 7. Por la placa llega a <b>DE y RE</b> del MAX485."],
+["R",6,"L",8,"#1565c0","RX2 (GPIO 16) → IZQUIERDA, agujero 8. Por la placa le llega <b>RO</b> del MAX485 (pasando por el convertidor)."],
+["R",7,"L",9,"#2e7d32","TX2 (GPIO 17) → IZQUIERDA, agujero 9. Por la placa llega a <b>DI</b> del MAX485."],
+["R",1,"R",19,"#ef6c00","3V3 → columna DERECHA, agujero 19 (hasta arriba). NUNCA en el de abajo."],
+["L",1,"R",1,"#c62828","VIN (5 V) → columna DERECHA, agujero 1 (hasta abajo). Este va AL FINAL."],
+["L",12,"R",15,"#8d6e63","D34 (paro) → DERECHA, agujero 15. <b>Todavía NO:</b> solo después de la prueba del paro en J13 (ver RELEVO.md)."]];
+let modo=0,paso=0;
+const T=(x,y,s,a,w,c,f)=>`<text x="${x}" y="${y}" text-anchor="${a||'middle'}" font-size="${f||19}" font-weight="${w||400}" fill="${c||'#111'}">${s}</text>`;
+const R=(x,y,w,h,f,r,st)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r||0}" fill="${f}" ${st||''}/>`;
+const L=(a,b,c,w,d)=>`<path d="M${a} L${b}" stroke="${c}" stroke-width="${w||5}" fill="none" ${d?'stroke-dasharray="'+d+'"':''}/>`;
+
+// ---------- vista 1: cables ----------
+function cables(){
+const y1=n=>760-(n-1)*42,y2=n=>840-(n-1)*42,ex={L:150,R:330},zx={L:820,R:1000};
+let o=R(130,130,220,680,"#222",12)+R(205,790,70,40,"#bbb")+T(240,855,"USB abajo")+T(240,90,"ESP32 NUEVO (30 pines), suelto","middle",700,"#111",24)+T(240,116,"chip hacia ti · cable Dupont hembra-macho");
+o+=R(800,55,220,815,"#2e6b3a",12)+T(910,893,"lado del USB abajo")+T(910,36,"ZÓCALO de la placa (desde arriba)","middle",700,"#111",24);
+const act=C.filter((c,k)=>paso<0||k==paso),on=(l,p,z)=>act.find(c=>z?c[2]==l&&c[3]==p:c[0]==l&&c[1]==p);
+for(const[l,a] of [["L",EL],["R",ER]])a.forEach((n,k)=>{const p=k+1,c=on(l,p),x=ex[l],y=y1(p);o+=`<circle cx="${x}" cy="${y}" r="${c?13:8}" fill="${c?c[4]:'#999'}" stroke="#fff" stroke-width="2"/>`+T(l=="L"?x-22:x+22,y+7,n,l=="L"?"end":"start",c?700:400,c?c[4]:'#666',c?23:17)});
+for(const[l,a] of [["L",ZL],["R",ZR]])a.forEach((n,k)=>{const p=k+1,c=on(l,p,1),x=zx[l],y=y2(p);o+=R(x-9,y-9,18,18,c?c[4]:'#ddd',0,'stroke="#fff" stroke-width="2"')+T(l=="L"?x+16:x-16,y+6,p,l=="L"?"start":"end",c?700:400,"#fff",15)+T(l=="L"?x-30:x+30,y+6,n,l=="L"?"end":"start",c?700:400,c?c[4]:'#666',c?22:15)});
+act.forEach(c=>{const a=[ex[c[0]],y1(c[1])],b=[zx[c[2]],y2(c[3])];o+=`<path d="M${a} C${a[0]+260},${a[1]-30} ${b[0]-260},${b[1]-30} ${b}" fill="none" stroke="${c[4]}" stroke-width="5" ${c[1]==12&&c[0]=="L"?'stroke-dasharray="14 8"':''}/>`});
+s.setAttribute("viewBox","0 0 1200 900");s.innerHTML=o;
+t.innerHTML=paso<0?"Los 8 cables. Los 7 continuos van hoy; el café punteado (D34, paro) va después de probar el paro.":`<b>Cable ${paso+1} de ${C.length}</b> (todo apagado: fusibles fuera, USB fuera)<br>${C[paso][5]}`}
+
+// ---------- vista 2: camino del RS485 ----------
+function rs485(){
+const P="#7cb342"; // color de pista
+let o=T(600,34,"Camino de las señales del MAX485 (esquema, no a escala)","middle",700,"#111",24);
+o+=T(135,78,"ESP32 30 pines","middle",700)+T(425,78,"Zócalo","middle",700)+T(630,78,"Convertidor","middle",700)+T(870,78,"MAX485","middle",700)+T(1105,78,"J3 → motores","middle",700);
+o+=T(320,100,"cable Dupont (lo pones tú)","middle",400,"#555",15)+T(700,100,"pista de la placa (ya está soldada: no pongas cable)","middle",400,P,15);
+o+=R(40,110,190,610,"#222",10)+R(390,110,70,610,"#2e6b3a",8)+R(560,320,140,290,"#1e88e5",10)+R(780,110,180,610,"#0d47a1",10)+R(1050,250,110,230,"#2e7d32",10);
+const fila=(y,esp,col,hueco,c)=>{o+=`<circle cx="230" cy="${y}" r="9" fill="${c}"/>`+T(220,y+7,esp,"end",700,"#fff",19)+L([230,y],[410,y],c,6)+R(410,y-11,22,22,"#ddd",0,'stroke="#fff" stroke-width="2"')+T(425,y-17,hueco,"middle",700,"#fff",13)};
+const pin=(x,y,n,lado,c)=>{o+=`<circle cx="${x}" cy="${y}" r="8" fill="#fff" stroke="${c||'#fff'}" stroke-width="3"/>`+T(lado=="d"?x+14:x-14,y+7,n,lado=="d"?"start":"end",700,"#fff",19)};
+const fl=(x,y,dir,c)=>{o+=`<path d="M${x},${y-9} L${x+dir*16},${y} L${x},${y+9}Z" fill="${c}"/>`};
+// filas
+fila(140,"TX2 · GPIO 17","","Izq 9","#2e7d32");
+fila(220,"D4 · GPIO 4","","Izq 7","#6a1b9a");
+fila(360,"RX2 · GPIO 16","","Izq 8","#1565c0");
+fila(470,"3V3","","Der 19","#ef6c00");
+fila(560,"GND","","Izq 13·19","#111");
+fila(650,"VIN · 5 V","","Der 1","#c62828");
+// DI
+o+=L([460,140],[780,140],P,6);fl(740,140,1,P);pin(780,140,"DI","d");
+o+=T(620,128,"TX2 manda → DI","middle",700,"#2e7d32",17);
+// DE + RE
+o+=L([460,220],[780,220],P,6)+L([760,220],[760,270],P,6)+L([760,270],[780,270],P,6);fl(730,220,1,P);pin(780,220,"DE","d");pin(780,270,"RE","d");
+o+=T(620,208,"D4 decide hablar/escuchar","middle",700,"#6a1b9a",17)+T(740,300,"DE y RE unidos","end",400,"#555",15);
+// RO -> HV1 -> LV1 -> GPIO16
+o+=L([700,360],[780,360],P,6)+L([460,360],[560,360],P,6);fl(728,360,-1,P);fl(510,360,-1,P);pin(780,360,"RO","d");pin(700,360,"HV1","i");pin(560,360,"LV1","d");
+o+=T(630,345,"5 V → 3.3 V","middle",700,"#fff",15);
+// 3V3 -> LV
+o+=L([460,470],[560,470],P,6);pin(560,470,"LV","d");
+// GND
+o+=L([460,560],[560,560],P,6)+L([700,560],[780,560],P,6);pin(560,560,"GND","d");pin(700,560,"GND","i");pin(780,560,"GND","d");
+// 5 V -> HV y VCC
+o+=L([460,650],[780,650],P,6)+L([740,650],[740,470],P,6)+L([740,470],[700,470],P,6);pin(700,470,"HV","i");pin(780,650,"VCC","d");
+o+=T(600,680,"también le llega 5 V de J2 +5V","middle",400,"#555",15);
+// A, B -> J3
+o+=L([960,300],[1050,300],P,6)+L([960,400],[1050,400],P,6);pin(960,300,"A","i");pin(960,400,"B","i");pin(1050,300,"A","d");pin(1050,400,"B","d");
+o+=T(1105,450,"+ GND","middle",400,"#fff",15);
+o+=T(870,760,"en el MAX485 de la placa: DI, DE, RE y RO ya están unidos al zócalo","middle",400,"#333",17);
+o+=T(600,800,"Tú solo pones los Dupont de la izquierda. Lo verde ya viene en la placa (rev. 3.29, netlist redes 25, 40, 41 y 47).","middle",700,"#111",18);
+o+=T(600,835,"Si los motores no contestan, se intercambian A y B en J3. Nada más.","middle",400,"#333",17);
+s.setAttribute("viewBox","0 0 1200 870");s.innerHTML=o;
+t.innerHTML="<b>DI</b> = lo que el ESP32 manda (GPIO 17) · <b>DE + RE</b> = GPIO 4: en 1 habla, en 0 escucha · <b>RO</b> = lo que contestan los motores, sale a 5 V y por eso pasa por el convertidor (HV1 → LV1) antes de llegar al GPIO 16."}
+
+// ---------- vista 3: los módulos tal como están en la placa ----------
+function fisico(){
+let o=T(600,34,"Así quedan en la placa, vistos desde arriba (los dos van DE CABEZA)","middle",700,"#111",24);
+// MAX485
+o+=R(90,90,460,330,"#0d47a1",12)+R(120,100,400,60,"#2e7d32",6)+T(320,138,"bornera verde (A, B) HACIA ARRIBA","middle",700,"#fff",18);
+const fila=(x0,y,nombres,res,dx)=>nombres.forEach((n,k)=>{const x=x0+k*dx,r=res.includes(n);o+=`<circle cx="${x}" cy="${y}" r="${r?15:10}" fill="${r?'#ffeb3b':'#ccc'}" stroke="#111" stroke-width="2"/>`+T(x,y+(y<300?-24:42),n,"middle",r?700:400,"#fff",r?22:18)});
+fila(170,230,["GND","A","B","VCC"],[],100);
+fila(170,340,["DI","DE","RE","RO"],["DI","DE","RE","RO"],100);
+o+=T(320,460,"MAX485 · fila de abajo, de izquierda a derecha:","middle",700,"#111",19)+T(320,488,"DI · DE · RE · RO","middle",700,"#0d47a1",24);
+// convertidor
+o+=R(660,90,470,330,"#1e88e5",12);
+fila(700,190,["HV4","HV3","GND","HV","HV2","HV1"],["HV1"],78);
+fila(700,330,["LV4","LV3","GND","LV","LV2","LV1"],["LV1"],78);
+o+=T(895,260,"fila HV arriba · fila LV abajo (la de la orilla)","middle",400,"#fff",16);
+o+=T(895,460,"Convertidor · solo se usa el canal 1:","middle",700,"#111",19)+T(895,488,"HV1 (arriba, 6.º) · LV1 (abajo, 6.º)","middle",700,"#1565c0",24);
+// pruebas de continuidad
+const pr=[["Agujero Izq 9 del zócalo (GPIO 17)","DI del MAX485 (abajo, 1.º)"],["Agujero Izq 7 (GPIO 4)","DE y RE del MAX485 (abajo, 2.º y 3.º)"],["RO del MAX485 (abajo, 4.º)","HV1 del convertidor (arriba, 6.º)"],["LV1 del convertidor (abajo, 6.º)","Agujero Izq 8 (GPIO 16)"],["A y B del MAX485 (arriba, 2.º y 3.º)","J3 A y J3 B"]];
+o+=T(600,550,"Para revisar con el multímetro en continuidad (todo apagado). Estos SÍ deben pitar:","middle",700,"#111",20);
+pr.forEach((p,k)=>{const y=595+k*42;o+=T(590,y,p[0],"end",400,"#111",19)+T(600,y,"↔","middle",700,"#111",19)+T(610,y,p[1],"start",400,"#111",19)});
+o+=T(600,820,"Se mide en la punta de cada pin que sale por arriba (los módulos están de cabeza).","middle",400,"#555",17);
+o+=T(600,850,"Si el MAX485 tuviera la bornera verde ABAJO, estaría al revés: le entrarían 5 V por un pin de señal.","middle",700,"#c62828",17);
+s.setAttribute("viewBox","0 0 1200 880");s.innerHTML=o;
+t.innerHTML="Esto ya lo dejaron puesto y verificado con continuidad (19-nov). Esta vista sirve si quieres volver a medir o si un módulo se sale del zócalo."}
+
+// ---------- vista 4: tabla ----------
+const TAB=[
+["izq · 1","VIN","Der 1 (5V)","Alimentación 5 V","ya"],["izq · 2","GND","Izq 13","Tierra","ya"],
+["izq · 3","D13","Der 5","ENABLE de los A4988","des"],["izq · 4","D12","—","Pin de arranque: NO se conecta","no"],
+["izq · 5","D14","Der 8","DIR del A4988 #3 (empujador)","des"],["izq · 6","D27","Der 9","STEP del A4988 #3","des"],
+["izq · 7","D26","Der 10","DIR de los A4988 #1 y #2 (elevador)","des"],["izq · 8","D25","Der 11","STEP de los A4988 #1 y #2","des"],
+["izq · 9","D33","Der 12","XSHUT VL53L0X izquierdo (J6 X1)","des"],["izq · 10","D32","Der 13","XSHUT VL53L0X frontal (J6 X0)","des"],
+["izq · 11","D35","Der 14","Final de carrera FC4 (J13)","des"],["izq · 12","D34","Der 15","Paro (J13 PARO): después de su prueba","ojo"],
+["izq · 13","VN (GPIO 39)","Der 16","Voltaje de batería: J2 +12V AUX hoy va desconectado","des"],["izq · 14","VP (GPIO 36)","—","No se usa","no"],["izq · 15","EN","—","No se conecta","no"],
+["der · 1","3V3","Der 19","3.3 V para el convertidor (LV), sensores y A4988","ya"],["der · 2","GND","Izq 19","Tierra (otro grupo de masa de la placa)","ya"],
+["der · 3","D15","Izq 4","XSHUT VL53L0X derecho (J6 X2)","des"],["der · 4","D2","—","Pin de arranque: NO se conecta","no"],
+["der · 5","D4","Izq 7","MAX485 DE + RE","ya"],["der · 6","RX2 (GPIO 16)","Izq 8","MAX485 RO (por el convertidor HV1 → LV1)","ya"],["der · 7","TX2 (GPIO 17)","Izq 9","MAX485 DI","ya"],
+["der · 8","D5","Izq 10","Servo (J11 SIG)","des"],["der · 9","D18","Izq 11","Final de carrera FC1 (J4)","des"],["der · 10","D19","Izq 12","Final de carrera FC2 (J4)","des"],
+["der · 11","D21","Izq 14","I²C SDA (J5, BNO055)","des"],["der · 12","RX0","—","Es el USB: NO se conecta","no"],["der · 13","TX0","—","Es el USB: NO se conecta","no"],
+["der · 14","D22","Izq 17","I²C SCL (J5, BNO055)","des"],["der · 15","D23","Izq 18","Final de carrera FC3 (J4)","des"]];
+function tabla(){
+const et={ya:"HOY",des:"después",ojo:"después (con cuidado)",no:"nunca"};
+let h="<table><tr><th>Pin del ESP32 de 30<br>(lado · desde abajo)</th><th>Nombre impreso</th><th>Agujero del zócalo</th><th>Para qué</th><th>Cuándo</th></tr>";
+TAB.forEach(r=>h+=`<tr class="${r[4]=="ya"?"ya":r[4]=="no"?"no":r[4]=="ojo"?"ojo":""}"><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${et[r[4]]}</td></tr>`);
+h+=`<tr class="ojo"><td colspan="5"><b>Cuando se usen los A4988:</b> falta un tercer puente de tierra, del agujero <b>Der 6</b> (GND de los drivers) a un GND del ESP32. El ESP32 de 30 solo tiene 2 GND: ese puente se resuelve ese día.</td></tr></table>`;
+tabla_.innerHTML=h;t.innerHTML="Mapa completo. Verde = los 7 de hoy. Lee el nombre impreso en tu ESP32: si no coincide con esta tabla, para y avisa.";s.innerHTML="";s.setAttribute("viewBox","0 0 1 1")}
+const tabla_=document.getElementById("tabla");
+
+function pinta(){[cables,rs485,fisico,tabla][modo]()}
+function vista(m){modo=m;for(let k=0;k<4;k++)document.getElementById("b"+k).className=k==m?"on":"";pasos.style.display=m==0?"":"none";tabla_.style.display=m==3?"block":"none";s.style.display=m==3?"none":"";pinta()}
+function ir(d){paso=paso<0?0:Math.min(C.length-1,Math.max(0,paso+d));pinta()}
+onkeydown=e=>{if(modo)return;if(e.key=="ArrowRight")ir(1);if(e.key=="ArrowLeft")ir(-1)};
+vista(0);
+</script></html>

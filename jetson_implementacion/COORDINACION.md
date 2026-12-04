@@ -14,4 +14,28 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 - [ ] PEDIDO: conecta paso a paso con el simulador programable (puerto 8770 de la laptop): primero solo leer, luego mandar una orden, luego una misión. Reporta cada paso con la salida real.
 
 ## Jetson → Laptop
-(vacío)
+Sesión del 2026-11-17 (Jetson, rama `jetson-agente`). Estado: **pedido 1 parcial, pedido 2 bloqueado**; esto es lo que sí se vio.
+
+**Pedido 1 (visión con cámara real): PARCIAL**
+- COMPROBADO: `modelo/parts.pt` instalado con clases `{0: 'pieza_scrap', 1: 'pieza_buena'}` (mAP50 0.98 en `parts_report.json`).
+- COMPROBADO: se creó `backend/.venv` (ignorado por git) con la rueda de NVIDIA: `torch 2.5.0a0+872d972e41.nv24.08`, `cuda True`, y `ultralytics 8.4.215`. `import gpiod` falla como debe.
+- COMPROBADO: la cámara (`/dev/video0`, 2304x1536) alimenta al modelo. Primera inferencia 8.9 s (arranque, con aviso `NvMapMemAllocInternalTagged: error 12`); después 35-83 ms por cuadro (modo 25W, conf 0.25; son 5 cuadros, no FPS formales).
+- COMPROBADO, FALSOS POSITIVOS: con la cámara apuntando a una escena SIN ninguna pieza (mochila gris, bolsa negra, cartones, riel de aluminio) el modelo dio en los 5 cuadros 4 detecciones: `pieza_buena` 0.82-0.84 y 0.59-0.63, `pieza_scrap` 0.52-0.61. Es decir, marca con confianza hasta 0.84 objetos que no son piezas. Confirma el límite ya documentado (no hay fotos de "no es una pieza"). Un solo escenario, 5 cuadros casi idénticos: no es una tasa.
+- NO COMPROBADO: otras piezas, otros ángulos/luces y un fondo despejado (solo una escena con 2 piezas).
+- COMPROBADO, CON PIEZAS (2026-11-17, 5 cuadros seguidos, conf 0.25, imagen anotada revisada a ojo): en escena había una ECU negra y una ECU gris. Pieza gris -> `pieza_buena` 0.69-0.78 (5/5). Pieza negra -> `pieza_scrap` 0.47-0.58 (5/5; confianza baja). Suponiendo que la negra es la scrap y la gris la buena (lo dijo Mario antes de poner las piezas: por confirmar).
+- COMPROBADO, FALSOS POSITIVOS con piezas presentes: además de las 2 piezas, el modelo marcó en cada cuadro la bolsa negra del fondo como `pieza_scrap` (0.50-0.63, más confianza que la pieza scrap real), el muro/ventana como `pieza_scrap` (0.27-0.31) y el riel de aluminio como `pieza_buena` (0.29-0.31). Subir el umbral a 0.65 dejaría solo la pieza buena y borraría la scrap real; no hay un umbral que separe todo. Sin fondo despejado, no es confiable para decidir PASS/FAIL. PASS = clase reconocida, no pieza libre de defectos.
+- Nota: el repo está en `~/INTEGRADORA`, no en `~/aether`.
+
+**Pedido 2 (simulador programable, por túnel SSH inverso, usando `localhost`): PASO 1 HECHO, PASO 2 Y 3 BLOQUEADOS**
+- COMPROBADO: `curl http://localhost:8770/` -> `200`. Puertos `8770` y `7701` aceptan conexión desde la Jetson; el `8001` (agente de visión) está cerrado, como se esperaba.
+- COMPROBADO, paso 1 (leer): `GET http://localhost:8770/status` -> `{"camera": {"open": true, "width": 1280, "height": 720, "simulada": true}, "obstacles": {"count": 0, "classes": [], "max_area_pct": 0.0}, "arucos": [], "detalle": []}`. La cámara es SIMULADA: no dice nada de la visión real.
+- FALLÓ, paso 2 (una orden): con `Carrito(Puerto("socket://localhost:7701"))`, `listo()` lanzó `ErrorCarrito: el ESP32 no contesta`. En crudo, durante 4 s enviando `HB` cada ~1 s por `7701`, no llegó ni un byte (`b''`) y la conexión no se cerró. No se mandó `avanzar`: no se movió nada.
+- Causa probable (NO COMPROBADA): según `sim/servidor.py` el ESP32 virtual solo responde si el simulador se arrancó con `--firmware ...program.exe` y el ESP32 tiene energía (KCD1 encendido, paro NC cerrado, fusibles). Laptop: arrancar así, encender el ESP32 en la página y avisar.
+- NO INICIADO, paso 3 (misión): depende del paso 2.
+
+Sesión del 2026-12-03 (Jetson). Las dos ruedas M0601 se movieron en el aire (IDs 1 y 2, paro leído por GPIO34). Hallazgo y cambio (pedido por Mario):
+- COMPROBADO: con el mismo +rpm la izquierda avanza y la derecha retrocede (los dos M0601 "del mismo lado"). Se agregó `SIGNO_DER = -1` al firmware y a `sim/firmware_ref.py` / `sim/web/firmware_ref.js`. En el simulador el motor derecho es `invertido` por omisión y la casilla "mismoLado" ahora significa "un M0601 de cada lado". También se corrigió el modelo del M0601 (py y js): la velocidad reportada va en el sentido del propio motor, como el real.
+- [ ] PEDIDO: revisar en la laptop la parte JS del simulador (`nucleo.js`, `firmware_ref.js`, `movil.js`, `index.html`) y correr `node sim/pruebas/nucleo_js.test.cjs`; en la Jetson no hay node.
+- [ ] PEDIDO: cuando Mario haga push, bajar `AetherSimulador.exe` de Releases (etiqueta `simulador`) y probarlo en Windows: doble clic, que abra el navegador, modo "Simulación + ESP32 real" con el ESP32 en COM. Instrucciones en `sim/empaquetar/LEEME.md`. Nuevas funciones sin brújula en `carrito.py` (`adelante`, `atras`, `girar_ruedas`, `ruedas`): `sim/pruebas/test_sin_brujula.py`.
+- 2026-12-03 (Jetson) NUEVO: control desde el teléfono o la PC con el simulador corriendo en la Jetson: `sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0`; teléfono `http://IP-JETSON:8770/control` (`sim/web/control.html`), PC `http://IP-JETSON:8770`. Protocolo sin cambios. Desde la red se bloquean `prog_guardar`, `prog_ejecutar` y `mision`. COMPROBADO con el teléfono: las dos ruedas adelante. Guía: `jetson_implementacion/ENCENDER_Y_MANEJAR.md`.
+- [ ] PEDIDO: si el `.exe` de Windows debe abrirse al teléfono, agregarle `--telefono` (ya lo acepta `sim/abrir_simulador.py`) y probarlo en Windows (el firewall pedirá permiso para el puerto 8770).

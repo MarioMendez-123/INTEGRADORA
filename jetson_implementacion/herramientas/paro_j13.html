@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conectar el paro a J13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: hoja de banco de taller, clara y paciente, para alguien que nunca ha armado un robot.
+   IDEA: tarjeta de prueba de servicio: el circuito real con su interruptor, y cada medición dibujada con el multímetro.
+   PICTURE: el circuito del paro con un botón para verlo suelto o apretado; voltajes que cambian.
+   COLOUR and TYPE: verde de placa, rojo 12 V, ámbar 2 V, azul para el cable nuevo; Barlow.
+   LAYOUT: circuito arriba a todo lo ancho, luego mapa de la placa en dos dibujos, luego 6 pasos en tarjetas. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f1,#0e1813);--ink:light-dark(#10201a,#e5eee8);--mut:light-dark(#4d5d55,#9fb2a8);
+--card:light-dark(#fff,#15241c);--line:light-dark(#cfd9d2,#2a3d33);--pcb:light-dark(#1f6b45,#3fa874);--v12:#d6342a;--v2:#e09a10;--new:#1d6fd6;--off:light-dark(#9aa6a0,#5d6d65)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.08;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:30px;margin-top:.2em}h3{font-size:22px}
+p{max-width:68ch;margin:.4em 0}.mut{color:var(--mut)}
+.hero{display:grid;gap:20px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{font-size:15px;color:var(--mut);margin-top:8px}
+.estado{font-size:19px;font-weight:600}
+.map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.paso{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+.num{width:48px;height:48px;border-radius:50%;background:var(--pcb);color:#fff;display:grid;place-items:center;font:700 24px "Barlow Semi Condensed",sans-serif}
+.paso ul{margin:.3em 0;padding-left:1.2em}.paso li{margin:.25em 0}
+.por{font-size:15px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-top:8px}
+.meds{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+.alto{border:2px solid var(--v12);border-radius:12px;padding:12px 14px;margin-top:12px}
+.alto b{color:var(--v12)}
+.fin{background:var(--pcb);color:#fff;border-radius:14px;padding:20px}
+.fin code{background:rgba(255,255,255,.15);padding:1px 6px;border-radius:4px}
+code{font-size:.92em}
+@media(max-width:700px){.map{grid-template-columns:minmax(0,1fr)}.paso{grid-template-columns:minmax(0,1fr)}.num{width:40px;height:40px;font-size:20px}}
+@media(prefers-reduced-motion:no-preference){.vivo{transition:stroke .3s,fill .3s}}
+</style></head><body>
+
+<section class="band hero">
+  <div>
+    <h1>Conectar el paro a J13</h1>
+    <p>El ESP32 tiene que <b>saber</b> si el paro está apretado. Hoy no lo sabe: el pin del paro no tiene nada conectado, así que el firmware cree que siempre está apretado y <b>no deja mover las llantas</b>. Eso es lo seguro, pero hay que arreglarlo antes de la prueba de giro.</p>
+    <p>Solución: un cable que lleva el voltaje del relé al tornillo <b>PARO</b> de J13. Dos resistencias de la placa bajan esos 12 V a unos 2 V, que el ESP32 sí aguanta.</p>
+  </div>
+  <figure>
+    <div class="sw" role="group" aria-label="Estado del paro">
+      <button id="bSuelto" aria-pressed="true">Paro suelto</button>
+      <button id="bApretado" aria-pressed="false">Paro apretado</button>
+    </div>
+    <svg id="circ" viewBox="0 0 760 420" role="img" aria-label="Circuito: pila, fusible de 5 A, paro, relé; del relé sale un cable nuevo a J13 PARO, que pasa por R3 de 100 kilo-ohms al GPIO 34 y por R4 de 20 kilo-ohms a tierra."></svg>
+    <figcaption><span class="estado" id="est"></span><br>Lo azul punteado es lo único que vas a agregar. Las resistencias R3 y R4 ya están soldadas en la placa (plano rev. 3.29). 12 V ÷ 6 = 2 V. El ESP32 aguanta como máximo 3.3 V en ese pin: por eso no se conecta directo.</figcaption>
+  </figure>
+</section>
+
+<section class="band">
+  <h2>Dónde está cada cosa</h2>
+  <p>Sólo vas a usar 4 huecos del zócalo del ESP32 y 2 tornillos de las borneras. Lo de colores es lo que importa; lo gris no se toca.</p>
+  <div class="map">
+    <figure><svg id="zoc" viewBox="0 0 500 560" role="img" aria-label="Zócalo del ESP32 visto desde arriba con el USB abajo: izquierda 19 es GND, derecha 19 es 3V3, derecha 15 es GPIO 34, derecha 14 es GPIO 35."></svg>
+      <figcaption>Zócalo del ESP32 <b>sin el ESP32</b>, visto desde arriba, lado del USB abajo, A4988 a la derecha. Los huecos se cuentan de abajo (1) hacia arriba (19).</figcaption></figure>
+    <figure><svg id="bor" viewBox="0 0 420 740" role="img" aria-label="Borneras en la orilla de la placa: J2 con +5V, GND y +12V AUX; J3 con A, B y GND; J13 con FC4, GND4 y PARO."></svg>
+      <figcaption>Borneras de la orilla, en el orden del plano. <b>No confíes en el orden de J13 a ojo:</b> el paso 3 te dice cuál tornillo es PARO con el multímetro.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="pasos">
+  <h2>Los 6 pasos</h2>
+  <p>Ve en orden. En los pasos 1 a 4 todo está <b>apagado</b>. Sólo en el paso 5 hay energía.</p>
+  <div id="lista"></div>
+</section>
+
+<section class="band">
+  <div class="fin">
+    <h2>Qué me dices al terminar</h2>
+    <p>Escríbeme los números que te dio el multímetro:</p>
+    <ul>
+      <li>Paso 3: los ohms de cada tornillo de J13 contra el hueco Der. 15, y cuál quedó como PARO.</li>
+      <li>Paso 5: voltaje en Der. 15 con el paro suelto y apretado, y voltaje en Der. 19.</li>
+    </ul>
+    <p>Después del paso 6 escribe <b>"listo"</b>. Desde la Jetson leo la línea <code>PWR</code>. Con el paro suelto debe salir alrededor de <code>2000</code> mV y con el paro apretado cerca de <code>0</code>. El firmware deja rearmar arriba de 1500 mV y detiene todo abajo de 1000 mV.</p>
+  </div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const T=(x,y,s,o={})=>`<text x="${x}" y="${y}" font-size="${o.f||15}" font-weight="${o.w||400}" text-anchor="${o.a||'start'}" fill="${o.c||'currentColor'}" font-family="Barlow,sans-serif">${s}</text>`;
+const zig=(x,y1,y2,c)=>{let d=`M${x},${y1} L${x},${y1+8}`,n=6,h=(y2-y1-16)/n;for(let i=0;i<n;i++)d+=` L${x+(i%2?-9:9)},${y1+8+h*(i+.5)}`;d+=` L${x},${y2-8} L${x},${y2}`;return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`};
+// los atributos de SVG no aceptan var(): se pasan a style
+const fx=h=>h.replace(/<[^>]+>/g,t=>{const st=[];t=t.replace(/\s(fill|stroke)="(var\([^"]*\))"/g,(m,p,v)=>{st.push(p+':'+v);return ''});return st.length?t.replace(/(\/?>)$/,` style="${st.join(';')}"$1`):t});
+
+let suelto=true;
+function circuito(){
+  const hot=suelto?'var(--v12)':'var(--off)',two=suelto?'var(--v2)':'var(--off)',w='class="vivo"';
+  let o='';
+  // pila y fusible
+  o+=`<rect x="20" y="40" width="96" height="62" rx="8" fill="none" stroke="currentColor" stroke-width="2"/>`+T(68,66,'Pila',{a:'middle',w:700,f:17})+T(68,88,'12 V (+)',{a:'middle'});
+  o+=`<path d="M116,71 H150" stroke="var(--v12)" stroke-width="4"/>`;
+  o+=`<rect x="150" y="59" width="64" height="24" rx="12" fill="none" stroke="var(--v12)" stroke-width="3"/>`+T(182,48,'Fusible 5 A',{a:'middle'});
+  o+=`<path d="M214,71 H300" stroke="var(--v12)" stroke-width="4"/><circle cx="252" cy="71" r="5" fill="var(--v12)"/>`+T(252,98,'XL4005 IN+',{a:'middle',c:'var(--mut)',f:14});
+  // paro
+  o+=`<circle cx="300" cy="71" r="6" fill="currentColor"/><circle cx="380" cy="71" r="6" fill="currentColor"/>`;
+  o+=suelto?`<path d="M300,71 H380" stroke="var(--v12)" stroke-width="5"/>`:`<path d="M300,71 L372,34" stroke="currentColor" stroke-width="5"/>`;
+  o+=`<circle cx="340" cy="${suelto?28:14}" r="15" fill="#d6342a"/>`+T(340,118,'Paro (NC)',{a:'middle',w:700});
+  o+=T(340,138,suelto?'cerrado: deja pasar':'abierto: corta',{a:'middle',c:'var(--mut)',f:14});
+  // relé
+  o+=`<path d="M380,71 H480" stroke="${hot}" stroke-width="4" ${w}/>`;
+  o+=`<rect x="480" y="34" width="190" height="76" rx="10" fill="none" stroke="currentColor" stroke-width="2"/>`+T(575,62,'Relé (bobina)',{a:'middle',w:700,f:17})+T(575,86,suelto?'encendido: 18 V a motores':'apagado: motores sin energía',{a:'middle',c:'var(--mut)',f:14});
+  o+=`<circle cx="480" cy="71" r="8" fill="#e8742a" stroke="currentColor" stroke-width="1.5"/>`+T(492,128,'bornera naranja DC+ (VCC)',{c:'#e8742a',w:600,f:14});
+  o+=`<rect x="400" y="44" width="62" height="24" rx="5" fill="${hot}" ${w}/>`+T(431,61,suelto?'12 V':'0 V',{a:'middle',w:700,c:'#fff'});
+  // cable nuevo
+  o+=`<path d="M480,71 C470,150 430,150 430,212" fill="none" stroke="var(--new)" stroke-width="4" stroke-dasharray="10 7"/>`+T(370,172,'cable nuevo',{a:'middle',c:'var(--new)',w:700});
+  // J13 y divisor
+  o+=`<rect x="392" y="212" width="76" height="30" rx="5" fill="none" stroke="var(--pcb)" stroke-width="3"/>`+T(430,232,'J13 PARO',{a:'middle',w:700,f:14});
+  o+=`<path d="M430,242 V252" stroke="${hot}" stroke-width="2.5" ${w}/>`+zig(430,252,310,hot);
+  o+=T(452,286,'R3 · 100 kΩ',{c:'var(--mut)'})+T(452,304,'(ya soldada)',{c:'var(--mut)',f:13});
+  o+=`<path d="M430,310 V330" stroke="${two}" stroke-width="2.5" ${w}/><circle cx="430" cy="330" r="7" fill="${two}" ${w}/>`;
+  o+=`<path d="M437,330 H520" stroke="${two}" stroke-width="2.5" ${w}/>`+T(528,326,'GPIO 34',{w:700,f:17})+T(528,346,'hueco Der. 15 del zócalo',{c:'var(--mut)',f:14});
+  o+=`<rect x="330" y="316" width="78" height="28" rx="5" fill="${two}" ${w}/>`+T(369,335,suelto?'≈ 2 V':'0 V',{a:'middle',w:700,c:'#fff'});
+  o+=zig(430,336,392,'var(--mut)')+T(452,370,'R4 · 20 kΩ',{c:'var(--mut)'});
+  o+=`<path d="M430,392 V398 M412,398 H448 M418,405 H442 M424,412 H436" stroke="currentColor" stroke-width="2.5"/>`+T(456,408,'GND',{f:14});
+  $('circ').innerHTML=fx(o);
+  $('est').textContent=suelto?'Paro suelto: el relé tiene 12 V y el GPIO 34 lee unos 2 V. El firmware entiende "paro suelto, se puede mover".':'Paro apretado: no pasa nada. El relé se apaga y el GPIO 34 lee 0 V. El firmware entiende "paro apretado, todo quieto".';
+  $('bSuelto').setAttribute('aria-pressed',suelto);$('bApretado').setAttribute('aria-pressed',!suelto);
+}
+$('bSuelto').addEventListener('click',()=>{suelto=true;circuito()});
+$('bApretado').addEventListener('click',()=>{suelto=false;circuito()});
+circuito();
+
+// zócalo: rev 3.29, ESP32 de cabeza; columnas vistas desde arriba, USB abajo
+const ZL='CLK SD0 SD1 15 2 0 4 16 17 5 18 19 GND 21 RX TX 22 23 GND'.split(' '),
+      ZR='5V CMD SD3 SD2 13 GND 12 14 27 26 25 33 32 35 34 39 36 EN 3V3'.split(' ');
+const MARC={'L19':['GND','#2a8f5c','puente al paso 2'],'R19':['3V3','#e8742a','debe dar 0 V'],'R15':['GPIO 34','#e09a10','el del paro'],'R14':['GPIO 35','#8a8f8c','FC4, no se usa']};
+{
+  const y=n=>500-(n-1)*24,xl=150,xr=270;let o=`<rect x="110" y="40" width="200" height="480" rx="12" fill="none" stroke="var(--pcb)" stroke-width="3"/>`;
+  o+=T(210,30,'Zócalo del ESP32',{a:'middle',w:700,f:17})+T(210,546,'▼ lado del USB',{a:'middle',c:'var(--mut)',f:14});
+  for(let n=1;n<=19;n++){
+    o+=T(210,y(n)+5,n,{a:'middle',c:'var(--mut)',f:12});
+    for(const[s,x,nm] of [['L',xl,ZL],['R',xr,ZR]]){
+      const m=MARC[s+n];
+      o+=`<rect x="${x-8}" y="${y(n)-8}" width="16" height="16" rx="3" fill="${m?m[1]:'none'}" stroke="${m?m[1]:'var(--off)'}" stroke-width="2"/>`;
+      if(m){const L=s=='L',dy={R15:-16,R14:22}[s+n]||0,ly=y(n)+dy;o+=`<path d="M${L?x-10:x+10},${y(n)} L${L?100:300},${y(n)} L${L?95:325},${ly}" fill="none" stroke="${m[1]}" stroke-width="2"/>`;
+        o+=T(L?90:330,ly-2,`${L?'Izq.':'Der.'} ${n} · ${m[0]}`,{a:L?'end':'start',w:700,c:m[1],f:14})+T(L?90:330,ly+15,m[2],{a:L?'end':'start',c:'var(--mut)',f:13});}
+    }
+  }
+  $('zoc').innerHTML=fx(o);
+}
+// borneras en el orden del plano rev 3.29
+{
+  const G=[['J2',['+5V','GND','+12V AUX'],{1:['#2a8f5c','puente del paso 2']}],['J3',['A','B','GND'],{}],['J13',['FC4','GND4','PARO'],{2:['var(--new)','aquí llega el cable nuevo']}]];
+  let o=T(60,30,'Orilla de la placa',{w:700,f:17}),y=70;
+  for(const[n,ts,hi] of G){
+    o+=`<rect x="60" y="${y-6}" width="54" height="${ts.length*52+8}" rx="8" fill="none" stroke="var(--pcb)" stroke-width="3"/>`+T(87,y-14,n,{a:'middle',w:700,c:'var(--pcb)'});
+    ts.forEach((t,i)=>{const yy=y+22+i*52,h=hi[i];
+      o+=`<circle cx="87" cy="${yy}" r="15" fill="none" stroke="${h?h[0]:'var(--off)'}" stroke-width="${h?4:2}"/><path d="M77,${yy+10} L97,${yy-10}" stroke="${h?h[0]:'var(--off)'}" stroke-width="2.5"/>`;
+      o+=T(132,yy-2,t,{w:h?700:400,c:h?h[0]:'var(--mut)',f:h?16:14});if(h)o+=T(132,yy+16,h[1],{c:'var(--mut)',f:13});});
+    y+=ts.length*52+62;
+  }
+  o+=T(60,y-24,'Orden del plano rev. 3.29, no comprobado en tu placa.',{c:'var(--mut)',f:13});
+  $('bor').innerHTML=fx(o);
+}
+
+// multímetro entre dos puntos
+const med=(a,b,val,modo)=>`<svg viewBox="0 0 320 120" role="img" aria-label="Punta roja en ${a}, punta negra en ${b}: debe marcar ${val}">
+<rect x="4" y="44" width="92" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>${T(50,69,a,{a:'middle',w:700,f:14})}
+<rect x="224" y="44" width="92" height="40" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>${T(270,69,b,{a:'middle',w:700,f:14})}
+<rect x="114" y="8" width="92" height="104" rx="10" fill="#2d3a33"/><rect x="122" y="18" width="76" height="34" rx="4" fill="#cfe3c4"/>${T(160,41,val,{a:'middle',w:700,c:'#10201a',f:val.length>8?12:16})}${T(160,74,modo,{a:'middle',c:'#cfe3c4',f:13})}
+<path d="M96,64 C104,64 108,96 128,96" fill="none" stroke="#d6342a" stroke-width="3"/><path d="M224,64 C216,64 212,96 192,96" fill="none" stroke="#111" stroke-width="3"/>
+<circle cx="132" cy="96" r="5" fill="#d6342a"/><circle cx="188" cy="96" r="5" fill="#555"/></svg>`;
+const fig=(s,c)=>`<figure>${s}<figcaption>${c}</figcaption></figure>`;
+
+const PASOS=[
+ ['Apaga todo y saca el ESP32',`<ul><li>Aprieta el <b>paro</b>.</li><li>Saca los <b>dos fusibles</b> (el de 5 A y el de 10 A).</li><li>Desconecta el <b>USB</b> del ESP32.</li><li>Saca el <b>ESP32 del zócalo</b> (o quita sus Dupont, si así lo tienes). Ponlo aparte; ya tiene el programa cargado.</li></ul>
+  <p class="por">Por qué: el multímetro en ohms sólo mide bien sin energía. Y si algún cable quedó mal, que le llegue al hueco vacío y no al ESP32. En noviembre ya se quemó uno por 12 V que entraron a la placa.</p>`],
+ ['Pon un puente de tierra',`<p>Un cable Dupont del <b>hueco Izq. 19 (GND)</b> del zócalo al <b>tornillo GND de J2</b>. Es temporal: lo quitas en el paso 6.</p>
+  <p class="por">Por qué: en esta placa las tierras de algunas partes sólo se unen <i>a través del ESP32</i>. Si lo sacas, quedan separadas y el multímetro marcaría números falsos. El puente hace lo que haría el ESP32.</p>`],
+ ['Encuentra el tornillo PARO (multímetro en ohms)',`<p>Pon la punta negra en el hueco <b>Der. 15</b> y toca con la roja cada uno de los 3 tornillos de J13. El que marque <b>cerca de 100 kΩ</b> es <b>PARO</b>. Márcalo con cinta.</p>
+  <div class="meds">${fig(med('J13 PARO','Der. 15','≈ 100 kΩ','Ω ohms'),'Éste es el tornillo PARO.')}${fig(med('Der. 15','J2 GND','≈ 20 kΩ','Ω ohms'),'Comprueba que R4 llega a tierra (con el puente puesto).')}${fig(med('J13 FC4','Der. 14','pita','continuidad'),'El tornillo que pita con Der. 14 es FC4: ése NO es.')}</div>
+  <div class="alto"><b>Si ningún tornillo da unos 100 kΩ</b>, o alguno <b>pita directo</b> con Der. 15: detente y dime qué marcó. El divisor no está como dice el plano.</div>`],
+ ['Pon el cable nuevo',`<p>Un cable (rojo, 22 AWG o Dupont grueso) de la <b>bornera naranja DC+ (VCC) del relé</b> al <b>tornillo PARO de J13</b>. En DC+ comparte tornillo con el cable que ya viene del paro: aprieta bien que queden los dos.</p>
+  <p class="por">No toques FC4 ni GND4. No pongas nada en Der. 15 directo: ese hueco sólo recibe voltaje a través de la resistencia R3.</p>`],
+ ['Mide con energía (lo único con corriente)',`<ul><li>Mete <b>sólo el fusible de 5 A</b>. El de 10 A sigue fuera.</li><li>Suelta el paro: debe sonar el clic del relé.</li><li>Multímetro en <b>voltaje DC (V⎓)</b>, punta negra en el tornillo GND de J2.</li></ul>
+  <div class="meds">${fig(med('Der. 15','J2 GND','2.0–2.4 V','V⎓ voltaje'),'<b>Paro suelto.</b> El paro llega bien al GPIO 34.')}${fig(med('Der. 19','J2 GND','≈ 0 V','V⎓ voltaje'),'<b>Paro suelto.</b> Sin ESP32, el 3V3 debe estar en cero.')}${fig(med('Der. 15','J2 GND','≈ 0 V','V⎓ voltaje'),'<b>Paro apretado.</b> Aprieta el paro y vuelve a medir Der. 15.')}</div>
+  <div class="alto"><b>Para de inmediato</b> si Der. 15 marca <b>más de 3 V</b> o Der. 19 más de <b>0.5 V</b>: saca el fusible de 5 A y dime cuánto marcó. No pongas el ESP32.</div>`],
+ ['Regresa todo',`<ul><li>Aprieta el paro y saca el fusible de 5 A.</li><li>Quita el <b>puente</b> del paso 2.</li><li>Pon el <b>ESP32</b> en el zócalo como estaba (de cabeza, USB hacia abajo) o vuelve a poner sus Dupont.</li><li>Conecta el USB a la Jetson, mete el fusible de 5 A y escríbeme <b>"listo"</b>.</li></ul>
+  <p class="por">El fusible de 10 A todavía no: primero leo el paro desde la Jetson.</p>`]
+];
+$('lista').innerHTML=fx(PASOS.map((p,i)=>`<article class="paso"><div class="num">${i+1}</div><div><h3>${p[0]}</h3>${p[1]}</div></article>`).join(''));
+}
+</script>
+</body></html>
