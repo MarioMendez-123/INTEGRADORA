@@ -4,7 +4,8 @@
     python correr_programa.py programas/ejemplo_recta.py --puerto /dev/ttyUSB0                # carrito real (pip install pyserial)
 
 Dentro del programa ya existen: `carrito` (el objeto) y, para escribir más corto, avanzar, retroceder, girar,
-girar_a, ir_a, acoplar, esperar, decir, distancia, bateria, paro_presionado y fijar_pose. También `math`.
+girar_a, ir_a, acoplar, esperar, decir, distancia, bateria, paro_presionado y fijar_pose; sin brújula (BNO055):
+adelante, atras, girar_ruedas y ruedas. También `math`.
 Al terminar (o fallar, o con Ctrl+C) el carrito recibe STOP y frena.
 """
 from __future__ import annotations
@@ -38,7 +39,8 @@ def main():
     codigo = pathlib.Path(a.archivo).read_text(encoding="utf-8")
     entorno = {"carrito": c, "math": math, "ErrorCarrito": ErrorCarrito, "__name__": "__programa__"}
     for nombre in ("avanzar", "retroceder", "girar", "girar_a", "ir_a", "acoplar", "esperar", "decir", "distancia",
-                   "bateria", "paro_presionado", "fijar_pose", "vision", "hay_persona"):
+                   "bateria", "paro_presionado", "fijar_pose", "vision", "hay_persona",
+                   "adelante", "atras", "girar_ruedas", "ruedas"):
         entorno[nombre] = getattr(c, nombre)
     codigo_salida = 0
     try:

@@ -20,6 +20,8 @@ import math
 import time
 
 LATIDO_S = 0.2
+VIA = 0.259                 # m entre las dos ruedas (igual que el firmware)
+V_RUEDAS_MAX = 0.35         # m/s, límite de las funciones sin brújula (el ESP32 además respeta su VMAX)
 
 
 class ErrorCarrito(RuntimeError):
@@ -51,6 +53,8 @@ class Carrito:
         self._bloq = None
         self._avisado = False
         self._ev = {}
+        self._sI = self._sD = None   # metros que lleva cada rueda (del ODO)
+        self.imu = None              # True si el ESP32 manda rumbo de la BNO055; False si llega "nan" (sin brújula)
 
     # ------------------------------------------------------------------ conversación con el ESP32
     def _enviar(self, linea: str):
@@ -66,13 +70,22 @@ class Carrito:
             t = ln.split()
             if not t:
                 continue
-            if t[0] == "ODO" and len(t) >= 6 and t[4] != "nan":
-                s, th = (float(t[2]) + float(t[3])) / 2, float(t[4])
+            if t[0] == "ODO" and len(t) >= 6:
+                sI, sD = float(t[2]), float(t[3])
+                s = (sI + sD) / 2
+                self.imu = t[4] != "nan"
+                if self.imu:
+                    th = float(t[4])
+                elif self._sI is not None:          # sin brújula: el rumbo sale de la diferencia entre las ruedas
+                    th = _ang(self.th + math.degrees(((sD - self._sD) - (sI - self._sI)) / VIA))
+                else:
+                    th = self.th
                 if self._s_prev is not None:
                     ds = s - self._s_prev
                     self.x += ds * math.cos(math.radians(th))
                     self.y += ds * math.sin(math.radians(th))
                 self._s_prev, self.th, self._odo = s, th, True
+                self._sI, self._sD = sI, sD
             elif t[0] == "RNG" and len(t) >= 5:
                 self._rng = [int(v) for v in t[1:5]]
             elif t[0] == "PWR" and len(t) >= 3:
@@ -116,10 +129,18 @@ class Carrito:
             if time.monotonic() - t0 > espera_s:
                 raise ErrorCarrito("el ESP32 no contesta: ¿está encendido (KCD1) y conectado al puerto?")
             self._bombear()
+        if self.imu is False:
+            self._decir("aviso: el ESP32 no tiene brújula (BNO055). avanzar/girar no funcionan; usa adelante(), atras(), "
+                        "girar_ruedas() o ruedas()")
+
+    def _sin_brujula(self):
+        if self.imu is False:
+            raise ErrorCarrito("sin brújula (BNO055): esta función la necesita. Usa adelante(), atras(), girar_ruedas() o ruedas()")
 
     # ------------------------------------------------------------------ movimientos
     def avanzar(self, metros: float, v: float = 0.35, rumbo: float | None = None):
         """Recta de `metros` (negativo = reversa), sosteniendo el rumbo actual o el dado. Frena a 40 cm de un obstáculo."""
+        self._sin_brujula()
         self._ejecutar(f"DRV {{id}} {metros:.3f} {v} {self.th if rumbo is None else rumbo:.2f}")
 
     def retroceder(self, metros: float, v: float = 0.10, avisar: bool = True):
@@ -131,6 +152,7 @@ class Carrito:
 
     def girar_a(self, grados: float, wmax: float = 0.6):
         """Gira en su lugar hasta mirar a `grados` (absoluto en el mapa)."""
+        self._sin_brujula()
         self._ejecutar(f"TRN {{id}} {_ang(grados):.2f} {wmax}")
 
     def girar(self, grados: float):
@@ -147,8 +169,74 @@ class Carrito:
 
     def acoplar(self, distancia: float = 2.0):
         """Entra recto a una estación: rápido (0.15 m/s) y los últimos 40 cm a 5 cm/s hasta los topes."""
+        self._sin_brujula()
         self._ejecutar(f"APR {{id}} {distancia - 0.3:.2f} 0.15 30 {distancia * 100:.0f}")
         self._ejecutar("APR {id} 0.40 0.05 0 30")
+
+    # ------------------------------------------------------------------ movimientos SIN brújula (orden MAN, como el joystick)
+    # Funcionan con o sin la BNO055: miden lo que gira cada rueda (odometría). No corrigen si el carrito se desvía,
+    # así que en el piso no van perfectamente rectos. El ESP32 frena solo si algo está a menos de 40 cm al frente
+    # (cuando haya VL53) y nunca pasa de su VMAX. Si el paro se aprieta, levantan ErrorCarrito.
+    def _mover_ruedas(self, izq: float, der: float, termino, tiempo_max: float):
+        self._bombear()
+        self._ev.pop(0, None)                    # descarta avisos viejos (REARMADO, DONE stop...)
+        t0 = time.monotonic()
+        t_man = t0 - 1.0
+        try:
+            while not termino():
+                ahora = time.monotonic()
+                if ahora - t0 > tiempo_max:
+                    raise ErrorCarrito("las ruedas no llegaron a tiempo: ¿algo enfrente, VMAX muy baja o una rueda trabada?")
+                if ahora - t_man >= 0.1:           # MAN dura 0.3 s en el ESP32: se repite cada 0.1 s
+                    self._enviar(f"MAN {izq:.3f} {der:.3f}")
+                    t_man = ahora
+                self._bombear()
+                ev = self._ev.pop(0, None)
+                if ev and ev[0] == "FAULT":
+                    raise ErrorCarrito(" ".join(ev[1:]) + " (si soltaste el paro, usa carrito.rearmar())")
+        finally:
+            self._enviar("STOP")
+        self.esperar(0.6)                        # deja que las ruedas paren antes de lo siguiente
+
+    def ruedas(self, izq: float, der: float, segundos: float):
+        """Mueve cada rueda a su velocidad (m/s; negativo = atrás) durante `segundos`. Sin brújula, como el joystick."""
+        izq = max(-V_RUEDAS_MAX, min(V_RUEDAS_MAX, izq))
+        der = max(-V_RUEDAS_MAX, min(V_RUEDAS_MAX, der))
+        if (izq < 0 and der < 0) and abs(izq + der) / 2 * segundos > 0.6:
+            raise ErrorCarrito("reversa de más de 0.6 m: no hay sensor atrás")
+        t0 = time.monotonic()
+        self._mover_ruedas(izq, der, lambda: time.monotonic() - t0 >= segundos, segundos + 2)
+
+    def adelante(self, metros: float, v: float = 0.10):
+        """Avanza `metros` midiendo con las ruedas (sin brújula). v en m/s, máximo 0.35."""
+        v = min(abs(v), V_RUEDAS_MAX)
+        metros = abs(metros)
+        self._bombear()
+        s0 = (self._sI + self._sD) / 2
+        self._mover_ruedas(v, v, lambda: (self._sI + self._sD) / 2 - s0 >= metros - 0.01, metros / v * 2 + 3)
+
+    def atras(self, metros: float, v: float = 0.10, avisar: bool = True):
+        """Reversa de `metros` (máximo 0.6 m, a 0.10 m/s o menos) midiendo con las ruedas. Avisa y espera 2 s antes."""
+        metros, v = abs(metros), min(abs(v), 0.10)
+        if metros > 0.6:
+            raise ErrorCarrito("reversa de más de 0.6 m: no hay sensor atrás")
+        if avisar:
+            self.decir("Atención, voy a retroceder")
+            self.esperar(2.0)
+        self._bombear()
+        s0 = (self._sI + self._sD) / 2
+        self._mover_ruedas(-v, -v, lambda: s0 - (self._sI + self._sD) / 2 >= metros - 0.01, metros / v * 2 + 3)
+
+    def girar_ruedas(self, grados: float, v: float = 0.08):
+        """Gira en su lugar `grados` (positivo = izquierda) midiendo con las ruedas, sin brújula. v = m/s de cada rueda."""
+        v = min(abs(v), V_RUEDAS_MAX)
+        objetivo = math.radians(abs(grados))
+        sgn = 1 if grados > 0 else -1
+        self._bombear()
+        i0, d0 = self._sI, self._sD
+        girado = lambda: sgn * ((self._sD - d0) - (self._sI - i0)) / VIA
+        self._mover_ruedas(-sgn * v, sgn * v, lambda: girado() >= objetivo - math.radians(1),
+                           objetivo * VIA / 2 / v * 2 + 3)
 
     def esperar(self, segundos: float):
         t0 = time.monotonic()

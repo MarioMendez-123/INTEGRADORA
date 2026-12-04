@@ -19,6 +19,12 @@ Movimientos (cada uno espera a que el ESP32 avise que terminó, y levanta `Error
 `avanzar(metros, v=0.35)`, `retroceder(metros)`, `girar(grados)`, `girar_a(grados)`, `ir_a(x, y)`, `acoplar(distancia=2.0)`,
 `esperar(segundos)`.
 
+Movimientos **sin brújula** (funcionan aunque falte la BNO055; usan la orden `MAN`, la misma del joystick, y miden con
+las ruedas): `adelante(metros, v=0.10)`, `atras(metros, v=0.10)` (máximo 0.6 m, avisa y espera 2 s), `girar_ruedas(grados, v=0.08)`
+(positivo = izquierda) y `ruedas(v_izq, v_der, segundos)`. No corrigen el desvío: en el piso no van perfectamente rectos.
+Hoy (sin BNO055) son las únicas que mueven el carrito real; `avanzar`, `girar`, `ir_a` y `acoplar` dan `ErrorCarrito`.
+Si el carrito empieza acoplado en la banda, retrocede **0.6 m** antes de girar: las guías en V no lo dejan girar más cerca.
+
 Lectura: `distancia("frente"|"izquierda"|"derecha"|"pila")` en mm (8190 = nada a menos de 1.2 m), `bateria()`, `paro_presionado()`,
 `carrito.pose()` -> (x, y, grados).
 
