@@ -34,6 +34,10 @@ static const int MARGEN_ESPERADO_MM = 450;         // las bocas de las guías en
 static const int REFLEJO_MM = 400;                 // frena si el sensor frontal ve algo más cerca
 static const float TOLERANCIA_DIST = 0.003f;
 static const int PARO_MV_PRESIONADO = 1000;
+// 4-dic-2026: rampa de velocidad de las ruedas (antes saltaban de golpe y frenaban con 0xFF a cualquier velocidad).
+// El freno del M0601 (0xFF) solo se pone cuando la rampa ya llegó a 0, para sostener la rueda. El paro NO pasa por
+// aquí: corta la energía con el relé. De 0.35 m/s a 0: 0.6 s y ~10 cm (el reflejo frena a 40 cm del obstáculo).
+static const float A_ACEL = 0.5f, A_FRENO = 0.6f;  // m/s² (a ajustar en el carrito real)
 
 static HardwareSerial bus(2);
 static VL53L0X vl[3], pila;
@@ -47,6 +51,7 @@ struct Prim {
 };
 static Prim prim;
 static float sIzq = 0, sDer = 0, vmax = 0.35f;
+static float vRampaIzq = 0, vRampaDer = 0;         // lo que de verdad se manda, después de la rampa
 static int rpmIzq = 0, rpmDer = 0, objIzq = 0, objDer = 0;
 static bool falla = false, bloqueado = false, sensoresOk = false, imuOk = false;
 static float tHb = -1e9f, tCiclo = 0, tOdo = 0, tRng = 0, tPwr = 0;
@@ -204,6 +209,16 @@ static void control(float dt, float& vL, float& vR, bool& frenar) {
   vL = vR = prim.v; frenar = false;
 }
 
+// Lleva (vRampaIzq, vRampaDer) hacia (vL, vR) sin pasar de A_ACEL al acelerar ni de A_FRENO al frenar.
+// Las dos ruedas se escalan igual, para que una curva no cambie de forma mientras acelera o frena.
+static void rampa(float vL, float vR, float dt) {
+  float dL = vL - vRampaIzq, dR = vR - vRampaDer, d = fmaxf(fabsf(dL), fabsf(dR));
+  if (d < 1e-6f) { vRampaIzq = vL; vRampaDer = vR; return; }
+  bool frena = fmaxf(fabsf(vL), fabsf(vR)) < fmaxf(fabsf(vRampaIzq), fabsf(vRampaDer)) || vL * vRampaIzq < 0 || vR * vRampaDer < 0;
+  float k = fminf(1.0f, (frena ? A_FRENO : A_ACEL) * dt / d);
+  vRampaIzq += dL * k; vRampaDer += dR * k;
+}
+
 // ------------------------------------------------------------------ arranque
 void setup() {
   Serial.begin(115200);
@@ -251,8 +266,12 @@ void loop() {
   float vL = 0, vR = 0;
   bool frenar = true;
   if (prim.tipo && !falla) control(dt, vL, vR, frenar);
-  objIzq = frenar ? 0 : (int)lroundf(vL / (R_RUEDA * RPM_A_RADS));
-  objDer = frenar ? 0 : (int)lroundf(vR / (R_RUEDA * RPM_A_RADS));
+  if (frenar) vL = vR = 0;
+  if (falla) vRampaIzq = vRampaDer = 0;            // con el paro el relé ya cortó la energía: no hay nada que suavizar
+  else rampa(vL, vR, dt);
+  frenar = frenar && vRampaIzq == 0 && vRampaDer == 0;
+  objIzq = (int)lroundf(vRampaIzq / (R_RUEDA * RPM_A_RADS));
+  objDer = (int)lroundf(vRampaDer / (R_RUEDA * RPM_A_RADS));
   int r;
   if (intercambiar(1, objIzq, frenar, r)) rpmIzq = r;
   if (intercambiar(2, SIGNO_DER * objDer, frenar, r)) rpmDer = SIGNO_DER * r;

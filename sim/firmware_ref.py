@@ -16,6 +16,7 @@ SIGNO_DER = -1   # 3-dic-2026: el M0601 derecho real gira al revés con +rpm (ig
 DE, PARO, BAT = 4, 34, 39
 XSHUT = (32, 33, 15)
 CICLO, LATIDO_MAX, REFLEJO_MM = 0.02, 1.0, 400
+A_ACEL, A_FRENO = 0.5, 0.6      # m/s²: rampa de las ruedas (igual que main.cpp, 4-dic-2026)
 MARGEN_MM = 450      # la boca de las guías en V queda hasta ~40 cm antes de la estación y el sensor la ve
 
 
@@ -60,6 +61,7 @@ class FirmwareRef:
         self.prim, self.falla, self.bloqueado = None, False, False
         self.s_izq = self.s_der = 0.0
         self.rpm_izq = self.rpm_der = 0
+        self.v_rampa = [0.0, 0.0]       # velocidades que de verdad se mandan (izq, der), después de la rampa
         self.vmax = 0.35
         self.t_hb = -1e9
         self.t_ciclo = self.t_odo = self.t_rng = self.t_pwr = t
@@ -127,9 +129,16 @@ class FirmwareRef:
         frenar = True
         if self.prim and not self.falla:
             vl, vr, frenar = self.control(dt)
+        if frenar:
+            vl = vr = 0.0
+        if self.falla:
+            self.v_rampa = [0.0, 0.0]   # con el paro el relé ya cortó la energía: no hay nada que suavizar
+        else:
+            self.rampa(vl, vr, dt)
+        frenar = frenar and self.v_rampa == [0.0, 0.0]
         k = 1 / (R * RPM)
-        self.obj_l = 0 if frenar else round(vl * k)
-        self.obj_r = 0 if frenar else round(vr * k)
+        self.obj_l = round(self.v_rampa[0] * k)
+        self.obj_r = round(self.v_rampa[1] * k)
         fl = 0xFF if frenar else 0
         self.enviar(trama(1, 0x64, self.obj_l >> 8, self.obj_l, 0, 0, 0, fl, 0))
         od = SIGNO_DER * self.obj_r
@@ -146,6 +155,18 @@ class FirmwareRef:
         if t - self.t_pwr >= 0.5:
             self.t_pwr = t
             self.usb(f"PWR {e.analog_mv(BAT) * 6} {e.analog_mv(PARO)}")
+
+    def rampa(self, vl, vr, dt):
+        """Lleva v_rampa hacia (vl, vr) sin pasar de A_ACEL al acelerar ni de A_FRENO al frenar; las dos ruedas por igual."""
+        al, ar = self.v_rampa
+        dl, dr = vl - al, vr - ar
+        d = max(abs(dl), abs(dr))
+        if d < 1e-6:
+            self.v_rampa = [vl, vr]
+            return
+        frena = max(abs(vl), abs(vr)) < max(abs(al), abs(ar)) or vl * al < 0 or vr * ar < 0
+        k = min(1.0, (A_FRENO if frena else A_ACEL) * dt / d)
+        self.v_rampa = [al + dl * k, ar + dr * k]
 
     # ---------------------------------------------------------------- USB
     def leer_usb(self):

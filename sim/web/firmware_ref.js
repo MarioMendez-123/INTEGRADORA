@@ -7,6 +7,7 @@
   const { trama } = global.AetherSim;
   const RPM = 2 * Math.PI / 60, R = 0.051, B = 0.259, DE = 4, PARO = 34, XSHUT = [32, 33, 15];
   const SIGNO_DER = -1;   // 3-dic-2026: el M0601 derecho real gira al revés con +rpm (igual que main.cpp)
+  const A_ACEL = 0.5, A_FRENO = 0.6;   // m/s²: rampa de las ruedas (igual que main.cpp, 4-dic-2026)
   const angDif = (a, b) => { let d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
 
   // ================================================================== ESP32
@@ -23,8 +24,15 @@
       this.sensoresOk = e.vlInit(0x29) && e.vlSetAddress(0x29, 0x33);
       XSHUT.forEach((g, i) => { e.digitalWrite(g, 1, t); this.sensoresOk = e.vlInit(0x29) && e.vlSetAddress(0x29, 0x30 + i) && this.sensoresOk; });
       this.imuOk = e.bnoOk();
-      Object.assign(this, { arrancado: true, ultimo: t, hb: -1e9, sL: 0, sR: 0, rpmL: 0, rpmR: 0, prim: null, falla: false, linea: '', tOdo: 0, tRng: 0, tPwr: 0, vmax: 0.35, bloqueado: false, tBloq: 0, frenteMm: 8190 });
+      Object.assign(this, { arrancado: true, ultimo: t, hb: -1e9, sL: 0, sR: 0, rpmL: 0, rpmR: 0, prim: null, falla: false, vRampa: [0, 0], linea: '', tOdo: 0, tRng: 0, tPwr: 0, vmax: 0.35, bloqueado: false, tBloq: 0, frenteMm: 8190 });
       this.usb(`ESP32 listo: sensores ${this.sensoresOk ? 'ok' : 'CON FALLA'}, IMU ${this.imuOk ? 'ok' : 'CON FALLA'}`);
+    }
+    rampa(vL, vR, dt) {                 // sin pasar de A_ACEL al acelerar ni de A_FRENO al frenar; las dos ruedas por igual
+      const [aL, aR] = this.vRampa, dL = vL - aL, dR = vR - aR, d = Math.max(Math.abs(dL), Math.abs(dR));
+      if (d < 1e-6) { this.vRampa = [vL, vR]; return; }
+      const frena = Math.max(Math.abs(vL), Math.abs(vR)) < Math.max(Math.abs(aL), Math.abs(aR)) || vL * aL < 0 || vR * aR < 0;
+      const k = Math.min(1, (frena ? A_FRENO : A_ACEL) * dt / d);
+      this.vRampa = [aL + dL * k, aR + dR * k];
     }
     enviar(t10) {
       const e = this.e, t = this.t;
@@ -53,8 +61,12 @@
       if (this.prim && this.t - this.hb > 1.0) this.terminar('FAULT sin_latido');
       let [vL, vR, frenar] = [0, 0, true];
       if (this.prim && !this.falla) [vL, vR, frenar] = this.control(dt);
+      if (frenar) vL = vR = 0;
+      if (this.falla) this.vRampa = [0, 0];   // con el paro el relé ya cortó la energía: no hay nada que suavizar
+      else this.rampa(vL, vR, dt);
+      frenar = frenar && this.vRampa[0] === 0 && this.vRampa[1] === 0;
       const rpm = v => Math.round(v / (R * RPM));
-      this.objL = frenar ? 0 : rpm(vL); this.objR = frenar ? 0 : rpm(vR);
+      this.objL = rpm(this.vRampa[0]); this.objR = rpm(this.vRampa[1]);
       this.enviar(trama(1, 0x64, this.objL >> 8, this.objL, 0, 0, 0, frenar ? 0xFF : 0, 0));
       const oD = SIGNO_DER * this.objR;
       this.enviar(trama(2, 0x64, oD >> 8, oD, 0, 0, 0, frenar ? 0xFF : 0, 0));
