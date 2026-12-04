@@ -103,3 +103,7 @@ The Grid (Remixed by The Crystal Method).mp3
 
 # Paquete estático de Netlify (se regenera con scripts/build_netlify.py)
 deploy_netlify/
+
+# Empaquetado del simulador (sim/empaquetar/construir_exe.py)
+/build/
+/dist/

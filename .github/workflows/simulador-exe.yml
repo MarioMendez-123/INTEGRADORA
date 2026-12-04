@@ -1,0 +1,61 @@
+# Compila el simulador del carrito como AetherSimulador.exe (Windows), lo prueba y lo publica en Releases.
+# Descarga fija: https://github.com/MarioMendez-123/INTEGRADORA/releases/download/simulador/AetherSimulador.exe
+name: Simulador .exe (Windows)
+
+on:
+  push:
+    branches: [main, jetson-agente]
+    paths:
+      - "sim/**"
+      - "edge/navigation/**"
+      - "dashboard/armado48*"
+      - "dashboard/armado48-data/**"
+      - ".github/workflows/simulador-exe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: simulador-exe
+  cancel-in-progress: false
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar PyInstaller, websockets y pyserial
+        run: python -m pip install "pyinstaller==6.*" "websockets==16.*" "pyserial==3.5"
+
+      - name: Modelo 3D desde la guía 3.48 del repo
+        run: python sim/modelo_desde_repo.py
+
+      - name: Empaquetar
+        run: python sim/empaquetar/construir_exe.py
+
+      - name: Probar el .exe (página, modelo 3D y un programa completo)
+        run: python sim/empaquetar/probar_exe.py dist/AetherSimulador.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AetherSimulador
+          path: dist/AetherSimulador.exe
+
+      - name: Publicar en Releases (etiqueta "simulador")
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTAS="Simulador del carrito Aether para Windows. Rama ${GITHUB_REF_NAME}, commit ${GITHUB_SHA::7}. Instrucciones: sim/empaquetar/LEEME.md"
+          if gh release view simulador >/dev/null 2>&1; then
+            gh release edit simulador --notes "$NOTAS"
+          else
+            gh release create simulador --target "$GITHUB_SHA" --title "Simulador Aether (Windows)" --notes "$NOTAS" --prerelease
+          fi
+          gh release upload simulador dist/AetherSimulador.exe --clobber
