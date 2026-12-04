@@ -15,8 +15,7 @@ definirlas el comportamiento es el de siempre.
 | `AETHER_PERCEPTION_AGENT_URL` | URL `http(s)://host:puerto`; el host puede ser **IP o nombre** (`http://10.4.5.103:8001` o `http://mario-desktop.local:8001`) | vacía | Las páginas usan la cámara de la laptop (modo demo). El auto-refresh abre la cámara local | El servidor **no arranca** (mensaje con el nombre) |
 | `AETHER_LINE_AGENT_URL` | URL | vacía | `celda.html` usa la cámara local | Igual |
 | `AETHER_LAN_CIDRS` | Redes separadas por coma (`10.4.5.0/24,192.168.55.0/24`) | rangos privados y loopback | Se aceptan agentes y voz desde cualquier red privada | El servidor no arranca |
-| `CELDA_HMI_CLAVE` | Texto (**secreto**) | — | Nadie inicia sesión: Arranque/Paro de la celda no responden | — |
-| `CELDA_HMI_USUARIO` | Texto | `admin` | — | — |
+| — | — | — | La cuenta de la celda es fija en el código: `admin` / `admin` (`cell_hmi.py`) | — |
 | `ADMIN_ACTION_PASSWORD` | Texto (**secreto**) | `aether-dev` | Se usa el valor por defecto (solo para desarrollo) | — |
 | `AETHER_PUBLIC_MODE` | `auto`/`public`/`local` | `auto` | Restringe lo que llega del dominio público | — |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | URL / texto | `http://localhost:11434/api/chat`, `llama3.2:1b` | Lumina usa Ollama local | — |

@@ -8,7 +8,7 @@ Cada bloque dice si está **verificado** (Mario lo corrió y reportó el resulta
 
 > **Todo se controla desde la laptop.** Ni el Jetson ni la Raspberry se operan por su cuenta. Los
 > agentes no llevan autenticación: solo para la red local de trabajo, **nunca expuestos a internet**.
-> La cuenta de la HMI de la celda ya no trae contraseña en el código: se define con `CELDA_HMI_CLAVE` (y `CELDA_HMI_USUARIO`, por defecto `admin`). Sin la variable nadie inicia sesión.
+> La cuenta de la HMI de la celda es fija en el código, igual en todos los equipos: usuario `admin`, contraseña `admin`.
 
 ## Datos del Jetson
 
@@ -185,7 +185,6 @@ usuario en el grupo `gpio`.
 | `LINE_ESTABLES` | `5` | Análisis seguidos con el mismo juicio antes de actuar. **No bajar de 3 sin probar:** un FAIL falso dispara el pistón. |
 | `LINE_CV_THREADS` | `3` | Hilos de OpenCV; deja un núcleo libre. |
 | `LINE_IMGSZ` | `320` | Debe coincidir con el `imgsz` de la exportación. |
-| `CELDA_HMI_CLAVE` | *(sin valor)* | Contraseña de la HMI. Obligatoria para Arranque/Paro. No ponerla en el repo ni en el chat. |
 | `LINE_MODEL` | `edge/perception/weights/parts.onnx` | Otra ruta del modelo. |
 
 Tardanza de la decisión ≈ `LINE_ESTABLES` × (`LINE_ANALISIS_CADA_S` + lo que tarde un análisis), y después la

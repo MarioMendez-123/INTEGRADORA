@@ -11,7 +11,6 @@ del sistema. El paro de emergencia no pasa por aquí.
 
 import hashlib
 import hmac
-import os
 import secrets
 import threading
 import time
@@ -19,10 +18,11 @@ from datetime import datetime
 
 _LOCK = threading.Lock()
 _SECRET = secrets.token_bytes(32)
-# Una sola cuenta, rol admin. La contraseña NO está en el código (el repositorio es
-# público): CELDA_HMI_CLAVE. Sin ella nadie puede iniciar sesión y la celda no
-# acepta mandos. Usuario: CELDA_HMI_USUARIO (por defecto "admin").
-# ponytail: una cuenta; directorio real si esto sale del laboratorio.
+# Una sola cuenta de laboratorio, igual en todos los equipos: admin / admin.
+# ponytail: clave fija en el código (repo público); solo la protege que la celda
+# atiende únicamente a la red local (lan_guard). Variable o directorio real si sale del laboratorio.
+USUARIO = "admin"
+CLAVE = "admin"
 
 _SPECS = {
     "plc": {
@@ -161,15 +161,8 @@ def can_clear(role):
     return role == "admin"
 
 
-def clave_configurada():
-    return bool(os.environ.get("CELDA_HMI_CLAVE"))
-
-
 def login(user, password):
-    clave = os.environ.get("CELDA_HMI_CLAVE")
-    if not clave:
-        return None
-    usuario = os.environ.get("CELDA_HMI_USUARIO", "admin")
+    usuario, clave = USUARIO, CLAVE
     # Se comparan los dos aunque el usuario ya falle, para no dar pistas por tiempo.
     ok_user = hmac.compare_digest(hashlib.sha256(user.encode()).digest(), hashlib.sha256(usuario.encode()).digest())
     ok_pass = hmac.compare_digest(hashlib.sha256(password.encode()).digest(), hashlib.sha256(clave.encode()).digest())

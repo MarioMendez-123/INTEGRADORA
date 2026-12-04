@@ -18,7 +18,7 @@ La página queda en http://<ip-de-la-pi>:8000/celda.html
 La cámara se abre al arrancar y la celda opera sin que nadie tenga el video abierto. Para que la Pi no se trabe,
 la visión analiza UN frame cada LINE_ANALISIS_CADA_S segundos con un solo modelo ONNX (line_model.py); el video se
 entrega aparte, a AETHER_CELL_STREAM_FPS, con el último resultado dibujado. Sin autenticación más allá de la cuenta
-de cell_hmi.py (CELDA_HMI_CLAVE): solo red local (AETHER_LAN_CIDRS), nunca expuesto a internet.
+de cell_hmi.py (admin / admin): solo red local (AETHER_LAN_CIDRS), nunca expuesto a internet.
 
 Variables de entorno (todas opcionales; tabla en docs/variables_entorno.md):
     LINE_ANALISIS_CADA_S  pausa entre análisis, 0.1 a 1.0 (def. 0.5)
@@ -29,7 +29,6 @@ Variables de entorno (todas opcionales; tabla en docs/variables_entorno.md):
     AETHER_LAPTOP_URL     servidor al que mandar los eventos (def. ninguno: no se manda nada)
     AETHER_AGENT_ID       nombre de este equipo en los eventos (def. pi)
     AETHER_CELL_STREAM_FPS  cuadros por segundo del video (def. 10, 1 a 30)
-    CELDA_HMI_CLAVE / CELDA_HMI_USUARIO   cuenta de la HMI (sin clave nadie inicia sesión)
     LINE_VISION_CAMERA_*  INDEX / BACKEND / FOURCC / WIDTH / HEIGHT (def. 0, v4l2, MJPG, 640x480)
 """
 
@@ -237,8 +236,6 @@ async def lifespan(app: FastAPI):
         logger.exception("La visión de la celda no arrancó.")
     threading.Thread(target=_vigilar, name="vigilar-camara", daemon=True).start()
     threading.Thread(target=_publicar_eventos, name="publicar-eventos", daemon=True).start()
-    if not cell_hmi.clave_configurada():
-        logger.warning("CELDA_HMI_CLAVE no está definida: nadie puede iniciar sesión, así que Arranque y Paro no responden.")
     logger.info(
         "Celda lista: un análisis cada %.2f s, video a %.0f FPS, modelo %s, %s, laptop %s",
         ANALISIS_CADA_S,

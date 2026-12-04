@@ -58,10 +58,6 @@ Write-Host "=== Comprobaciones de Aether ===" -ForegroundColor Cyan
 if (Test-Path $Py) { Ok "Python del backend: backend\.venv" }
 else { Falta "No existe backend\.venv" "python -m venv backend\.venv ; backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt" }
 
-# 2) Clave de la celda (sin mostrarla)
-if (Tiene-Variable 'CELDA_HMI_CLAVE') { Ok "CELDA_HMI_CLAVE definida en backend\.env (no se muestra)" }
-else { Falta "Falta CELDA_HMI_CLAVE en backend\.env" "notepad backend\.env  y agrega una linea: CELDA_HMI_CLAVE=<tu clave>   (sin ella Arranque/Paro de la celda no responden)" }
-
 # 3) Puerto libre
 $ocupado = $null
 try { $ocupado = Get-NetTCPConnection -LocalPort $Puerto -State Listen -ErrorAction Stop | Select-Object -First 1 } catch { }
