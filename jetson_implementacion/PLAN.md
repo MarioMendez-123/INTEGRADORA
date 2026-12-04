@@ -189,9 +189,9 @@ ESP32 hasta que Mario la apruebe. La uña (servo) todavía no está en la propue
 
 | Jetson → ESP32 | Qué hace | Se niega con |
 |---|---|---|
-| `HOME id ELEV\|EMP\|TODO` | Home con los finales. `TODO` = primero el empujador y luego el elevador. Si el final ya estaba presionado, se despega 5 mm; baja a 6 mm/s (empujador 20 mm/s) hasta los finales, se retira 3 mm y vuelve a 1 mm/s (empujador 4 mm/s); ahí pone 0 | `ocupado`, `empujador_fuera` (home del elevador con el empujador afuera) |
-| `ELEV id altura_m [v_m/s]` | Plataforma a esa altura (cara de arriba, desde el piso). 8 mm/s por omisión, máx. 10 mm/s, rampa de 20 mm/s² | `sin_home`, `empujador_fuera`, `fuera_de_rango` (38.35 a 82.35 cm), `tope` (FC4 abierto y pide subir), `ocupado` |
-| `EMP id pos_m [v_m/s]` | Empujador a esa posición desde su home (0 a 0.250 m). 50 mm/s por omisión, máx. 80 mm/s | `sin_home`, `elevador_moviendose`, `fuera_de_rango`, `ocupado` |
+| `HOME id ELEV\|EMP\|TODO` | Home con los finales. `TODO` = primero el empujador y luego el elevador. Si el final ya estaba presionado, se despega 5 mm; baja a 10 mm/s (empujador 40 mm/s) hasta los finales, se retira 3 mm y vuelve a 2 mm/s (empujador 5 mm/s); ahí pone 0 | `ocupado`, `empujador_fuera` (home del elevador con el empujador afuera) |
+| `ELEV id altura_m [v_m/s]` | Plataforma a esa altura (cara de arriba, desde el piso). 12 mm/s por omisión y como máximo, rampa de 20 mm/s² | `sin_home`, `empujador_fuera`, `fuera_de_rango` (38.35 a 82.35 cm), `tope` (FC4 abierto y pide subir), `ocupado` |
+| `EMP id pos_m [v_m/s]` | Empujador a esa posición desde su home (0 a 0.250 m). 80 mm/s por omisión y como máximo | `sin_home`, `elevador_moviendose`, `fuera_de_rango`, `ocupado` |
 | `TORQUE id 1\|0` | ENABLE: 1 = fuerza sin moverse; 0 = motores sueltos y home perdido | |
 | `STOP` (ya existe) | También frena la torre con rampa (el home, en seco) | |
 
@@ -206,8 +206,24 @@ sin pulsos). `home_no_encontrado`: recorrió 48 cm (empujador 30 cm) sin pisar e
 
 **Lo que el simulador enseñó (estimación, NO COMPROBADO en el carrito):** el lazo es abierto. Si a un A4988 del elevador le falta STEP o
 una bobina va al revés, ese lado no sube y la plataforma se traba (~3 mm de ladeo), pero el ESP32 **contesta `DONE elev` igual**: no tiene
-cómo saberlo. La Jetson debe comparar contra el VL53L0X de la pila y el home de la siguiente vuelta. A 30 mm/s el NEMA pierde pasos (por
-eso el tope de 10 mm/s). Con husillos de 8 mm/vuelta (plan B) la plataforma baja sola sin ENABLE: con `TORQUE 0` o con el paro, cae.
+cómo saberlo. La Jetson debe comparar contra el VL53L0X de la pila y el home de la siguiente vuelta. Con husillos de 8 mm/vuelta (plan B) la plataforma baja sola sin ENABLE: con `TORQUE 0` o con el paro, cae.
+
+**Velocidad del elevador (4-dic, pedido por Mario: "que el tiempo real sea más rápido").** Lo limita el par del NEMA a alta
+velocidad: con 12 V la inductancia no deja que la corriente llegue a sus 1.0 A. Simulado con 6 fixtures (el peor caso; estimación):
+
+| VMOT de los A4988 | Velocidad | 30 cm de subida | Pasos perdidos |
+|---|---|---|---|
+| 12 V (hoy) | 10 mm/s (guía) | 30.6 s | 0 |
+| 12 V | **12 mm/s (nuevo tope, margen ×2)** | 25.7 s | 0 |
+| 12 V | 15 mm/s (sin margen) | 20.9 s | 0 |
+| 18 V | 20 mm/s (margen ×2) | 16.1 s | 0 |
+| 18 V | 25 mm/s | se atasca | ~29 000 |
+
+Con 12 mm/s y el home más rápido, home + subir a la altura de carga pasa de ~91 s a ~59 s (simulado). **Para ir al doble (DECISIÓN DE MARIO,
+sin hacer):** alimentar VMOT de los 3 A4988 desde la salida de 18 V del elevador de voltaje (400 W) en vez de los 12 V del relé: es mover el
+cable +12V de J1 a OUT+ del elevador. Sigue cortado por el paro (el elevador cuelga del relé). El A4988 aguanta 35 V y los capacitores
+comprados son de 100 V; el riel de 18 V puede subir hacia 24 V al frenar las ruedas: dentro de lo que aguantan. Luego el tope sube a 20 mm/s.
+NO se recomienda el husillo de 8 mm/vuelta: más rápido, pero sin fuerza la plataforma con 6 kg baja sola.
 
 Pendientes antes de aprobar: qué nivel de DIR sube y cuál adelanta (`DIR_SUBIR`, `DIR_ADELANTE`, se calibran); avance real del husillo
 (2 mm/vuelta "a verificar"); generar los pulsos en `main.cpp` sin frenar las tramas de 50 Hz de los M0601 (FastAccelStepper usa el
