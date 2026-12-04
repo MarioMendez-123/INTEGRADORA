@@ -125,13 +125,13 @@ const FALLAS = [
   ['sinDivisor', 'Paro sin divisor: 12 V al GPIO 34', 'El error que advierte la guía: el ESP32 se quema.', c => { c.cortar('h19'); c.conectar('RELE.VCC', 'E.34'); }],
   ['cortoMotores', 'Corto en la rama de motores', 'Se quema el fusible de 15 A; la lógica sigue viva por el de 5 A.', c => c.conectar('F15.out', 'J1.GND')],
   ['tierraBat', 'Tierra de la batería floja', 'Todo se apaga.', c => c.cortar('h3')],
-  ['mismoLado', 'Dos M0601 del mismo lado', 'Error de compra que advierte la guía: una rueda gira al revés y el carrito gira en su lugar.', null],
+  ['mismoLado', 'Un M0601 de cada lado (como pedía la guía)', 'El carrito real tiene los dos iguales y el firmware invierte el derecho (3-dic). Con un par así, esa rueda gira al revés y el carrito gira en su lugar.', null],
 ];
 const activas = new Set();
 function aplicarFallas() {
   sim.c.reiniciar();
   for (const [k, , , f] of FALLAS) if (activas.has(k) && f) f(sim.c);
-  sim.md.invertido = activas.has('mismoLado');
+  sim.md.invertido = !activas.has('mismoLado');
   sim.c.evaluar();
 }
 $('p-fallas').innerHTML = '<p>Activa una falla y mira qué pasa. Son errores reales de armado; cada una cambia los cables del circuito simulado.</p>' +

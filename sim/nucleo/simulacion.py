@@ -61,6 +61,7 @@ class Simulacion:
         self.carrito = Carrito()
         self.motor_izq = M0601(1, "izquierdo")
         self.motor_der = M0601(2, "derecho")
+        self.motor_der.invertido = True      # 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER)
         self.sensores = Sensores(self)
         self.esp32 = Esp32Virtual(self.circuito, [self.motor_izq, self.motor_der], self.sensores)
         self.estaciones = mundo.estaciones()

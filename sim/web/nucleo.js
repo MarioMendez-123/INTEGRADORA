@@ -114,7 +114,7 @@
         this.objetivo = Math.max(-P.rpmVacio, Math.min(P.rpmVacio, v)); this.acc = d[6]; this.freno = d[7] === 0xFF; this.ultima = t;
         if (this.modo !== 2) this.objetivo = 0;
       } else if (d[1] !== 0x74) return null;
-      const s = this.invertido ? -1 : 1, rpm = Math.round(s * this.omega / RPM) & 0xFFFF, cor = Math.round(this.corriente() * 125) & 0xFFFF;
+      const rpm = Math.round(this.omega / RPM) & 0xFFFF /* en el sentido del propio motor, como el real (3-dic) */, cor = Math.round(this.corriente() * 125) & 0xFFFF;
       const pos = Math.floor(((this.angulo % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / (2 * Math.PI) * 32767);
       return trama(this.id, this.modo, cor >> 8, cor, rpm >> 8, rpm, pos >> 8, pos, this.error);
     }
@@ -363,7 +363,7 @@
   const VL_MONT = { VL0: [0.1667, 0, 0], VL1: [-0.22, 0.1892, Math.PI / 2], VL2: [-0.22, -0.1892, -Math.PI / 2] };
   class Simulacion {
     constructor(placa) {
-      this.t = 0; this.c = new Circuito(placa); this.car = new Carrito(); this.mi = new M0601(1, 'izquierdo'); this.md = new M0601(2, 'derecho');
+      this.t = 0; this.c = new Circuito(placa); this.car = new Carrito(); this.mi = new M0601(1, 'izquierdo'); this.md = new M0601(2, 'derecho'); this.md.invertido = true; /* 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER) */
       this.sens = { mm: k => this.mm(k), euler: () => [((-(this.car.th + this.deriva) * 180 / Math.PI) % 360 + 360) % 360, 0, 0] };
       this.deriva = 0; this.esp = new Esp32(this.c, [this.mi, this.md], this.sens);
       this.est = ESTACIONES(); this.extra = []; this.tc = 0; this.antes = false; this.eventos = [];

@@ -24,6 +24,9 @@ static const int XSHUT[3] = {32, 33, 15};          // frente, izquierdo, derecho
 
 // ------------------------------------------------------------------ constantes (medir en el carrito real)
 static const float R_RUEDA = 0.051f, VIA = 0.259f;
+// 3-dic-2026, medido con las ruedas en el aire: con el mismo +rpm la izquierda avanza y la derecha retrocede
+// (los dos M0601 giran como si fueran del mismo lado). El signo del motor derecho se invierte aquí, al mandar y al leer.
+static const int SIGNO_DER = -1;
 static const float RPM_A_RADS = 2.0f * PI / 60.0f;
 static const float CICLO_S = 0.02f;                // 50 Hz: los M0601 sueltan la rueda si llegan menos tramas
 static const float LATIDO_MAX_S = 1.0f;
@@ -252,7 +255,7 @@ void loop() {
   objDer = frenar ? 0 : (int)lroundf(vR / (R_RUEDA * RPM_A_RADS));
   int r;
   if (intercambiar(1, objIzq, frenar, r)) rpmIzq = r;
-  if (intercambiar(2, objDer, frenar, r)) rpmDer = r;
+  if (intercambiar(2, SIGNO_DER * objDer, frenar, r)) rpmDer = SIGNO_DER * r;
   sIzq += rpmIzq * RPM_A_RADS * R_RUEDA * dt;
   sDer += rpmDer * RPM_A_RADS * R_RUEDA * dt;
 

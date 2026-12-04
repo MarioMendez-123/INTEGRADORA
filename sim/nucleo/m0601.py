@@ -104,8 +104,7 @@ class M0601:
 
     def respuesta(self, cmd: int) -> bytes:
         """ID modo iH iL vH vL pH pL err CRC (formato del DDSM115; la respuesta no repite el comando)."""
-        signo = -1 if self.invertido else 1
-        rpm = int(round(signo * self.omega / RPM)) & 0xFFFF
+        rpm = int(round(self.omega / RPM)) & 0xFFFF     # en el sentido del propio motor (self.omega ya lo está); así lo hace el real (3-dic)
         corriente = int(round(self.corriente() * 1000 / 8)) & 0xFFFF     # escala del modelo
         pos = int((self.angulo % (2 * math.pi)) / (2 * math.pi) * 32767)
         return trama(self.id, self.modo, corriente >> 8, corriente, rpm >> 8, rpm, pos >> 8, pos, self.error)
