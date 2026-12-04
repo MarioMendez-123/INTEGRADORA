@@ -206,7 +206,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
       <h2>Energía</h2>
       <div class="fila"><button class="b grande" id="bKcd1" aria-pressed="false">KCD1</button><button class="b grande rojo" id="bParo" aria-pressed="false">Paro</button><button class="b grande" id="bEn">Reiniciar ESP32</button></div>
       <h2>Misión de carga y descarga</h2>
-      <p>La Jetson (<code>edge/navigation/mision.py</code>) lleva la ruta y manda cada tramo; el ESP32 lo ejecuta y avisa cuándo termina. La torre todavía no está en el firmware, así que cargar y descargar son una pausa de 2 s.</p>
+      <p>La Jetson (<code>edge/navigation/mision.py</code>) lleva la ruta y manda cada tramo; el ESP32 lo ejecuta y avisa cuándo termina. La misión todavía no usa la torre: cargar y descargar son una pausa de 2 s. La torre ya se puede probar sola, más abajo.</p>
       <div class="fila"><button class="b grande primario" id="mIda">Banda → descarga</button><button class="b grande primario" id="mVuelta">Descarga → banda</button></div>
       <div class="fila"><button class="b grande primario" id="mCiclo">Ciclo completo</button><button class="b rojo" id="mDetener">Detener</button></div>
       <p id="mEstado" class="tenue"></p>
@@ -222,8 +222,23 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
       <div class="fila"><button class="b chico" data-colocar="0,0,0">Acoplado en la banda</button><button class="b chico" data-colocar="-3.82,2.0,1.5708">Acoplado en la descarga</button><button class="b chico" data-colocar="-2,0,3.1416">En medio</button></div>
       <div class="par"><label for="masa">Masa del carrito</label><output id="masaV">40 kg</output><input type="range" id="masa" min="20" max="60" value="40" step="1"><small>más masa: arranca y frena más lento</small></div>
       <label class="falla"><input type="checkbox" id="mismoLado"><span>Un M0601 de cada lado (como pedía la guía)</span><small>el carrito real tiene los dos iguales y el firmware invierte el derecho (3-dic); con un par así, esa rueda giraría al revés</small></label>
+      <h2>Torre: elevador y empujador (motores a pasos)</h2>
+      <p>3 NEMA 17 con su A4988: dos suben la plataforma con husillos (STEP y DIR compartidos) y uno mueve el empujador. Los botones mandan las mismas líneas que mandaría la Jetson por USB.
+        <b>Son una PROPUESTA</b>: estas órdenes solo existen en el ESP32 del simulador; el firmware del carrito real todavía no las tiene (<code>PLAN.md</code>, Etapa 8).</p>
+      <div class="fila"><button class="b primario" data-twr="HOME {id} TODO">Home (empujador y elevador)</button><button class="b" data-twr="TORQUE {id} 1">Dar fuerza</button><button class="b" data-twr="TORQUE {id} 0">Soltar motores</button><button class="b rojo" data-twr="STOP">STOP</button></div>
+      <div class="fila"><label for="tElev">Plataforma (cm)</label><input type="number" id="tElev" value="81.85" step="0.5" min="38.35" max="82.35" style="width:90px"><button class="b chico" id="tElevB">Mover</button>
+        <button class="b chico" data-elev="81.85">Cargar</button><button class="b chico" data-elev="-7">Bajar un nivel</button><button class="b chico" data-elev="38.35">Abajo</button></div>
+      <div class="fila"><label for="tEmp">Empujador (cm)</label><input type="number" id="tEmp" value="10" step="0.5" min="0" max="25" style="width:90px"><button class="b chico" id="tEmpB">Mover</button><button class="b chico" data-emp="0">Home</button><button class="b chico" data-emp="25">Carrera completa</button></div>
+      <div class="datos" id="torreDatos"></div>
+      <div id="torreDrivers"></div>
+      <div class="par"><label for="tFix">Fixtures en la pila</label><output id="tFixV">0</output><input type="range" id="tFix" min="0" max="6" value="0" step="1"><small>cada uno ~1 kg (estimado) y 7.0 cm de alto</small></div>
+      <div class="par"><label for="tVref">Vref de los A4988</label><output id="tVrefV">0.80 V → 1.00 A</output><input type="range" id="tVref" min="0.3" max="1.6" value="0.8" step="0.05"><small>la guía pide 0.80 V con R100 (1.0 A); más corriente = más fuerza y más calor</small></div>
+      <label class="falla"><input type="checkbox" id="tPlanB"><span>Husillos de 4 entradas (plan B, 8 mm/vuelta)</span><small>no se autobloquean: sin fuerza, la plataforma baja sola. El firmware sigue contando 1600 pasos/mm: hay que cambiarlo</small></label>
+      <p class="tenue">Fallas de cableado de un toque (las quita «Reiniciar cableado», en Cables):</p>
+      <div class="fila" id="tFallas"><button class="b chico" data-falla="step2">STEP del #2 cortado</button><button class="b chico" data-falla="bobina_m4">Bobina de M4 al revés</button><button class="b chico" data-falla="puente_ms">Sin puente MS (#1)</button>
+        <button class="b chico" data-falla="conectores">J7 y J9 cruzados</button><button class="b chico" data-falla="sin_enable">ENABLE cortado</button><button class="b chico" data-falla="rst_slp3">Sin RESET–SLEEP (#3)</button></div>
       <h2>Finales de carrera</h2>
-      <p>Son interruptores normalmente cerrados: presionarlos los abre.</p>
+      <p>Son interruptores normalmente cerrados: presionarlos los abre. La torre los pisa sola; estos botones los presionan «a mano», que es lo mismo que un cable roto.</p>
       <div class="fila" id="finales"></div>
       <div class="fila" style="margin-top:14px"><button class="b" id="bReparar">Cambiar fusibles y piezas dañadas</button></div>
     </section>
@@ -296,5 +311,6 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
 <script src="/web/tutorial.js"></script>
 <script src="/web/sim.js"></script>
 <script src="/web/ui.js"></script>
+<script src="/web/torre.js"></script>
 </body>
 </html>

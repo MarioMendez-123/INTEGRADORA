@@ -171,8 +171,14 @@ const Modelo = (() => {
       if (p) forzar(p.group, hay.has(id));
     }
   }
-  let tLlegada = 0;
+  let tLlegada = 0, nPila = -1;
   function estado(e) { ultimo = e; tLlegada = performance.now(); }
+  function pila(tw) {                                     // los fixtures de la guía, apilados sobre la plataforma
+    const n = tw.fixtures, fx = Array(6).fill(null);
+    for (let k = 0; k < n; k++) fx[k] = { x: A.D.XC, y: tw.mech.plat + k * A.D.PITCH, z: 0, rz: 0 };
+    if (n !== nPila) { nPila = n; for (const [, p] of A.PARTS) if (p.fixIndex !== undefined) forzar(p.group, p.fixIndex < n); }
+    return fx;
+  }
   function dibujar() {
     requestAnimationFrame(dibujar);
     if (!listo && !preparar()) return;
@@ -184,7 +190,10 @@ const Modelo = (() => {
     if (tPrev) recorrido += c.v * Math.min(0.1, now - tPrev);
     tPrev = now;
     const th = c.th, [cx, cz] = guia(c.x - 0.07 * Math.cos(th), c.y - 0.07 * Math.sin(th));
-    A.setMech({ cart: { x: recorrido, z: 0 } });
+    // torre: plataforma (y su ladeo), empujador, giro de los husillos y la pila de fixtures (sim/nucleo/torre.py)
+    const tw = ultimo.torre, mech = { cart: { x: recorrido, z: 0 } };
+    if (tw) Object.assign(mech, tw.mech, { fx: pila(tw) });
+    A.setMech(mech);
     rig.rotation.y = th;
     rig.position.set(cx - recorrido * Math.cos(th), 0, cz + recorrido * Math.sin(th));
     // rayos de los VL53L0X

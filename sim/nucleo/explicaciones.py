@@ -30,12 +30,20 @@ GRUPOS = [
     ("Capacitor del servo", "Capacitor de 100 µF junto a J11: da la corriente de los arranques del MG90S para que no bajen los 5 V del ESP32.", "En esta simulación no cambia nada: no se simulan los picos de corriente ni el servo. En el carrito real, el ESP32 podría reiniciarse cuando arranque el servo."),
     ("Voltímetro", "Muestra el voltaje de la batería a la vista. Se conecta después del KCD1 para que no gaste batería con el carrito apagado.", "Solo se apaga la pantalla: el carrito sigue funcionando."),
     ("Capacitor de 18 V", "Capacitor de 1000 µF / 35 V a la salida del elevador: absorbe la energía que regresan los M0601 al frenar, porque el elevador no puede devolverla a la batería.", "En esta simulación no cambia nada: el frenado no se modela como voltaje. En el carrito real, el riel de 18 V podría subir hacia su máximo de 24 V."),
+    ("Motores a pasos", "Los 4 hilos de cada NEMA 17 a su bornera (J7 elevador izq., J8 elevador der., J9 empujador): una bobina a 1A–1B y la otra a 2A–2B. "
+     "Los dos hilos de una misma bobina marcan ~1.5 Ω entre sí.",
+     "Un hilo suelto o las bobinas cruzadas: el motor zumba y no gira. Una bobina al revés: gira al contrario (en el elevador, ese lado baja mientras el otro sube y la plataforma se traba). "
+     "Conectarlo o desconectarlo con el driver con 12 V quema el A4988: hazlo con el paro apretado."),
     ("Tus cables", "Un cable que agregaste tú. El simulador lo conecta de verdad: si une cosas que no deben unirse, verás cortos, fusibles quemados o piezas dañadas.", "Quitarlo regresa el circuito a como estaba."),
 ]
 
 PINES = {
     "E.34": "GPIO 34 del ESP32: solo entrada, mide el paro.", "E.39": "GPIO 39: solo entrada, mide la batería.", "E.35": "GPIO 35: solo entrada, final de carrera superior.",
     "E.4": "GPIO 4: controla DE/RE del MAX485 (1 = hablar, 0 = escuchar).", "E.17": "GPIO 17 (TX2): sale hacia DI del MAX485.", "E.16": "GPIO 16 (RX2): llega desde RO del MAX485 por el convertidor de nivel.",
+    "E.25": "GPIO 25: STEP del elevador (A4988 #1 y #2 a la vez).", "E.26": "GPIO 26: DIR del elevador (#1 y #2).",
+    "E.27": "GPIO 27: STEP del empujador (A4988 #3).", "E.14": "GPIO 14: DIR del empujador.",
+    "E.13": "GPIO 13: ENABLE de los 3 A4988 (0 = con fuerza; el pull-up de 10 kΩ los deja sueltos al arrancar).",
+    "E.18": "GPIO 18: final del elevador izquierdo (FC1).", "E.19": "GPIO 19: final del elevador derecho (FC2).", "E.23": "GPIO 23: final de home del empujador (FC3).",
     "E.21": "GPIO 21: SDA del bus I²C.", "E.22": "GPIO 22: SCL del bus I²C.", "E.32": "GPIO 32: XSHUT del VL53L0X frontal.", "E.33": "GPIO 33: XSHUT del VL53L0X izquierdo.", "E.15": "GPIO 15: XSHUT del VL53L0X derecho.",
 }
 

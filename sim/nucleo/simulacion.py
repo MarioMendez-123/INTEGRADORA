@@ -9,6 +9,7 @@ from .electrico import Circuito
 from .esp32 import Esp32Virtual
 from .fisica import Carrito, rayo_caja
 from .m0601 import M0601
+from .torre import Torre
 
 # Montaje de los sensores, en ejes del carrito (desde el eje de las ruedas), de la guía de armado
 VL_MONTAJE = {  # x, y, ángulo
@@ -29,7 +30,7 @@ class Sensores:
 
     def distancia_mm(self, sensor: str) -> int:
         if sensor == "VLP":
-            return 150                         # la torre todavía no se simula: pila fija
+            return self.sim.torre.vl_pila_mm()  # del marco de arriba a lo más alto de la pila
         car = self.sim.carrito
         px, py, ang = VL_MONTAJE[sensor]
         ox, oy = car.a_mundo(px, py)
@@ -64,6 +65,7 @@ class Simulacion:
         self.motor_der.invertido = True      # 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER)
         self.sensores = Sensores(self)
         self.esp32 = Esp32Virtual(self.circuito, [self.motor_izq, self.motor_der], self.sensores)
+        self.torre = Torre(self.circuito, self.esp32)
         self.estaciones = mundo.estaciones()
         self.extra = []                         # obstáculos que pone el usuario
         self._t_circuito = 0.0
@@ -107,6 +109,7 @@ class Simulacion:
         par_i = self.motor_izq.actualizar(self.t, h, car.izq.omega)
         par_d = self.motor_der.actualizar(self.t, h, car.der.omega)
         car.paso(h, par_i, par_d, self.obstaculos())
+        self.torre.paso(h, self.t)              # elevador y empujador (pulsos del ESP32 → A4988 → NEMA 17)
         if self.gancho:
             self.gancho()
 
@@ -125,4 +128,5 @@ class Simulacion:
             "esp32": {"vivo": self.esp32.vivo, "uart2": self.esp32.uart2, "salidas": self.circuito.salidas_esp32,
                       "bus": self.esp32.contador, "vl53": dict(self.esp32.vl_dir)},
             "sensores": {k: self.sensores.distancia_mm(k) for k in VL_MONTAJE},
+            "torre": self.torre.estado(),
         }

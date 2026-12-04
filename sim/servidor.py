@@ -47,7 +47,7 @@ SERVIDOR = None                    # el Servidor en marcha (lo usan las rutas HT
 # Dentro del .exe la carpeta del repo es de solo lectura (se borra al cerrar): el lanzador pasa una carpeta junto al .exe
 PROGRAMAS = pathlib.Path(os.environ.get("AETHER_PROGRAMAS") or RAIZ / "edge" / "navigation" / "programas")
 NOMBRE_PROGRAMA = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
-LINEAS_SILENCIOSAS = ("ODO", "MOT", "RNG", "PWR")      # llegan muchas por segundo: se guardan, no se listan
+LINEAS_SILENCIOSAS = ("ODO", "MOT", "RNG", "PWR", "TWR")      # llegan muchas por segundo: se guardan, no se listan
 
 CASOS = {
     "caja_fija": ("Caja que no se quita", "Una caja queda en la recta de ida.",
@@ -445,6 +445,22 @@ class Servidor:
                 return "1" if e.vl_set_address(int(p[1]), int(p[2])) else "0"
             elif cmd == "VR?":
                 return str(e.vl_read(int(p[1])))
+            elif cmd == "SPC":                     # motor a pasos (FastAccelStepper): crear con STEP, DIR e invertir DIR
+                e.stepper(int(p[1]), int(p[2]), t, len(p) > 3 and p[3] == "1")
+            elif cmd in ("SPM", "SPR", "SPS", "SPF", "SPZ", "SPP?"):
+                g = e.pasos[int(p[1])]
+                if cmd == "SPM":
+                    g.mover_a(float(p[2]), float(p[3]), float(p[4]))
+                elif cmd == "SPR":
+                    g.correr(int(p[2]), float(p[3]), float(p[4]))
+                elif cmd == "SPS":
+                    g.parar()
+                elif cmd == "SPF":
+                    g.parar_ya()
+                elif cmd == "SPZ":
+                    g.fijar_pos(float(p[2]))
+                else:
+                    return f"{round(g.pos)} {int(g.corriendo)} {g.v:.1f}"
             elif cmd == "BI?":
                 return "1" if e.bno_ok() else "0"
             elif cmd == "BE?":
@@ -555,9 +571,16 @@ class Servidor:
             self._cambio_mundo = True
         elif a == "reiniciar_cableado":
             c.reiniciar_cableado()
+            sim.torre.olvidar_cableado()        # volver a la guía no cuenta como conectar un motor en caliente
             self._cambio_mundo = True
         elif a == "reparar":
             c.reparar()
+            sim.torre.reparar()
+        elif a == "torre":
+            self.ajustar_torre(m)
+        elif a == "falla_torre":
+            self.falla_torre(m["cual"])
+            self._cambio_mundo = True
         elif a == "colocar":
             sim.colocar(float(m["x"]), float(m["y"]), float(m["th"]))
         elif a == "obstaculo":
@@ -573,6 +596,8 @@ class Servidor:
             sim.motor_der.invertido = not bool(m["valor"])     # casilla = "un M0601 de cada lado": el firmware ya invierte el derecho (3-dic)
         elif a == "reset_esp32":
             self.detener_firmware()
+            if self.ref:
+                self.ref.arrancado = False      # el firmware de referencia también vuelve a su setup()
             if c.esp_vivo:
                 self._monitor("[simulador] Botón EN: reinicio del ESP32")
                 self.arrancar_firmware()
@@ -597,6 +622,53 @@ class Servidor:
         elif a == "ver_cables":
             self.ver_cables = bool(m["valor"])
         c.evaluar()
+
+    # ------------------------------------------------------------ torre (elevador y empujador)
+    FALLAS_TORRE = {
+        "step2": "Cable 29 cortado: el A4988 #2 (elevador derecho) no recibe los pulsos de STEP",
+        "bobina_m4": "Bobina A del NEMA derecho (M4) al revés en J8: ese lado gira al contrario",
+        "puente_ms": "Sin el puente de MS1–MS3 en el A4988 #1: da pasos completos (16 veces más grandes)",
+        "conectores": "Conectores cruzados: el NEMA del elevador izquierdo en J9 y el del empujador en J7",
+        "sin_enable": "Cable 34 cortado: ENABLE queda en 1 por su pull-up y los 3 motores no tienen fuerza",
+        "rst_slp3": "Sin el puente RESET–SLEEP del A4988 #3 (empujador): el driver queda en reset",
+    }
+
+    def falla_torre(self, cual: str):
+        """Fallas de un toque, como si así lo hubieran cableado (no cuentan como conectar un motor en caliente)."""
+        c = self.sim.circuito
+        if cual == "step2":
+            c.cortar("p29")
+        elif cual == "bobina_m4":
+            for k in [k["id"] for k in c.cables if k["a"] in ("M4.A+", "M4.A-") and k["de"].startswith("J8.")]:
+                c.cortar(k)
+            c.conectar("J8.1A", "M4.A-")
+            c.conectar("J8.1B", "M4.A+")
+        elif cual == "puente_ms":
+            c.cortar("p19")
+        elif cual == "conectores":
+            for k in [k["id"] for k in c.cables if k["a"][:3] in ("M3.", "M5.")]:
+                c.cortar(k)
+            for j, m in (("J9", "M3"), ("J7", "M5")):
+                for o, w in (("1A", "A+"), ("1B", "A-"), ("2A", "B+"), ("2B", "B-")):
+                    c.conectar(f"{j}.{o}", f"{m}.{w}")
+        elif cual == "sin_enable":
+            c.cortar("p34")
+        elif cual == "rst_slp3":
+            c.cortar("p27")
+        else:
+            raise ValueError("falla desconocida")
+        self.sim.torre.olvidar_cableado()
+        self._monitor(f"[simulador] Falla puesta: {self.FALLAS_TORRE[cual]}. «Reiniciar cableado» la quita.")
+
+    def ajustar_torre(self, m: dict):
+        tr = self.sim.torre
+        if m["que"] == "fixtures":
+            tr.fixtures = max(0, min(6, int(m["valor"])))
+        elif m["que"] == "avance":
+            tr.poner_avance(0.008 if float(m["valor"]) >= 0.005 else 0.002)
+        elif m["que"] == "vref":
+            for d in tr.drivers:
+                d.vref = max(0.1, min(2.0, float(m["valor"])))
 
     async def control(self, ws):
         """Control remoto del teléfono (/control): solo mover, parar, rearmar, VMAX y modo; todo con topes del lado del servidor.

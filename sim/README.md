@@ -31,7 +31,13 @@ backend\.venv\Scripts\python.exe sim\servidor.py --firmware firmware\motor_contr
 | Sensores | 4 VL53L0X (direcciones I²C y XSHUT), BNO055, paro (GPIO 34), batería (GPIO 39), finales de carrera |
 | Cámara | Vista de la C920 a 1.08 m y 6° hacia abajo (solo se ve; todavía no se le pasa a Python) |
 
-No simula todavía: la torre (elevador, empujador, servo, A4988), el detalle registro por registro del I²C,
+La torre se simula desde el 4-dic (`nucleo/torre.py`): 3 NEMA 17 con su A4988 (pasos, micropasos por MS1–MS3, Vref, ENABLE, RESET–SLEEP,
+temperatura), husillos de 2 u 8 mm/vuelta, empujador de piñón, los 4 finales y el VL53L0X de la pila. El motor pierde pasos si le piden más
+par del que da a esa velocidad; una bobina al revés o un driver sin STEP traba la plataforma; conectar un NEMA con el driver energizado quema el A4988.
+Las órdenes `HOME`/`ELEV`/`EMP`/`TORQUE` son una PROPUESTA que solo tiene el firmware de referencia (ver `PLAN.md`, Etapa 8); `firmware_ref.js` no la tiene.
+Las masas, fricciones y el avance del husillo son estimados.
+
+No simula todavía: el servo de la uña, el detalle registro por registro del I²C,
 ruido eléctrico y transitorios. Los capacitores de 100 µF y 1000 µF están conectados, pero no hacen nada aquí: el simulador no modela picos ni el voltaje que sube al frenar. Esa parte se comprueba con la prueba de banco de la guía.
 Los valores del motor y de la fricción son estimados: se ajustan cuando midan el carrito real. La constante de par (0.75 N·m/A) y la resistencia (2.15 Ω) son de la hoja del DDSM115, que la guía dice que es el mismo motor.
 

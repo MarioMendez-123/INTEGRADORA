@@ -42,6 +42,14 @@ FINALES = {"FC1": "Final de carrera 1 (home izq.)", "FC2": "Final de carrera 2 (
 for k, n in FINALES.items():
     PINES_EXTRA[f"{k}.S"] = f"{n} · señal (NC)"
     PINES_EXTRA[f"{k}.G"] = f"{n} · tierra"
+# Motores a pasos NEMA 17HS4401 (rev. 3.29: M3 elevador izq. → J7, M4 elevador der. → J8, M5 empujador → J9).
+# Colores de fábrica más comunes del 17HS4401 (cables C8–C10 dicen "p. ej."): bobina A negro/verde, bobina B rojo/azul.
+# Comprobar con el multímetro: los dos hilos de una misma bobina marcan ~1.5 Ω; los de bobinas distintas, abierto.
+NEMAS = {"M3": "NEMA 17 del elevador izquierdo (M3)", "M4": "NEMA 17 del elevador derecho (M4)", "M5": "NEMA 17 del empujador (M5)"}
+HILOS_NEMA = {"A+": "A+ (negro)", "A-": "A− (verde)", "B+": "B+ (rojo)", "B-": "B− (azul)"}
+for k, n in NEMAS.items():
+    for p, h in HILOS_NEMA.items():
+        PINES_EXTRA[f"{k}.{p}"] = f"{n} · {h}"
 
 ARNES = [  # (de, a, grupo, color) — de la guía rev. 3.21 (textos de los pasos de potencia)
     ("BAT.+", "F15.in", "Potencia", "cRed"), ("BAT.+", "F10.in", "Potencia", "cRed"),
@@ -71,6 +79,11 @@ ARNES += [("J13.FC4", "FC4.S", "Finales de carrera", "cBei"), ("J13.GND4", "FC4.
 # rev. 3.17d, al final para no mover los h1, h2… En corriente directa el capacitor no conduce: aquí solo queda conectado.
 ARNES += [("XL.IN+", "VM.+", "Voltímetro", "cRed"), ("VM.-", "XL.IN-", "Voltímetro", "cBlk"),
           ("ELEV.OUT+", "C18.+", "Capacitor de 18 V", "cRed"), ("C18.-", "ELEV.OUT-", "Capacitor de 18 V", "cBlk")]
+# Cables C8–C10 (rev. 3.29): bobina A → 1A y 1B, bobina B → 2A y 2B. Al final, para no mover los h1, h2… de antes.
+for k, j in (("M3", "J7"), ("M4", "J8"), ("M5", "J9")):
+    ARNES += [(f"{j}.1A", f"{k}.A+", "Motores a pasos", "cBlk"), (f"{j}.1B", f"{k}.A-", "Motores a pasos", "cGrn"),
+              (f"{j}.2A", f"{k}.B+", "Motores a pasos", "cRed"), (f"{j}.2B", f"{k}.B-", "Motores a pasos", "cBlu")]
+DRIVERS = ("A1", "A2", "A3")
 
 UNIDOS_POR_DENTRO = [  # pines que el propio módulo ya une
     ("E.GND1", "E.GND2"), ("E.GND1", "E.GNDL"), ("L.GNDL", "L.GNDH"), ("XL.IN-", "XL.OUT-"),
@@ -112,7 +125,9 @@ class Circuito:
         # estado de los mandos
         self.kcd1 = False
         self.paro_presionado = False
-        self.finales_presionados: set[str] = set()
+        self.finales_presionados: set[str] = set()     # a mano (o un cable roto, que se lee igual)
+        self.finales_torre: set[str] = set()           # los que pisa la propia torre (los pone sim/nucleo/torre.py)
+        self.i_pasos = 0.0                              # A a 12 V de los 3 A4988 (lo pone la torre)
         self.fusible_ok = {"F15": True, "F10": True}
         self.danos: dict[str, str] = {}
         self.salidas_esp32: dict[int, int] = {}        # gpio -> 0/1 que el firmware manda
@@ -159,7 +174,7 @@ class Circuito:
         """pin -> representante de su punto eléctrico. Se guarda mientras no cambie nada que una o separe pines
         (cables, KCD1, paro, relé, fusibles, finales de carrera): así no se recalcula en cada cambio de un pin."""
         clave = (sin_fusibles, self.kcd1, self.paro_presionado, self.rele_cerrado, self.fusible_ok["F15"], self.fusible_ok["F10"],
-                 tuple(sorted(self.finales_presionados)))
+                 tuple(sorted(self.finales_presionados | self.finales_torre)))
         mapa = self._cache_mapa.get(clave)
         if mapa is None:
             if len(self._cache_mapa) > 48:
@@ -174,6 +189,10 @@ class Circuito:
             u.raiz(k)
         for c in self.cables:
             u.unir(c["de"], c["a"])
+            # cables 19, 22 y 25: el alambre desnudo va de MS1 a MS3 "soldado también a MS2" (los 3 pines seguidos)
+            for d in DRIVERS:
+                if {c["de"], c["a"]} == {f"{d}.MS1", f"{d}.MS3"}:
+                    u.unir(f"{d}.MS1", f"{d}.MS2")
         for a, b in UNIDOS_POR_DENTRO:
             u.unir(a, b)
         for f in ("F15", "F10"):
@@ -186,7 +205,7 @@ class Circuito:
         if self.rele_cerrado:
             u.unir("RELE.COM", "RELE.NO")
         for k in FINALES:
-            if k not in self.finales_presionados:
+            if k not in self.finales_presionados and k not in self.finales_torre:
                 u.unir(f"{k}.S", f"{k}.G")
         return u
 
@@ -338,6 +357,14 @@ class Circuito:
         for m, lado in (("ML", "izquierdo"), ("MR", "derecho")):
             if self.dif(f"{m}.V+", f"{m}.GND") < -1:
                 self.danos.setdefault(m, f"M0601 {lado}: polaridad invertida")
+        for n, d in enumerate(DRIVERS, 1):          # A4988 (hoja de Allegro): VDD 3–5.5 V (máx. 7), VMOT 8–35 V
+            vdd, vmot = self.dif(f"{d}.VDD", f"{d}.LGND"), self.dif(f"{d}.VMOT", f"{d}.PGND")
+            if vdd < -0.5 or vmot < -0.5:
+                self.danos.setdefault(d, f"A4988 #{n}: polaridad invertida (el driver se quema al instante)")
+            elif vdd > 7.0:
+                self.danos.setdefault(d, f"A4988 #{n}: le llegan {vdd:.1f} V a VDD (máximo 7 V)")
+            elif vmot > 35.0:
+                self.danos.setdefault(d, f"A4988 #{n}: le llegan {vmot:.1f} V a VMOT (máximo 35 V)")
 
     def _corrientes(self, dt: float, v_bat: float):
         aux = 0.0
@@ -353,7 +380,9 @@ class Circuito:
         if self.f_cc < 1.0:
             self.avisos.append(f"El elevador llegó a su límite de {self.i_cc:.1f} A: bajó el voltaje de las ruedas")
         mot = 18.0 * self.f_cc * self.i_motores / 0.9 / max(v_bat, 1) if self.elev_ok else 0.0
-        self.corrientes = {"F15": mot if self.fusible_ok["F15"] else 0.0, "F10": aux if self.fusible_ok["F10"] else 0.0, "motores": self.i_motores if self.elev_ok else 0.0}
+        mot += self.i_pasos                              # los A4988 cuelgan del mismo relé (J1) a 12 V
+        self.corrientes = {"F15": mot if self.fusible_ok["F15"] else 0.0, "F10": aux if self.fusible_ok["F10"] else 0.0, "motores": self.i_motores if self.elev_ok else 0.0,
+                           "pasos": round(self.i_pasos, 3)}
         self.corrientes["bat"] = self.corrientes["F15"] + self.corrientes["F10"]
         self.ah_usados += self.corrientes["bat"] * dt / 3600
         for f, nominal in FUSIBLE_A.items():
@@ -396,5 +425,5 @@ class Circuito:
             "v": {"bateria": r("BAT.+"), "xl4005": round(self.dif("XL.OUT+", "XL.OUT-"), 2), "elevador": round(self.dif("ELEV.OUT+", "ELEV.OUT-"), 2),
                   "esp32_3v3": r("E.3V3"), "gpio34": r("E.34"), "gpio39": r("E.39"), "gpio35": r("E.35")},
             "esp32_vivo": self.esp_vivo, "elevador_cc": self.f_cc < 1.0, "danos": dict(self.danos), "avisos": list(self.avisos),
-            "finales": sorted(self.finales_presionados), "ah": round(self.ah_usados, 4),
+            "finales": sorted(self.finales_presionados), "finales_torre": sorted(self.finales_torre), "ah": round(self.ah_usados, 4),
         }

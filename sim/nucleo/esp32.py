@@ -12,6 +12,7 @@ Simplificaciones honestas:
 """
 from __future__ import annotations
 
+import math
 import random
 from collections import deque
 
@@ -19,6 +20,84 @@ from .electrico import Circuito
 from .m0601 import crc8_maxim
 
 BAUD_M0601 = 115200
+
+
+class GeneradorPasos:
+    """Pulsos de STEP con rampa, como la librería FastAccelStepper que sugiere la guía (en el ESP32 real los genera un timer,
+    sin frenar las tramas de 50 Hz de las ruedas). Antes de dar pasos pone DIR: 1 si la cuenta sube (o al revés con
+    invertir_dir). Simplificación: los pulsos de cada milisegundo se entregan juntos (16 por ms a 10 mm/s del elevador)."""
+
+    def __init__(self, esp: "Esp32Virtual", step: int, dir_: int, invertir_dir: bool = False):
+        self.esp, self.step, self.dir, self.invertir = esp, step, dir_, invertir_dir
+        self.pos = 0.0            # pasos contados (lo que el programa cree; el motor real puede haber perdido pasos)
+        self.v = 0.0              # pasos/s con signo
+        self.vmax, self.acel = 1000.0, 10000.0
+        self.objetivo: float | None = None
+        self.sentido = 0          # correr sin fin: +1 / −1
+        self.frenando = False
+        self.nivel_dir: int | None = None
+        self.pulsos = 0.0         # pulsos de STEP del último milisegundo (siempre positivos)
+
+    def mover_a(self, objetivo: float, v: float, a: float):
+        self.objetivo, self.sentido, self.frenando = float(objetivo), 0, False
+        self.vmax, self.acel = abs(v), abs(a)
+
+    def correr(self, sentido: int, v: float, a: float):
+        self.objetivo, self.sentido, self.frenando = None, (1 if sentido > 0 else -1), False
+        self.vmax, self.acel = abs(v), abs(a)
+
+    def parar(self):
+        """Frena con su rampa (stopMove)."""
+        if self.corriendo:
+            self.frenando = True
+
+    def parar_ya(self):
+        """Se detiene en seco (forceStop): lo que se usa al tocar un final de carrera."""
+        self.v, self.objetivo, self.sentido, self.frenando = 0.0, None, 0, False
+
+    def fijar_pos(self, n: float):
+        self.pos = float(n)
+
+    @property
+    def corriendo(self) -> bool:
+        return self.v != 0.0 or self.sentido != 0 or (self.objetivo is not None and abs(self.objetivo - self.pos) >= 0.5)
+
+    def avanzar(self, h: float, t: float) -> float:
+        self.pulsos = 0.0
+        if not self.corriendo:
+            self.objetivo = None
+            return 0.0
+        if self.frenando or (self.objetivo is None and self.sentido == 0):
+            v_des = 0.0
+        elif self.sentido:
+            v_des = self.sentido * self.vmax
+        else:
+            d = self.objetivo - self.pos
+            if abs(d) < 0.5 and abs(self.v) <= self.acel * h * 2:
+                self.pulsos = abs(d)
+                self._dir(d, t)
+                self.pos, self.v, self.objetivo = self.objetivo, 0.0, None
+                return self.pulsos
+            v_des = math.copysign(min(self.vmax, math.sqrt(2 * self.acel * abs(d))), d)
+        dv = max(-self.acel * h, min(self.acel * h, v_des - self.v))
+        v_nueva = self.v + dv
+        paso = (self.v + v_nueva) / 2 * h
+        if self.objetivo is not None and (self.objetivo - self.pos) * (self.objetivo - self.pos - paso) < 0:
+            paso = self.objetivo - self.pos          # no se pasa del objetivo
+        self.v = v_nueva
+        if self.frenando and abs(self.v) < 1e-9:
+            self.v, self.frenando, self.objetivo, self.sentido = 0.0, False, None, 0
+        if paso:
+            self._dir(paso, t)
+            self.pos += paso
+            self.pulsos = abs(paso)
+        return self.pulsos
+
+    def _dir(self, sentido: float, t: float):
+        nivel = 1 if (sentido > 0) != self.invertir else 0
+        if nivel != self.nivel_dir:
+            self.nivel_dir = nivel
+            self.esp.digital_write(self.dir, nivel, t)
 
 
 def decodificar_tx(d: bytes) -> str:
@@ -68,6 +147,23 @@ class Esp32Virtual:
         self.tx_tiempos: deque = deque(maxlen=600)
         self.hist_pines: dict[int, deque] = {}
         self.contador = {"tx_bus": 0, "rx_ok": 0, "rx_perdidas": 0}
+        self.pasos: dict[int, GeneradorPasos] = {}             # GPIO de STEP -> generador (FastAccelStepper)
+
+    # ---------------------------------------------------------------- motores a pasos (STEP/DIR con timer)
+    def stepper(self, step: int, dir_: int, t: float = 0.0, invertir_dir: bool = False) -> GeneradorPasos:
+        for g in (step, dir_):
+            self.pin_mode(g, "O", t)
+        self.digital_write(step, 0, t)
+        g = self.pasos[step] = GeneradorPasos(self, step, dir_, invertir_dir)
+        return g
+
+    def avanzar_pasos(self, h: float, t: float) -> dict[int, float]:
+        """Pulsos que salió por cada GPIO de STEP en este milisegundo (0 si el ESP32 está apagado o el pin dañado)."""
+        out = {}
+        for step, gen in self.pasos.items():
+            n = gen.avanzar(h, t) if self.vivo else 0.0
+            out[step] = 0.0 if f"GPIO{step}" in self.c.danos or self.modos.get(step) != "O" else n
+        return out
 
     @property
     def vivo(self) -> bool:
