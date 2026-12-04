@@ -58,7 +58,6 @@ definirlas el comportamiento es el de siempre.
 | `LINE_VISION_CAMERA_*` | `0`, `v4l2`, `MJPG`, `640x480` | |
 | `LINE_GPIO_PISTON`, `LINE_GPIO_BANDA` | `8`, `9` | **No se activan**: `gpiod` no está instalado hasta confirmar el cableado |
 | `LINE_RELES_ACTIVO_BAJO` | `0` | `1` si la placa de relevadores enciende con el pin en bajo. Sin probar en la Pi |
-| `LINE_VISION_CAMERA_URL` | vacía | Base de la SICK Inspector PIM60, p. ej. `http://192.168.1.110`. Si está, se usa en vez de la USB. Sin imagen mientras SOPAS esté conectado |
 
 ## Servicio de voz de la laptop (`python -m voice.service`, desde `backend/`)
 

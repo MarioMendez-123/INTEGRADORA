@@ -47,7 +47,7 @@ class CameraPublisher:
 
     def __init__(
         self,
-        camera_index: int | str,  # str http://... = SICK PIM60 por red (sick_camera.py)
+        camera_index: int,
         make_processor,
         label: str,
         *,
@@ -158,11 +158,7 @@ class CameraPublisher:
     def _start_locked(self) -> None:
         import cv2
 
-        if isinstance(self._camera_index, str) and self._camera_index.startswith("http"):
-            from sick_camera import SickCapture  # cámara SICK PIM60 por red, ver sick_camera.py
-
-            cap = SickCapture(self._camera_index)
-        elif self._backend is None:
+        if self._backend is None:
             cap = cv2.VideoCapture(self._camera_index)
         else:
             backend_const = getattr(cv2, f"CAP_{self._backend.upper()}", None)
@@ -214,7 +210,7 @@ class CameraPublisher:
             daemon=True,
         )
         self._thread.start()
-        logger.info("Publicador '%s' iniciado (cámara %s).", self._label, self._camera_index)
+        logger.info("Publicador '%s' iniciado (índice %d).", self._label, self._camera_index)
 
     def _run(self, cap, processor) -> None:
         import cv2
