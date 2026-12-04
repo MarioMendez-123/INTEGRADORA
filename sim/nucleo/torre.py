@@ -77,12 +77,17 @@ class Driver:
         self.apagado_termico = False
         self.firma = None
         self.e: dict = {}
+        self._visto = None                          # (c.v, c.redes, …) de la última lectura: si no cambió, no se relee
 
     @property
     def i_lim(self) -> float:
         return self.vref / (8 * self.rs)
 
     def leer(self, c) -> dict:
+        v = self._visto
+        if v and v[0] is c.v and v[1] is c.redes and v[2] == len(c.danos) and v[3] == self.apagado_termico:
+            return self.e                           # el circuito no se reevaluó: los pines dicen lo mismo
+        self._visto = (c.v, c.redes, len(c.danos), self.apagado_termico)
         p = self.id
         vdd, vmot = c.dif(f"{p}.VDD", f"{p}.LGND"), c.dif(f"{p}.VMOT", f"{p}.PGND")
         logica = 3.0 <= vdd <= 5.5 and p not in c.danos and c.red(f"{p}.LGND") == c.red("BAT.-")

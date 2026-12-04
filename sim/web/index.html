@@ -155,6 +155,40 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
 .paso .cuerpo { padding: 0 14px 14px; } .paso .cuerpo ol, .paso .cuerpo ul { color: var(--muted); padding-left: 1.2em; margin: 0 0 8px; }
 .copiar { float: right; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.tw-estado { display: grid; gap: 4px; }
+.tw-estado b { font: 600 16px var(--sans); color: var(--text); }
+.tw-estado.ok { border-color: rgba(75, 227, 172, .45); } .tw-estado.aviso { border-color: rgba(255, 180, 84, .55); } .tw-estado.mal { border-color: rgba(255, 107, 129, .6); }
+.tw-estado.aviso b { color: var(--warn); } .tw-estado.mal b { color: var(--bad); }
+#twDetalle { color: var(--muted); font-size: 13.5px; }
+.tw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tw-chip { font: 500 12px var(--sans); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border2); color: var(--faint); }
+.tw-chip.si { color: var(--ok); border-color: rgba(75, 227, 172, .45); } .tw-chip.no { color: var(--warn); border-color: rgba(255, 180, 84, .5); }
+.tw-cuerpo { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 14px; align-items: start; }
+#twTorre { width: 100%; height: auto; cursor: ns-resize; touch-action: none; user-select: none; }
+#twEmp { width: 100%; height: auto; cursor: ew-resize; touch-action: none; user-select: none; }
+.tw-mandos { display: grid; gap: 10px; }
+.tw-flechas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tw-grande { min-height: 44px; font-size: 15px; width: 100%; }
+.b:disabled { opacity: .38; cursor: not-allowed; }
+.tw-sub { font: 600 13px var(--sans); color: var(--muted); margin: 16px 0 6px; } .tw-sub small { font-weight: 400; margin-left: 6px; }
+.tw-fila-sp { justify-content: space-between; }
+.tw-nota { font-size: 12.5px; margin: 4px 0 0; }
+#torreDatos .aviso, #torreDrivers .aviso { color: var(--warn); }
+#torreDrivers table { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }
+#torreDrivers th, #torreDrivers td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+#torreDrivers th { font: 600 11px var(--sans); color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+#twTorre .tw-fondo { fill: var(--surface2); stroke: var(--border); }
+#twTorre .tw-husillo { stroke: #6b6b80; stroke-width: 3; stroke-dasharray: 2 2; }
+#twTorre .tw-m { stroke: var(--border2); stroke-dasharray: 3 3; } #twTorre .tw-carga { stroke: var(--info); } #twTorre .tw-tenue { stroke: var(--border); }
+#twTorre .tw-banda { fill: #555; }
+.tw-t { fill: var(--faint); font: 500 10px var(--sans); } .tw-fuerte { fill: var(--text); font-weight: 600; font-size: 11px; }
+.tw-obj { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 6 4; }
+.tw-hover { stroke: var(--accent2); stroke-width: 1.5; }
+#twTorre .tw-plat { stroke: var(--ok); stroke-width: 6; stroke-linecap: round; } #twTorre .tw-plat.mal { stroke: var(--bad); }
+#twTorre .tw-fix { fill: rgba(139, 123, 255, .35); stroke: var(--accent); stroke-width: .8; }
+#twEmp .tw-riel { stroke: #6b6b80; stroke-width: 4; stroke-linecap: round; }
+#twEmp .tw-carro { fill: var(--accent); }
+@media (max-width: 1100px) { .tw-cuerpo { grid-template-columns: 150px minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -177,6 +211,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
       <nav role="tablist">
         <button role="tab" data-p="resumen" aria-selected="true">Resumen</button>
         <button role="tab" data-p="manejar" aria-selected="false">Manejar</button>
+        <button role="tab" data-p="torre" aria-selected="false">Torre</button>
         <button role="tab" data-p="programar" aria-selected="false">Programar</button>
         <button role="tab" data-p="cables" aria-selected="false">Cables</button>
         <button role="tab" data-p="senales" aria-selected="false">Señales</button>
@@ -222,21 +257,7 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
       <div class="fila"><button class="b chico" data-colocar="0,0,0">Acoplado en la banda</button><button class="b chico" data-colocar="-3.82,2.0,1.5708">Acoplado en la descarga</button><button class="b chico" data-colocar="-2,0,3.1416">En medio</button></div>
       <div class="par"><label for="masa">Masa del carrito</label><output id="masaV">40 kg</output><input type="range" id="masa" min="20" max="60" value="40" step="1"><small>más masa: arranca y frena más lento</small></div>
       <label class="falla"><input type="checkbox" id="mismoLado"><span>Un M0601 de cada lado (como pedía la guía)</span><small>el carrito real tiene los dos iguales y el firmware invierte el derecho (3-dic); con un par así, esa rueda giraría al revés</small></label>
-      <h2>Torre: elevador y empujador (motores a pasos)</h2>
-      <p>3 NEMA 17 con su A4988: dos suben la plataforma con husillos (STEP y DIR compartidos) y uno mueve el empujador. Los botones mandan las mismas líneas que mandaría la Jetson por USB.
-        <b>Son una PROPUESTA</b>: estas órdenes solo existen en el ESP32 del simulador; el firmware del carrito real todavía no las tiene (<code>PLAN.md</code>, Etapa 8).</p>
-      <div class="fila"><button class="b primario" data-twr="HOME {id} TODO">Home (empujador y elevador)</button><button class="b" data-twr="TORQUE {id} 1">Dar fuerza</button><button class="b" data-twr="TORQUE {id} 0">Soltar motores</button><button class="b rojo" data-twr="STOP">STOP</button></div>
-      <div class="fila"><label for="tElev">Plataforma (cm)</label><input type="number" id="tElev" value="81.85" step="0.5" min="38.35" max="82.35" style="width:90px"><button class="b chico" id="tElevB">Mover</button>
-        <button class="b chico" data-elev="81.85">Cargar</button><button class="b chico" data-elev="-7">Bajar un nivel</button><button class="b chico" data-elev="38.35">Abajo</button></div>
-      <div class="fila"><label for="tEmp">Empujador (cm)</label><input type="number" id="tEmp" value="10" step="0.5" min="0" max="25" style="width:90px"><button class="b chico" id="tEmpB">Mover</button><button class="b chico" data-emp="0">Home</button><button class="b chico" data-emp="25">Carrera completa</button></div>
-      <div class="datos" id="torreDatos"></div>
-      <div id="torreDrivers"></div>
-      <div class="par"><label for="tFix">Fixtures en la pila</label><output id="tFixV">0</output><input type="range" id="tFix" min="0" max="6" value="0" step="1"><small>cada uno ~1 kg (estimado) y 7.0 cm de alto</small></div>
-      <div class="par"><label for="tVref">Vref de los A4988</label><output id="tVrefV">0.80 V → 1.00 A</output><input type="range" id="tVref" min="0.3" max="1.6" value="0.8" step="0.05"><small>la guía pide 0.80 V con R100 (1.0 A); más corriente = más fuerza y más calor</small></div>
-      <label class="falla"><input type="checkbox" id="tPlanB"><span>Husillos de 4 entradas (plan B, 8 mm/vuelta)</span><small>no se autobloquean: sin fuerza, la plataforma baja sola. El firmware sigue contando 1600 pasos/mm: hay que cambiarlo</small></label>
-      <p class="tenue">Fallas de cableado de un toque (las quita «Reiniciar cableado», en Cables):</p>
-      <div class="fila" id="tFallas"><button class="b chico" data-falla="step2">STEP del #2 cortado</button><button class="b chico" data-falla="bobina_m4">Bobina de M4 al revés</button><button class="b chico" data-falla="puente_ms">Sin puente MS (#1)</button>
-        <button class="b chico" data-falla="conectores">J7 y J9 cruzados</button><button class="b chico" data-falla="sin_enable">ENABLE cortado</button><button class="b chico" data-falla="rst_slp3">Sin RESET–SLEEP (#3)</button></div>
+      <p class="tenue">La torre (elevador y empujador) tiene su propia pestaña: <b>Torre</b>.</p>
       <h2>Finales de carrera</h2>
       <p>Son interruptores normalmente cerrados: presionarlos los abre. La torre los pisa sola; estos botones los presionan «a mano», que es lo mismo que un cable roto.</p>
       <div class="fila" id="finales"></div>
@@ -244,6 +265,61 @@ pre code { background: none; border: 0; padding: 0; color: inherit; }
     </section>
 
     <!-- ===================== PROGRAMAR ===================== -->
+    <!-- ===================== TORRE ===================== -->
+    <section class="pestana" id="p-torre">
+      <p class="lede">El <b>elevador</b> sube la pila de fixtures y el <b>empujador</b> los saca. Pica en el dibujo la altura que quieres, o usa las flechas.</p>
+      <div class="card tw-estado" id="twEstado" aria-live="polite"><b id="twFrase">Cargando…</b><span id="twDetalle"></span><div class="tw-chips" id="twChips"></div></div>
+
+      <div class="card">
+        <div class="tw-cuerpo">
+          <svg id="twTorre" viewBox="0 0 200 360" role="img" aria-label="Torre: pica para elegir la altura de la plataforma"></svg>
+          <div class="tw-mandos">
+            <button class="b primario tw-grande" id="twHome">Home</button>
+            <div class="tw-flechas">
+              <button class="b" data-sube="7" title="Sube 7 cm (lo que mide un fixture)">▲▲ un nivel</button>
+              <button class="b" data-sube="1">▲ 1 cm</button>
+              <button class="b" data-sube="-1">▼ 1 cm</button>
+              <button class="b" data-sube="-7" title="Baja 7 cm (lo que mide un fixture)">▼▼ un nivel</button>
+            </div>
+            <div class="tw-flechas">
+              <button class="b chico" data-ir="81.85" title="3 mm abajo de la banda">Altura de carga</button>
+              <button class="b chico" data-ir="38.35">Hasta abajo</button>
+            </div>
+            <div class="par"><label for="twVel">Velocidad</label><output id="twVelV">12 mm/s</output><input type="range" id="twVel" min="1" max="12" value="12" step="1"></div>
+            <button class="b rojo tw-grande" id="twStop">STOP</button>
+          </div>
+        </div>
+        <h3 class="tw-sub">Empujador <small>pica dónde lo quieres (0 = guardado, 25 cm = afuera)</small></h3>
+        <svg id="twEmp" viewBox="0 0 440 64" role="img" aria-label="Empujador: pica para elegir la posición"></svg>
+        <div class="fila">
+          <button class="b chico" data-emp="0">Guardar (0)</button><button class="b chico" data-empd="-5">◀ 5 cm</button>
+          <button class="b chico" data-empd="5">5 cm ▶</button><button class="b chico" data-emp="25">Empujar todo (25 cm)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="fila tw-fila-sp"><span>Motores</span><span><button class="b chico" id="twFuerza">Dar fuerza</button> <button class="b chico" id="twRearme">Rearmar tras el paro</button></span></div>
+        <p class="tenue tw-nota">El simulador va a tiempo real: lo que tarda aquí es lo que tardaría el carrito. El elevador sube a 12 mm/s como máximo
+          (de abajo a la altura de carga, ~37 s). Para ir al doble hay que darles 18 V a los A4988 en vez de 12 V (ver <code>PLAN.md</code>).</p>
+      </div>
+
+      <details class="card"><summary>Qué está haciendo cada motor</summary>
+        <div class="datos" id="torreDatos"></div>
+        <div id="torreDrivers"></div>
+      </details>
+      <details class="card"><summary>Carga y ajustes</summary>
+        <div class="par"><label for="tFix">Fixtures en la pila</label><output id="tFixV">0</output><input type="range" id="tFix" min="0" max="6" value="0" step="1"><small>cada uno ~1 kg (estimado) y 7.0 cm de alto</small></div>
+        <div class="par"><label for="tVref">Vref de los A4988</label><output id="tVrefV">0.80 V → 1.00 A</output><input type="range" id="tVref" min="0.3" max="1.6" value="0.8" step="0.05"><small>la guía pide 0.80 V con R100 (1.0 A); más corriente = más fuerza y más calor</small></div>
+        <label class="falla"><input type="checkbox" id="tPlanB"><span>Husillos de 4 entradas (plan B, 8 mm/vuelta)</span><small>no se autobloquean: sin fuerza, la plataforma baja sola. El firmware sigue contando 1600 pasos/mm: hay que cambiarlo</small></label>
+      </details>
+      <details class="card"><summary>Probar fallas de cableado</summary>
+        <p class="tenue">Un toque y queda como si así lo hubieran cableado. Se quitan con «Reiniciar cableado», en la pestaña Cables.</p>
+        <div class="fila" id="tFallas"><button class="b chico" data-falla="step2">STEP del #2 cortado</button><button class="b chico" data-falla="bobina_m4">Bobina de M4 al revés</button><button class="b chico" data-falla="puente_ms">Sin puente MS (#1)</button>
+          <button class="b chico" data-falla="conectores">J7 y J9 cruzados</button><button class="b chico" data-falla="sin_enable">ENABLE cortado</button><button class="b chico" data-falla="rst_slp3">Sin RESET–SLEEP (#3)</button></div>
+      </details>
+      <p class="tenue tw-nota">Las órdenes <code>HOME</code>, <code>ELEV</code>, <code>EMP</code> y <code>TORQUE</code> son una <b>propuesta</b>: solo las tiene el ESP32 del simulador; el del carrito real todavía no (<code>PLAN.md</code>, Etapa 8).</p>
+    </section>
+
     <section class="pestana" id="p-programar">
       <p class="lede">Escribe un programa en Python con funciones simples. <b>El mismo archivo</b> corre contra este simulador y, desde la Jetson, contra el carrito real.</p>
       <div class="fila"><select id="pLista" aria-label="Programas guardados" style="flex:1"></select><button class="b chico" id="pAbrir">Abrir</button><button class="b chico" id="pActualizar">Actualizar</button></div>

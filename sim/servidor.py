@@ -72,6 +72,7 @@ class Servidor:
         self.sim = Simulacion()
         self.sim.colocar(0.0, 0.0, 0.0)          # empieza acoplado en la banda
         self.t0 = time.monotonic()
+        self.twr: tuple[float, str] | None = None  # última línea TWR de la torre (t simulado, línea)
         self.navegadores = set()
         self.usb_clientes: set[asyncio.StreamWriter] = set()
         self.firmware = firmware
@@ -479,6 +480,8 @@ class Servidor:
         *lineas, self._linea_usb = self._linea_usb.split(chr(10))
         for ln in lineas:
             ln = ln.rstrip(chr(13))
+            if ln.startswith("TWR ") and origen == "sim":
+                self.twr = (self.sim.t, ln)
             if ln.split(" ")[0] in LINEAS_SILENCIOSAS:
                 continue
             self._monitor(("[sim] " if self.modo == "dual" else "") + ln)
@@ -513,6 +516,14 @@ class Servidor:
         e["firmware"] = {"configurado": bool(self.firmware), "corriendo": bool(self.proceso and self.proceso.poll() is None),
                          "conectado": self.hal_conectado}
         e["monitor"] = self.monitor[-60:]
+        e["twr"] = None                          # lo que el ESP32 cree de la torre (puede no ser lo que pasa: lazo abierto)
+        if self.twr and self.sim.esp32.vivo and self.sim.t - self.twr[0] < 1.0:
+            try:
+                v = self.twr[1].split()
+                e["twr"] = {"elev_mm": float(v[1]), "emp_mm": float(v[2]), "home_e": v[3] == "1", "home_p": v[4] == "1",
+                            "fc": [x == "1" for x in v[5:9]], "en": v[9] == "1"}
+            except (IndexError, ValueError):
+                pass
         e["mision"] = bool(self.mision and self.mision.returncode is None)
         e["caso"] = self.caso_id
         e["prog"] = {"corriendo": bool(self.prog and self.prog.returncode is None), "salida": self.salida_prog[-120:]}
