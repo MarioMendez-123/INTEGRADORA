@@ -182,6 +182,37 @@ copias del simulador.
 
 **Conectar y desconectar NEMA solo con el driver apagado.**
 
+### Propuesta de órdenes (4-dic-2026, SIN APROBAR: solo existe en el simulador)
+
+Escrita en `sim/firmware_ref.py` (clase `TorreFw`) para probarla en el simulador. **No está en `main.cpp`** y no se carga al
+ESP32 hasta que Mario la apruebe. La uña (servo) todavía no está en la propuesta.
+
+| Jetson → ESP32 | Qué hace | Se niega con |
+|---|---|---|
+| `HOME id ELEV\|EMP\|TODO` | Home con los finales. `TODO` = primero el empujador y luego el elevador. Si el final ya estaba presionado, se despega 5 mm; baja a 6 mm/s (empujador 20 mm/s) hasta los finales, se retira 3 mm y vuelve a 1 mm/s (empujador 4 mm/s); ahí pone 0 | `ocupado`, `empujador_fuera` (home del elevador con el empujador afuera) |
+| `ELEV id altura_m [v_m/s]` | Plataforma a esa altura (cara de arriba, desde el piso). 8 mm/s por omisión, máx. 10 mm/s, rampa de 20 mm/s² | `sin_home`, `empujador_fuera`, `fuera_de_rango` (38.35 a 82.35 cm), `tope` (FC4 abierto y pide subir), `ocupado` |
+| `EMP id pos_m [v_m/s]` | Empujador a esa posición desde su home (0 a 0.250 m). 50 mm/s por omisión, máx. 80 mm/s | `sin_home`, `elevador_moviendose`, `fuera_de_rango`, `ocupado` |
+| `TORQUE id 1\|0` | ENABLE: 1 = fuerza sin moverse; 0 = motores sueltos y home perdido | |
+| `STOP` (ya existe) | También frena la torre con rampa (el home, en seco) | |
+
+| ESP32 → Jetson | Cuándo |
+|---|---|
+| `EVT id DONE home\|elev\|emp\|torque\|suelto\|stop` | Terminó |
+| `EVT id FAULT final_elev\|final_emp\|tope\|elevador_disparejo\|home_no_encontrado\|final_trabado\|paro` | Paró por eso. Un final que se abre lejos de su home (más de 1.5 mm) quita el home |
+| `TWR elev_mm emp_mm homeE homeP fc1 fc2 fc3 fc4 en` | Cada 0.2 s. `elev_mm`/`emp_mm` = -1 sin home; `fcN` = 1 presionado o cable roto |
+
+`elevador_disparejo`: en el home, si un final del elevador entra y el otro no en 2 mm, se detiene (husillos no parejos o un driver
+sin pulsos). `home_no_encontrado`: recorrió 48 cm (empujador 30 cm) sin pisar el final.
+
+**Lo que el simulador enseñó (estimación, NO COMPROBADO en el carrito):** el lazo es abierto. Si a un A4988 del elevador le falta STEP o
+una bobina va al revés, ese lado no sube y la plataforma se traba (~3 mm de ladeo), pero el ESP32 **contesta `DONE elev` igual**: no tiene
+cómo saberlo. La Jetson debe comparar contra el VL53L0X de la pila y el home de la siguiente vuelta. A 30 mm/s el NEMA pierde pasos (por
+eso el tope de 10 mm/s). Con husillos de 8 mm/vuelta (plan B) la plataforma baja sola sin ENABLE: con `TORQUE 0` o con el paro, cae.
+
+Pendientes antes de aprobar: qué nivel de DIR sube y cuál adelanta (`DIR_SUBIR`, `DIR_ADELANTE`, se calibran); avance real del husillo
+(2 mm/vuelta "a verificar"); generar los pulsos en `main.cpp` sin frenar las tramas de 50 Hz de los M0601 (FastAccelStepper usa el
+RMT/MCPWM del ESP32 y no bloquea: propuesto, NO COMPROBADO); la uña.
+
 Al terminar, cambia la pausa de `mision.py` por la secuencia real.
 
 ## Etapa 9: visión
