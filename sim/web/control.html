@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Aether · control desde el teléfono</title>
+<style>
+  :root { --fondo:#111418; --panel:#1b2027; --borde:#2c333d; --texto:#e8ebef; --tenue:#8a94a3; --ok:#3fb27f; --aviso:#e0a43a; --mal:#e5484d; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--fondo); color:var(--texto); font:15px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+               overscroll-behavior:none; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  main { max-width:480px; margin:0 auto; padding:12px 14px 24px; display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:17px; margin:0; display:flex; justify-content:space-between; align-items:center; }
+  .chip { font-size:12px; padding:3px 8px; border-radius:99px; background:var(--panel); border:1px solid var(--borde); color:var(--tenue); }
+  .chip.ok { color:var(--ok); border-color:var(--ok); } .chip.mal { color:var(--mal); border-color:var(--mal); } .chip.aviso { color:var(--aviso); border-color:var(--aviso); }
+  .panel { background:var(--panel); border:1px solid var(--borde); border-radius:12px; padding:10px 12px; }
+  .fila { display:flex; gap:8px; align-items:center; }
+  .modo { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .modo button { padding:10px 6px; border-radius:9px; border:1px solid var(--borde); background:transparent; color:var(--tenue); font:inherit; font-size:13px; }
+  .modo button.activo { background:#26303b; color:var(--texto); border-color:#4a5868; }
+  .datos { display:grid; grid-template-columns:auto 1fr 1fr; gap:3px 10px; font-size:13px; font-variant-numeric:tabular-nums; }
+  .datos b { font-weight:600; color:var(--tenue); font-size:12px; }
+  #pad { position:relative; width:min(78vw, 300px); aspect-ratio:1; margin:4px auto; border-radius:50%;
+         background:radial-gradient(circle, #1f262e 0 60%, #181d23 61%); border:2px solid var(--borde); touch-action:none; }
+  #pad::before, #pad::after { content:""; position:absolute; background:#2a323c; }
+  #pad::before { left:50%; top:10%; bottom:10%; width:1px; } #pad::after { top:50%; left:10%; right:10%; height:1px; }
+  #pomo { position:absolute; left:50%; top:50%; width:76px; height:76px; margin:-38px 0 0 -38px; border-radius:50%;
+          background:#3a4654; border:2px solid #5a6878; z-index:1; transition:transform .08s; }
+  #pad.activo #pomo { background:#4c6a8a; border-color:#7aa0c8; transition:none; }
+  .ayuda { text-align:center; color:var(--tenue); font-size:12px; margin:0; }
+  #stop { width:100%; padding:20px; border-radius:14px; border:0; background:var(--mal); color:#fff; font:700 22px system-ui; letter-spacing:.04em; }
+  #stop:active { filter:brightness(.85); }
+  .boton { padding:10px 14px; border-radius:9px; border:1px solid var(--borde); background:#26303b; color:var(--texto); font:inherit; }
+  input[type=range] { flex:1; accent-color:#7aa0c8; }
+  #eventos { font:12px ui-monospace, Menlo, monospace; color:var(--tenue); white-space:pre-wrap; max-height:96px; overflow:auto; margin:0; }
+  #aviso { display:none; padding:9px 12px; border-radius:10px; background:#3a1d1f; border:1px solid var(--mal); color:#ffb4b6; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Aether · control <span id="conexion" class="chip">conectando…</span></h1>
+  <div id="aviso"></div>
+
+  <div class="panel">
+    <div class="modo">
+      <button id="mSim">Solo simulación</button>
+      <button id="mDual">Simulación + ruedas reales</button>
+    </div>
+  </div>
+
+  <div class="panel datos">
+    <b></b><b>izquierda</b><b>derecha</b>
+    <span>Simulado</span><span id="sIzq">–</span><span id="sDer">–</span>
+    <span>Real</span><span id="rIzq">–</span><span id="rDer">–</span>
+    <span></span><button id="encender" class="boton" style="grid-column:span 2;display:none;font-size:13px;padding:6px">Encender el carrito simulado</button>
+    <span>Paro</span><span id="paro" style="grid-column:span 2">–</span>
+  </div>
+
+  <div id="pad" aria-label="Joystick: arriba avanza, abajo retrocede, a los lados gira"><div id="pomo"></div></div>
+  <p class="ayuda">Mantén el dedo para mover. Al soltar se manda STOP.</p>
+
+  <button id="stop">STOP</button>
+
+  <div class="panel">
+    <div class="fila"><span>Velocidad máx.</span><input id="vmax" type="range" min="0.05" max="0.35" step="0.01" value="0.10"><span id="vmaxV" style="width:64px;text-align:right">0.10 m/s</span></div>
+  </div>
+
+  <div class="panel fila" style="justify-content:space-between">
+    <span style="font-size:13px;color:var(--tenue)">Después de soltar el paro:</span>
+    <button id="rearme" class="boton">REARME</button>
+  </div>
+
+  <div class="panel"><pre id="eventos"></pre></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const B = 0.259;                                  // separación entre ruedas (la misma que usa el joystick del simulador)
+let ws, est = null, vmax = 0.10;
+const pad = { x: 0, y: 0, activo: false, id: null };
+
+function conectar() {
+  ws = new WebSocket(`ws://${location.host}/ws-control`);
+  ws.onopen = () => { chip('conectado', 'ok'); enviar({ accion: 'vmax', valor: vmax }); };
+  ws.onclose = () => { chip('sin conexión', 'mal'); est = null; setTimeout(conectar, 1000); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.tipo === 'error') return avisar(m.texto);
+    if (m.tipo === 'estado') pintar(m);
+  };
+}
+const enviar = m => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+function chip(t, c) { const e = $('conexion'); e.textContent = t; e.className = 'chip ' + (c || ''); }
+let avisoT;
+function avisar(t) { const a = $('aviso'); a.textContent = t; a.style.display = 'block'; clearTimeout(avisoT); avisoT = setTimeout(() => a.style.display = 'none', 5000); }
+const f = v => v == null ? '–' : (v >= 0 ? '+' : '') + v.toFixed(2) + ' m/s';
+
+function pintar(m) {
+  est = m;
+  $('mSim').classList.toggle('activo', m.modo === 'sim');
+  $('mDual').classList.toggle('activo', m.modo === 'dual');
+  $('mDual').disabled = !m.real.disponible;
+  $('sIzq').textContent = m.sim.vivo ? f(m.sim.v[0]) : 'ESP32 simulado apagado';
+  $('sDer').textContent = m.sim.vivo ? f(m.sim.v[1]) : '';
+  $('encender').style.display = m.sim.vivo ? 'none' : '';
+  const real = m.real, viejo = real.hace_s == null || real.hace_s > 2;
+  $('rIzq').textContent = !real.disponible ? 'ESP32 real no conectado' : viejo ? 'sin datos' : f(real.v?.[0]);
+  $('rDer').textContent = !real.disponible || viejo ? '' : f(real.v?.[1]);
+  const p = real.paro_mv;
+  $('paro').textContent = p == null || viejo ? '–' : p < 1000 ? `APRETADO (${p} mV)` : `suelto (${p} mV)`;
+  $('paro').style.color = p == null || viejo ? '' : p < 1000 ? 'var(--mal)' : 'var(--ok)';
+  if (m.modo === 'dual') chip('ruedas reales', 'aviso'); else chip('solo simulación', 'ok');
+  $('eventos').textContent = m.eventos.join('\n');
+}
+
+// ---------- joystick: 10 órdenes por segundo mientras el dedo está puesto (MAN dura 0.3 s en el ESP32)
+const padEl = $('pad'), pomo = $('pomo');
+function mover(ev) {
+  const r = padEl.getBoundingClientRect(), R = r.width / 2 - 38;
+  let dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; }
+  pad.x = dx / R; pad.y = -dy / R; pomo.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+function soltar() {
+  if (!pad.activo) return;
+  pad.activo = false; pad.x = pad.y = 0; pomo.style.transform = ''; padEl.classList.remove('activo');
+  enviar({ accion: 'stop' });
+}
+padEl.addEventListener('pointerdown', e => { e.preventDefault(); pad.activo = true; pad.id = e.pointerId; padEl.setPointerCapture(e.pointerId); padEl.classList.add('activo'); mover(e); mandarMan(); });
+padEl.addEventListener('pointermove', e => pad.activo && e.pointerId === pad.id && mover(e));
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => padEl.addEventListener(t, soltar));
+function mandarMan() {
+  if (!pad.activo) return;
+  const v = pad.y * vmax, w = -pad.x * 1.2;
+  enviar({ accion: 'man', izq: +(v - w * B / 2).toFixed(3), der: +(v + w * B / 2).toFixed(3) });
+}
+setInterval(mandarMan, 100);
+// si la pantalla se apaga o cambias de app, se para
+document.addEventListener('visibilitychange', () => { if (document.hidden) { soltar(); enviar({ accion: 'stop' }); } });
+addEventListener('pagehide', () => enviar({ accion: 'stop' }));
+
+$('stop').addEventListener('pointerdown', e => { e.preventDefault(); soltar(); enviar({ accion: 'stop' }); });
+$('vmax').oninput = e => { vmax = +e.target.value; $('vmaxV').textContent = vmax.toFixed(2) + ' m/s'; };
+$('vmax').onchange = () => enviar({ accion: 'vmax', valor: vmax });
+$('rearme').onclick = () => {
+  if (confirm('¿Ruedas en el aire (o camino libre) y el paro al alcance de tu mano? REARME quita la falla del paro.')) enviar({ accion: 'rearme' });
+};
+$('encender').onclick = () => enviar({ accion: 'encender_sim' });
+$('mSim').onclick = () => enviar({ accion: 'modo', valor: 'sim' });
+$('mDual').onclick = () => {
+  if (confirm('Las ruedas REALES se van a mover con el joystick. ¿Carrito levantado y paro en la mano?')) enviar({ accion: 'modo', valor: 'dual' });
+};
+conectar();
+</script>
+</body>
+</html>

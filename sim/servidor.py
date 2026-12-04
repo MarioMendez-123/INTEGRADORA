@@ -37,13 +37,15 @@ sys.path.insert(0, str(AQUI))
 
 from firmware_ref import FirmwareRef  # noqa: E402
 from nucleo import mundo  # noqa: E402
+from nucleo.fisica import R_RUEDA  # noqa: E402
 from nucleo.explicaciones import PINES, explicacion  # noqa: E402
 from nucleo.simulacion import Simulacion  # noqa: E402
 
 RAIZ = AQUI.parent
 NL = bytes([10])
 SERVIDOR = None                    # el Servidor en marcha (lo usan las rutas HTTP /status y /vision.json)
-PROGRAMAS = RAIZ / "edge" / "navigation" / "programas"
+# Dentro del .exe la carpeta del repo es de solo lectura (se borra al cerrar): el lanzador pasa una carpeta junto al .exe
+PROGRAMAS = pathlib.Path(os.environ.get("AETHER_PROGRAMAS") or RAIZ / "edge" / "navigation" / "programas")
 NOMBRE_PROGRAMA = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
 LINEAS_SILENCIOSAS = ("ODO", "MOT", "RNG", "PWR")      # llegan muchas por segundo: se guardan, no se listan
 
@@ -60,7 +62,9 @@ CASOS = {
                    "No hay sensor atrás: choca despacio (0.10 m/s), las ruedas no avanzan y a los 1.5 s el ESP32 avisa «atascado»; la Jetson abandona la misión."),
 }
 
-ESTATICOS = {"/": AQUI / "web" / "index.html"}
+ESTATICOS = {"/": AQUI / "web" / "index.html", "/control": AQUI / "web" / "control.html"}
+VMAX_TELEFONO = 0.35                # tope del control desde el teléfono (regla del proyecto: 0.35 m/s en recta)
+SOLO_LOCAL = ("prog_guardar", "prog_ejecutar", "mision")   # corren código en la Jetson: nunca desde la red
 
 
 class Servidor:
@@ -87,7 +91,7 @@ class Servidor:
         self.modo = "sim"                    # "sim" = solo simulación; "dual" = simulación + ESP32 real a la vez
         self.real = None                     # puerto serie del ESP32 real (pyserial)
         self.puerto_real = ""
-        self.real_info = {"lineas": 0, "ultimo": 0.0, "bat_v": None, "paro_mv": None, "frente_mm": None, "pose": None, "s_prev": None}
+        self.real_info = {"lineas": 0, "ultimo": 0.0, "bat_v": None, "paro_mv": None, "frente_mm": None, "pose": None, "s_prev": None, "v": None}
         self._resto_real = ""
         self.ver_cables = False
 
@@ -152,16 +156,29 @@ class Servidor:
 
     async def leer_real(self):
         bucle = asyncio.get_running_loop()
-        while self.real is not None:
-            try:
-                datos = await bucle.run_in_executor(None, self.real.read, 4096)
-            except Exception as ex:
-                self._monitor(f"[ESP32 real] se perdió el puerto: {ex}")
-                self.real = None
-                self.modo = "sim"
-                return
-            if datos:
-                self._entra_real(datos)
+        while True:
+            while self.real is not None:
+                try:
+                    datos = await bucle.run_in_executor(None, self.real.read, 4096)
+                except Exception as ex:
+                    self._monitor(f"[ESP32 real] se perdió el puerto: {ex}. Lo sigo buscando en {self.puerto_real}...")
+                    try:
+                        self.real.close()
+                    except Exception:
+                        pass
+                    self.real = None
+                    self.modo = "sim"
+                    break
+                if datos:
+                    self._entra_real(datos)
+            # El USB se desconectó: se reabre solo cuando el puerto vuelve a aparecer (antes había que reiniciar el servidor)
+            while self.real is None:
+                await asyncio.sleep(1.0)
+                try:
+                    self.abrir_real(self.puerto_real)
+                    self._monitor(f"[ESP32 real] puerto {self.puerto_real} de vuelta: elige otra vez 'Simulación + ESP32 real'")
+                except Exception:
+                    self.real = None
 
     def _entra_real(self, datos: bytes):
         """Líneas del ESP32 real: se leen para comparar con el simulado y, en modo dual, se las pasan a los programas."""
@@ -179,6 +196,8 @@ class Servidor:
             info["lineas"] += 1
             info["ultimo"] = time.monotonic()
             try:
+                if t[0] == "ODO" and len(t) >= 7:
+                    info["v"] = [float(t[5]), float(t[6])]
                 if t[0] == "ODO" and len(t) >= 6 and t[4] != "nan":
                     suma, th = (float(t[2]) + float(t[3])) / 2, float(t[4])
                     if info["pose"] is None:
@@ -579,7 +598,77 @@ class Servidor:
             self.ver_cables = bool(m["valor"])
         c.evaluar()
 
+    async def control(self, ws):
+        """Control remoto del teléfono (/control): solo mover, parar, rearmar, VMAX y modo; todo con topes del lado del servidor.
+        MAN dura 0.3 s en el ESP32: si el teléfono se cae del Wi-Fi, las ruedas se detienen solas. Al cerrarse, se manda STOP."""
+        estado = {"vmax": 0.10, "movio": False}
+        self._orden(b"VMAX 0.10" + NL)
+        self._monitor("[teléfono] control conectado desde " + str(ws.remote_address[0] if ws.remote_address else "?"))
+
+        async def enviar_estado():
+            ultimo_vmax = time.monotonic()
+            while True:
+                e, r, car = self.sim.estado(), self.real_info, self.sim.carrito
+                await ws.send(json.dumps({
+                    "tipo": "estado", "modo": self.modo, "vmax": estado["vmax"],
+                    "real": {"disponible": self.real is not None, "paro_mv": r["paro_mv"], "v": r["v"],
+                             "hace_s": round(time.monotonic() - r["ultimo"], 1) if r["ultimo"] else None},
+                    "sim": {"x": round(car.x, 3), "y": round(car.y, 3), "th": round(car.th, 4),
+                            "v": [round(e["carrito"]["rueda_izq"] * R_RUEDA, 3), round(e["carrito"]["rueda_der"] * R_RUEDA, 3)],
+                            "vivo": self.sim.esp32.vivo},
+                    "eventos": [x for x in self.monitor if " EVT " in x or "[teléfono]" in x or "puerto" in x or "Modo:" in x][-6:]}))
+                if time.monotonic() - ultimo_vmax > 2.0:      # si el ESP32 se reinicia vuelve a 0.35: se le recuerda el tope
+                    self._orden(f"VMAX {estado['vmax']:.2f}".encode() + NL)
+                    ultimo_vmax = time.monotonic()
+                await asyncio.sleep(0.1)
+
+        tarea = asyncio.ensure_future(enviar_estado())
+        try:
+            async for texto in ws:
+                try:
+                    m = json.loads(texto)
+                    a = m.get("accion")
+                    if a == "man":
+                        tope = estado["vmax"]
+                        izq = max(-tope, min(tope, float(m["izq"])))
+                        der = max(-tope, min(tope, float(m["der"])))
+                        if not (math.isfinite(izq) and math.isfinite(der)):
+                            raise ValueError("velocidad inválida")
+                        self._orden(f"MAN {izq:.3f} {der:.3f}".encode() + NL)
+                        estado["movio"] = True
+                    elif a == "stop":
+                        self._orden(b"STOP" + NL)
+                        estado["movio"] = False
+                    elif a == "rearme":
+                        self._orden(b"REARME" + NL)
+                        self._monitor("[teléfono] REARME")
+                    elif a == "vmax":
+                        v = float(m["valor"])
+                        if not math.isfinite(v):
+                            raise ValueError("vmax inválida")
+                        estado["vmax"] = round(max(0.05, min(VMAX_TELEFONO, v)), 2)
+                        self._orden(f"VMAX {estado['vmax']:.2f}".encode() + NL)
+                    elif a == "modo":
+                        self.cambiar_modo(m["valor"])
+                    elif a == "encender_sim":              # solo el carrito VIRTUAL: KCD1 encendido y paro suelto
+                        self.sim.circuito.kcd1 = True
+                        self.sim.circuito.paro_presionado = False
+                        self.sim.circuito.evaluar()
+                    else:
+                        raise ValueError("acción no permitida desde el teléfono")
+                except (KeyError, ValueError, TypeError) as ex:
+                    await ws.send(json.dumps({"tipo": "error", "texto": str(ex)}))
+        finally:
+            tarea.cancel()
+            if estado["movio"]:
+                self._orden(b"STOP" + NL)
+            self._monitor("[teléfono] control desconectado")
+
     async def navegador(self, ws):
+        if ws.request is not None and ws.request.path.startswith("/ws-control"):
+            await self.control(ws)
+            return
+        local = not ws.remote_address or ws.remote_address[0] in ("127.0.0.1", "::1")
         self.navegadores.add(ws)
         try:
             await ws.send(json.dumps(self.mundo_json()))
@@ -596,6 +685,8 @@ class Servidor:
                     if m.get("accion") == "prog_listar":
                         await ws.send(json.dumps({"tipo": "programas", "lista": self.lista_programas()}))
                         continue
+                    if not local and m.get("accion") in SOLO_LOCAL:
+                        raise ValueError("Desde la red no se pueden guardar ni correr programas ni misiones: hazlo en la Jetson.")
                     self.accion(m)
                     if m.get("accion") == "prog_guardar":
                         await ws.send(json.dumps({"tipo": "programas", "lista": self.lista_programas(), "guardado": m["nombre"]}))
@@ -650,6 +741,7 @@ async def main():
     ap.add_argument("--firmware", help="ruta al programa compilado con el entorno native")
     ap.add_argument("--puerto", type=int, default=8770)
     ap.add_argument("--esp32", help="puerto del ESP32 real (COM5, /dev/ttyUSB0, socket://host:puerto o auto): activa el modo simulación + ESP32 real")
+    ap.add_argument("--host", default="127.0.0.1", help="dónde escucha la página: 0.0.0.0 para abrirla desde el teléfono en la misma Wi-Fi")
     ap.add_argument("--sin-firmware", action="store_true", help="no correr ningún firmware (solo el circuito y la física)")
     args = ap.parse_args()
     s = Servidor(args.firmware, ref=not args.firmware and not args.sin_firmware)
@@ -660,13 +752,16 @@ async def main():
             s.abrir_real(args.esp32)
             print(f"ESP32 real conectado en {s.puerto_real}: ya puedes usar el modo simulación + ESP32 real")
         except Exception as ex:
-            print(f"No pude abrir el ESP32 real ({ex}). Sigo solo con la simulación.")
-    async with serve(s.navegador, "127.0.0.1", args.puerto, process_request=archivo_estatico, max_size=2 ** 22):
+            print(f"No pude abrir el ESP32 real ({ex}). Sigo con la simulación y lo vuelvo a buscar cada segundo.")
+            s.real, s.puerto_real = None, args.esp32
+    async with serve(s.navegador, args.host, args.puerto, process_request=archivo_estatico, max_size=2 ** 22):
         await asyncio.start_server(s.hal, "127.0.0.1", 7700)
         await asyncio.start_server(s.usb, "127.0.0.1", 7701)
         print(f"Simulador listo: abre http://localhost:{args.puerto} en Chrome  (pines: 7700, USB: 7701)")
+        if args.host != "127.0.0.1":
+            print(f"Desde el teléfono (misma Wi-Fi): http://IP-DE-ESTA-COMPUTADORA:{args.puerto}/control")
         print("Firmware:", args.firmware or ("ninguno" if args.sin_firmware else "de referencia en Python (sin compilador de C++)"))
-        if s.real is not None:
+        if args.esp32:
             asyncio.ensure_future(s.leer_real())
         await s.ciclo()
 

@@ -111,6 +111,21 @@ Corrección: los 6 fixtures de la guía ya no aparecen pegados al lado del carri
   joystick y misión) llegan al ESP32 simulado **y** al real; los programas ven las lecturas del real. La página compara posición,
   rumbo y batería de los dos. Probado con un ESP32 "real" de mentira por socket; **no con un ESP32 de verdad**.
 
+## Manejar las ruedas desde el teléfono (`/control`)
+
+En la Jetson (o la laptop), con el ESP32 por USB:
+
+```bash
+backend/.venv/bin/python sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0
+```
+
+(o `sim/abrir_simulador.py --telefono`). En el teléfono, en la misma Wi-Fi: `http://IP-DE-LA-JETSON:8770/control`.
+Joystick, STOP, REARME, velocidad máxima y modo (solo simulación / simulación + ruedas reales). Seguridad del lado del servidor:
+velocidad por rueda topada en la barra (máx. 0.35 m/s), VMAX se le recuerda al ESP32 cada 2 s (si se reinicia vuelve a 0.35), al
+soltar el dedo se manda STOP, y si el teléfono se desconecta también; `MAN` dura 0.3 s, así que si se cae el Wi-Fi las ruedas paran
+solas. Desde la red **no** se pueden guardar ni correr programas ni misiones (corren código en la Jetson): eso solo desde la propia
+máquina. Cualquiera en esa Wi-Fi puede abrir la página: úsalo en una red tuya (por ejemplo el hotspot del teléfono).
+
 ## Ver cable por cable
 
 *Cables*: lista de los cables de la guía con su voltaje en vivo; al tocar uno, un inspector dice qué voltaje lleva, qué otros pines
