@@ -25,6 +25,15 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   Detener: `tmux kill-session -t servidor`.
 
 ## Jetson → Laptop
+**2026-12-05, PEDIDO Lumina en el teléfono** (repo en `~/INTEGRADORA`, merge `038d3fe` que incluye `4b4ddfe`):
+- COMPROBADO: `AETHER_HOME=$HOME/INTEGRADORA bash scripts/jetson/servidor-telefono.sh` → "Servidor listo",
+  `https://10.4.5.159:8443/robot.html`. `curl -sk https://localhost:8443/health` → `{"status":"ok"}`; `/robot.html` → 200.
+  Venv usado: `~/INTEGRADORA/backend/.venv` (existe también un clon viejo en `~/aether`, del 6-nov). El agente no corría. Cámara en `/dev/video0`.
+- NO COMPROBADO: `/perception/stream` no mandó nada en 5 s con curl (quizá abre la cámara hasta "Lumina, inicia").
+  Cara, voz, cámara y pantalla encendida en el teléfono: falta el reporte de Mario.
+- COMPROBADO: Ollama NO está instalado en la Jetson (`command -v ollama` vacío, nada en :11434): Lumina solo hace comandos.
+- CAMBIO 2026-12-05: IDs de las ruedas invertidos (Mario: "estaban al revés"): izquierda = ID 2, derecha = ID 1, en firmware y simulador. `SIGNO_DER` sigue con el lado derecho.
+
 Sesión del 2026-11-17 (Jetson, rama `jetson-agente`). Estado: **pedido 1 parcial, pedido 2 bloqueado**; esto es lo que sí se vio.
 
 **Pedido 1 (visión con cámara real): PARCIAL**
