@@ -51,7 +51,8 @@ y el armado están en `jetson_implementacion/referencia/`.
 
 ## Dataset y visión: decisión vigente
 
-`modelo/parts.pt` conoce **dos clases**: `pieza_scrap` (pieza negra, FAIL) y `pieza_buena` (pieza blanca, PASS). El 4-dic-2026 se
+`modelo/parts.pt` conoce **dos clases**: `pieza_scrap` (pieza negra, FAIL) y `pieza_buena` (pieza gris o blanca, PASS). El 5-dic-2026 se
+reentrenó con 86 fotos más de la banda (13 vacías, 19 negras, 54 grises). El 4-dic-2026 se
 reentrenó con 44 fotos reales y 44 copias sintéticas de color invertido, porque el modelo anterior juzgaba por el fondo y daba PASS a
 piezas negras puestas en la banda (mAP50 0.995 en una validación pequeña: es una guía, no una garantía). No reentrenes, no renombres clases y no
 reetiquetes fotos por tu cuenta; si hace falta más dataset, pídeselo a Mario.
