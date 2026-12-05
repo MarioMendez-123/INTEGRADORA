@@ -6,7 +6,7 @@
     <title>Lumina</title>
     <link rel="stylesheet" href="/vendor/fonts/fonts.css">
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/robot.css?v=10" />
+    <link rel="stylesheet" href="/robot.css?v=12" />
   </head>
   <body class="robot-body">
     <!--
@@ -150,23 +150,52 @@
             role="img"
             aria-label="Estado de Aether"
           >
+            <!-- Holograma de píxeles: el filtro toma una muestra cada 16 unidades y la
+                 agranda a un cuadro de 14 (queda 2 de rejilla entre píxeles). La rejilla
+                 está fija al viewBox, así que la cara se mueve "saltando" de píxel en píxel.
+                 Luego: copia magenta a la izquierda, cian a la derecha (separación de color)
+                 y un resplandor difuso debajo. -->
+            <defs>
+              <filter id="px" filterUnits="userSpaceOnUse" x="0" y="0" width="1000" height="600" color-interpolation-filters="sRGB">
+                <feFlood x="6" y="6" width="4" height="4" />
+                <feComposite width="16" height="16" />
+                <feTile result="grid" />
+                <feComposite in="SourceGraphic" in2="grid" operator="in" />
+                <feMorphology operator="dilate" radius="5" result="pix" />
+                <feColorMatrix in="pix" type="matrix" values="0 0 0 0 1  0 0 0 0 0.24  0 0 0 0 0.55  0 0 0 0.45 0" />
+                <feOffset dx="-6" result="mag" />
+                <feColorMatrix in="pix" type="matrix" values="0 0 0 0 0.24  0 0 0 0 0.78  0 0 0 0 1  0 0 0 0.45 0" />
+                <feOffset dx="6" result="cyan" />
+                <feGaussianBlur in="pix" stdDeviation="10" result="glow" />
+                <feMerge>
+                  <feMergeNode in="glow" />
+                  <feMergeNode in="mag" />
+                  <feMergeNode in="cyan" />
+                  <feMergeNode in="pix" />
+                </feMerge>
+              </filter>
+            </defs>
             <ellipse class="face-glow" id="listening-ring" cx="500" cy="300" rx="430" ry="270"></ellipse>
             <ellipse class="face-glow face-glow--ripple" id="listening-ring-2" cx="500" cy="300" rx="430" ry="270"></ellipse>
             <ellipse class="face-glow face-glow--ripple" id="listening-ring-3" cx="500" cy="300" rx="430" ry="270"></ellipse>
-            <path class="face-brow" id="brow-left"></path>
-            <path class="face-brow" id="brow-right"></path>
-            <path class="face-eye" id="eye-left"></path>
-            <path class="face-eye" id="eye-right"></path>
-            <circle class="face-pupil" id="pupil-left" r="16"></circle>
-            <circle class="face-pupil" id="pupil-right" r="16"></circle>
-            <path class="face-mouth" id="face-mouth"></path>
-            <g class="face-dots" id="thinking-dots">
-              <circle cx="440" cy="120" r="15"></circle>
-              <circle cx="500" cy="92" r="15"></circle>
-              <circle cx="560" cy="120" r="15"></circle>
+            <g class="face-px" filter="url(#px)">
+              <path class="face-brow" id="brow-left"></path>
+              <path class="face-brow" id="brow-right"></path>
+              <path class="face-eye" id="eye-left"></path>
+              <path class="face-eye" id="eye-right"></path>
+              <circle class="face-pupil" id="pupil-left" r="22"></circle>
+              <circle class="face-pupil" id="pupil-right" r="22"></circle>
+              <path class="face-mouth" id="face-mouth"></path>
+              <g class="face-dots" id="thinking-dots">
+                <circle cx="440" cy="120" r="18"></circle>
+                <circle cx="500" cy="92" r="18"></circle>
+                <circle cx="560" cy="120" r="18"></circle>
+              </g>
             </g>
           </svg>
         </div>
+        <div class="holo-scan" aria-hidden="true"></div>
+        <div class="holo-beam" aria-hidden="true"></div>
       </div>
 
       <!-- Subtítulos (DISENO.md 7.1/10.3): lo último que se dijo/escuchó,
@@ -225,6 +254,6 @@
     <script src="/node-field.js"></script>
     <script src="/call-screen.js"></script>
     <script src="/stream-errors.js"></script>
-    <script src="/robot.js?v=20"></script>
+    <script src="/robot.js?v=29"></script>
   </body>
 </html>
