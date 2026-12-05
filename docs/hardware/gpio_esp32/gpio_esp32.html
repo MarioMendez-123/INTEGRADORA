@@ -1,0 +1,221 @@
+<!doctype html><meta charset='utf-8'><title>GPIO ESP32 Aether</title><body style='margin:0'><svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1894" viewBox="0 0 2400 1894"><style>
+    text{font-family:'Segoe UI',Arial,sans-serif;fill:#212529}
+    .h1{font-size:40px;font-weight:700} .h2{font-size:30px;font-weight:700} .sub{font-size:19px;fill:#495057}
+    .t{font-size:23px;font-weight:700} .t2{font-size:20px;font-weight:700} .tag{font-size:15px;font-weight:700;letter-spacing:1px}
+    .l{font-size:18px} .l2{font-size:17px;fill:#343a40} .s{font-size:17px;font-weight:600}
+    .p{font-size:20px;font-weight:700;fill:#ffd43b;font-family:Consolas,monospace}
+    .esp{font-size:24px;font-weight:700;fill:#fff} .esp2{font-size:17px;fill:#ced4da}
+    .chip{font-size:16px;font-weight:700;fill:#fff}
+    </style><defs><marker id="fl-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c92a2a"/></marker><marker id="fl-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e8590c"/></marker><marker id="fl-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e0a100"/></marker><marker id="fl-3.3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d6336c"/></marker><marker id="fl-sig" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1c7ed6"/></marker><marker id="fl-in" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b8a3e"/></marker></defs><rect width="2400" height="1894" fill="#f8f9fa"/><text x="40" y="58" class="h1">Carrito Aether · GPIO del ESP32 y alimentación</text>
+<text x="40" y="96" class="sub">Pines del firmware motor_control · cableado rev. 3.21 / netlist 3.29 · verificado por la Jetson el 3-dic-2026 · sin finales de carrera (5-dic)</text>
+<rect x="1560" y="40" width="40" height="22" rx="5" fill="#f1faf3" stroke="#2b8a3e" stroke-width="3"/><text x="1610" y="58" class="l">verificado</text>
+<rect x="1760" y="40" width="40" height="22" rx="5" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="8 5"/><text x="1810" y="58" class="l">falta conectar</text>
+<line x1="1560" y1="92" x2="1610" y2="92" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/><text x="1620" y="99" class="l">sale del ESP32</text>
+<line x1="1800" y1="92" x2="1850" y2="92" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fl-in)"/><text x="1860" y="99" class="l">entra al ESP32</text>
+<text x="40" y="1864" class="sub">Fuentes: firmware/motor_control/src/main.cpp · jetson_implementacion/CONEXIONES_VERIFICADAS.md · referencia/conexiones_3.21.md. Regenerar: python docs/hardware/gpio_esp32/generar.py --png</text>
+<rect x="990" y="130" width="420" height="1064" rx="18" fill="#1b2a3a"/>
+<text x="1200.0" y="164" class="esp" text-anchor="middle">ESP32 (38 pines, de cabeza)</text>
+<text x="1200.0" y="190" class="esp2" text-anchor="middle">firmware motor_control</text>
+<text x="1012" y="1084" class="p">5V</text>
+<text x="1085" y="1084" class="esp2">← J2 (XL4005)</text>
+<rect x="1310" y="1062" width="31" height="30" rx="15" fill="#e0a100"/><text x="1325.5" y="1083" class="chip" text-anchor="middle">5 V</text>
+<text x="1012" y="1117" class="p">3V3</text>
+<text x="1085" y="1117" class="esp2">→ sensores y lógica</text>
+<rect x="1310" y="1095" width="57" height="30" rx="15" fill="#d6336c"/><text x="1338.5" y="1116" class="chip" text-anchor="middle">3.3 V</text>
+<text x="1012" y="1150" class="p">GND</text>
+<text x="1085" y="1150" class="esp2">tierra común</text>
+<text x="1012" y="1183" class="p">USB</text>
+<text x="1085" y="1183" class="esp2">→ Jetson (solo datos)</text>
+<rect x="40" y="170" width="680" height="198" rx="12" fill="#f1faf3" stroke="#2b8a3e" stroke-width="3" />
+<text x="56" y="202" class="t">Bus de las ruedas (RS485)</text>
+<text x="706" y="200" class="tag" fill="#2b8a3e" text-anchor="end">VERIFICADO</text>
+<text x="56" y="232" class="l">MAX485: VCC 5 V (J2). DI acepta los 3.3 V del ESP32 directo.</text>
+<text x="56" y="257" class="l">RO sale a 5 V → convertidor HV1→LV1 (HV 5 V · LV 3.3 V) → GPIO 16.</text>
+<text x="56" y="282" class="l">A / B / GND → J3 → los 2 M0601 en el mismo bus (115200).</text>
+<text x="56" y="307" class="l">M0601 izquierdo = ID 2 · derecho = ID 1 · 18 V del step-up.</text>
+<line x1="720" y1="219.5" x2="990" y2="219.5" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="210.5" class="s" text-anchor="middle" fill="#1c7ed6">TX → DI</text>
+<text x="1002" y="226.5" class="p" text-anchor="start">GPIO 17</text>
+<line x1="720" y1="269.0" x2="990" y2="269.0" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="260.0" class="s" text-anchor="middle" fill="#1c7ed6">DE+RE</text>
+<text x="1002" y="276.0" class="p" text-anchor="start">GPIO 4</text>
+<line x1="990" y1="318.5" x2="720" y2="318.5" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fl-in)"/>
+<text x="855.0" y="309.5" class="s" text-anchor="middle" fill="#2b8a3e">RX ← LV1</text>
+<text x="1002" y="325.5" class="p" text-anchor="start">GPIO 16</text>
+<rect x="40" y="390" width="680" height="114" rx="12" fill="#f1faf3" stroke="#2b8a3e" stroke-width="3" />
+<text x="56" y="422" class="t">Paro de emergencia (lectura)</text>
+<text x="706" y="420" class="tag" fill="#2b8a3e" text-anchor="end">VERIFICADO</text>
+<text x="56" y="452" class="l">J13 PARO (entrada del step-up) → 100 kΩ → 20 kΩ ‖ 100 nF → GND.</text>
+<text x="56" y="477" class="l">Suelto ≈ 2.0 V · apretado ≈ 0.14 V → FALLA y motores en 0.</text>
+<line x1="990" y1="447.0" x2="720" y2="447.0" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fl-in)"/>
+<text x="855.0" y="438.0" class="s" text-anchor="middle" fill="#2b8a3e">ADC</text>
+<text x="1002" y="454.0" class="p" text-anchor="start">GPIO 34</text>
+<rect x="40" y="526" width="680" height="114" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="56" y="558" class="t">Voltaje de la batería (lectura)</text>
+<text x="706" y="556" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="56" y="588" class="l">J2 +12V AUX → 100 kΩ / 20 kΩ ‖ 100 nF → GPIO 39 (V = lectura × 6).</text>
+<text x="56" y="613" class="l">Hoy +12V AUX está desconectado: metía 12 V a la lógica (27-nov).</text>
+<line x1="990" y1="583.0" x2="720" y2="583.0" stroke="#2b8a3e" stroke-width="3" marker-end="url(#fl-in)"/>
+<text x="855.0" y="574.0" class="s" text-anchor="middle" fill="#2b8a3e">ADC ×6</text>
+<text x="1002" y="590.0" class="p" text-anchor="start">GPIO 39</text>
+<rect x="40" y="662" width="680" height="140" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="56" y="694" class="t">Bus I²C · J5 (3.3 V del ESP32)</text>
+<text x="706" y="692" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="56" y="724" class="l">BNO055 (brújula), dirección 0x28. VCC 3.3 V.</text>
+<text x="56" y="749" class="l">4 × VL53L0X (distancia). VCC 3.3 V.</text>
+<text x="56" y="774" class="l">Pila 0x29 · frontal 0x30 · izquierdo 0x31 · derecho 0x32.</text>
+<line x1="720" y1="708.6666666666666" x2="990" y2="708.6666666666666" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="699.6666666666666" class="s" text-anchor="middle" fill="#1c7ed6">SDA</text>
+<text x="1002" y="715.6666666666666" class="p" text-anchor="start">GPIO 21</text>
+<line x1="720" y1="755.3333333333334" x2="990" y2="755.3333333333334" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="746.3333333333334" class="s" text-anchor="middle" fill="#1c7ed6">SCL</text>
+<text x="1002" y="762.3333333333334" class="p" text-anchor="start">GPIO 22</text>
+<rect x="40" y="824" width="680" height="198" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="56" y="856" class="t">XSHUT de los VL53L0X · J6</text>
+<text x="706" y="854" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="56" y="886" class="l">En 0 apaga su sensor: así cada uno recibe su dirección al arrancar.</text>
+<text x="56" y="911" class="l">El frontal da el reflejo de freno a 40 cm.</text>
+<text x="56" y="936" class="l">GPIO 15 es pin de arranque: el pull-up del sensor lo deja en alto.</text>
+<line x1="720" y1="873.5" x2="990" y2="873.5" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="864.5" class="s" text-anchor="middle" fill="#1c7ed6">frontal</text>
+<text x="1002" y="880.5" class="p" text-anchor="start">GPIO 32</text>
+<line x1="720" y1="923.0" x2="990" y2="923.0" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="914.0" class="s" text-anchor="middle" fill="#1c7ed6">izquierdo</text>
+<text x="1002" y="930.0" class="p" text-anchor="start">GPIO 33</text>
+<line x1="720" y1="972.5" x2="990" y2="972.5" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="855.0" y="963.5" class="s" text-anchor="middle" fill="#1c7ed6">derecho</text>
+<text x="1002" y="979.5" class="p" text-anchor="start">GPIO 15</text>
+<rect x="1680" y="170" width="680" height="164" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="1696" y="202" class="t">Elevador · 2 NEMA 17 · cero manual</text>
+<text x="2346" y="200" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="1696" y="232" class="l">A4988 #1 → J7 (izquierdo) · A4988 #2 → J8 (derecho).</text>
+<text x="1696" y="257" class="l">STEP y DIR compartidos: los dos husillos dan los mismos pasos.</text>
+<text x="1696" y="282" class="l">Cada A4988: VMOT 12 V (J1) + 100 µF · VDD 3.3 V del ESP32.</text>
+<text x="1696" y="307" class="l">Micropaso 1/16 (3200 pasos/vuelta) · RESET y SLEEP puenteados.</text>
+<line x1="1410" y1="224.66666666666666" x2="1680" y2="224.66666666666666" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="215.66666666666666" class="s" text-anchor="middle" fill="#1c7ed6">STEP</text>
+<text x="1398" y="231.66666666666666" class="p" text-anchor="end">GPIO 25</text>
+<line x1="1410" y1="279.3333333333333" x2="1680" y2="279.3333333333333" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="270.3333333333333" class="s" text-anchor="middle" fill="#1c7ed6">DIR</text>
+<text x="1398" y="286.3333333333333" class="p" text-anchor="end">GPIO 26</text>
+<rect x="1680" y="356" width="680" height="140" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="1696" y="388" class="t">Empujador · 1 NEMA 17</text>
+<text x="2346" y="386" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="1696" y="418" class="l">A4988 #3 → J9. Mismo VMOT 12 V y VDD 3.3 V.</text>
+<line x1="1410" y1="402.6666666666667" x2="1680" y2="402.6666666666667" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="393.6666666666667" class="s" text-anchor="middle" fill="#1c7ed6">STEP</text>
+<text x="1398" y="409.6666666666667" class="p" text-anchor="end">GPIO 27</text>
+<line x1="1410" y1="449.3333333333333" x2="1680" y2="449.3333333333333" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="440.3333333333333" class="s" text-anchor="middle" fill="#1c7ed6">DIR</text>
+<text x="1398" y="456.3333333333333" class="p" text-anchor="end">GPIO 14</text>
+<rect x="1680" y="518" width="680" height="114" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="1696" y="550" class="t">ENABLE de los 3 A4988</text>
+<text x="2346" y="548" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="1696" y="580" class="l">0 = con fuerza · 1 = sueltos. Un pin para los tres.</text>
+<text x="1696" y="605" class="l">10 kΩ a 3.3 V: quedan sueltos mientras arranca el ESP32.</text>
+<line x1="1410" y1="575.0" x2="1680" y2="575.0" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="566.0" class="s" text-anchor="middle" fill="#1c7ed6">ENABLE</text>
+<text x="1398" y="582.0" class="p" text-anchor="end">GPIO 13</text>
+<rect x="1680" y="654" width="680" height="89" rx="12" fill="#fffaf0" stroke="#e8a200" stroke-width="3" stroke-dasharray="10 6"/>
+<text x="1696" y="686" class="t">Uña · servo MG90S · J11</text>
+<text x="2346" y="684" class="tag" fill="#e8a200" text-anchor="end">FALTA CONECTAR</text>
+<text x="1696" y="716" class="l">5 V del XL4005 (J2), nunca del ESP32 · capacitor de 100 µF.</text>
+<line x1="1410" y1="698.5" x2="1680" y2="698.5" stroke="#1c7ed6" stroke-width="3" marker-end="url(#fl-sig)"/>
+<text x="1545.0" y="689.5" class="s" text-anchor="middle" fill="#1c7ed6">PWM</text>
+<text x="1398" y="705.5" class="p" text-anchor="end">GPIO 5</text>
+<text x="40" y="1264" class="h2">Energía: cuánto voltaje necesita cada cosa y cómo le llega</text>
+<rect x="40" y="1304" width="250" height="360" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="54" y="1332" class="t2">Batería BR-1224</text>
+<rect x="240" y="1312" width="44" height="30" rx="15" fill="#e8590c"/><text x="262.0" y="1333" class="chip" text-anchor="middle">12 V</text>
+<text x="54" y="1358" class="l2">Plomo sellado</text>
+<text x="54" y="1381" class="l2">12 V · 24 Ah</text>
+<text x="54" y="1404" class="l2"></text>
+<text x="54" y="1427" class="l2">Rama de lógica ↗</text>
+<text x="54" y="1450" class="l2"></text>
+<text x="54" y="1473" class="l2"></text>
+<text x="54" y="1496" class="l2"></text>
+<text x="54" y="1519" class="l2">Rama de motores ↘</text>
+<rect x="340" y="1304" width="170" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="354" y="1332" class="t2">Fusible 5 A</text>
+<text x="354" y="1358" class="l2">lógica</text>
+<rect x="550" y="1304" width="180" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="564" y="1332" class="t2">KCD1</text>
+<text x="564" y="1358" class="l2">interruptor</text>
+<rect x="790" y="1304" width="260" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="804" y="1332" class="t2">XL4005 (bajador)</text>
+<rect x="1013" y="1312" width="31" height="30" rx="15" fill="#e0a100"/><text x="1028.5" y="1333" class="chip" text-anchor="middle">5 V</text>
+<text x="804" y="1358" class="l2">12 V → 5.0–5.1 V</text>
+<rect x="1110" y="1304" width="470" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="1124" y="1332" class="t2">J2 +5V</text>
+<rect x="1543" y="1312" width="31" height="30" rx="15" fill="#e0a100"/><text x="1558.5" y="1333" class="chip" text-anchor="middle">5 V</text>
+<text x="1124" y="1358" class="l2">ESP32 (pin 5V) · MAX485 · convertidor HV</text>
+<text x="1124" y="1381" class="l2">servo MG90S (5 V directo del XL4005)</text>
+<rect x="1640" y="1304" width="470" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="1654" y="1332" class="t2">ESP32 3V3 (su regulador)</text>
+<rect x="2047" y="1312" width="57" height="30" rx="15" fill="#d6336c"/><text x="2075.5" y="1333" class="chip" text-anchor="middle">3.3 V</text>
+<text x="1654" y="1358" class="l2">A4988 VDD ×3 · VL53L0X ×4 · BNO055</text>
+<text x="1654" y="1381" class="l2">convertidor LV · pull-up de ENABLE (10 kΩ)</text>
+<path d="M 290 1354 L 340 1354" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 510 1354 L 550 1354" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 730 1354 L 790 1354" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 1050 1354 L 1110 1354" fill="none" stroke="#e0a100" stroke-width="5" marker-end="url(#fl-5)"/>
+<path d="M 1580 1354 L 1640 1354" fill="none" stroke="#d6336c" stroke-width="5" marker-end="url(#fl-3.3)"/>
+<rect x="790" y="1439" width="330" height="90" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="804" y="1467" class="t2">Paro de emergencia (NC)</text>
+<rect x="1070" y="1447" width="44" height="30" rx="15" fill="#e8590c"/><text x="1092.0" y="1468" class="chip" text-anchor="middle">12 V</text>
+<text x="804" y="1493" class="l2">alimenta la bobina del relé:</text>
+<text x="804" y="1516" class="l2">apretado = motores sin energía</text>
+<rect x="1160" y="1439" width="390" height="90" rx="10" fill="#fff" stroke="#e8a200" stroke-width="2.5" stroke-dasharray="10 6"/>
+<text x="1174" y="1467" class="t2">Jetson Orin Nano (plug 5.5×2.5)</text>
+<rect x="1500" y="1447" width="44" height="30" rx="15" fill="#e8590c"/><text x="1522.0" y="1468" class="chip" text-anchor="middle">12 V</text>
+<text x="1174" y="1493" class="l2">cable C19 · hoy usa su cargador</text>
+<text x="1174" y="1516" class="l2">de pared</text>
+<rect x="1590" y="1439" width="260" height="90" rx="10" fill="#fff" stroke="#e8a200" stroke-width="2.5" stroke-dasharray="10 6"/>
+<text x="1604" y="1467" class="t2">Voltímetro (C24)</text>
+<rect x="1800" y="1447" width="44" height="30" rx="15" fill="#e8590c"/><text x="1822.0" y="1468" class="chip" text-anchor="middle">12 V</text>
+<text x="1604" y="1493" class="l2">XL4005 IN+ / IN−</text>
+<path d="M 760 1354 L 760 1484 L 790 1484" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 760 1484 L 760 1551 L 1355 1551 L 1355 1529" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 1355 1551 L 1720 1551 L 1720 1529" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<rect x="340" y="1564" width="170" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="354" y="1592" class="t2">Fusible 10 A</text>
+<text x="354" y="1618" class="l2">motores</text>
+<text x="354" y="1641" class="l2">(plano: 15 A)</text>
+<rect x="550" y="1564" width="250" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="564" y="1592" class="t2">Relé COM → NO</text>
+<rect x="750" y="1572" width="44" height="30" rx="15" fill="#e8590c"/><text x="772.0" y="1593" class="chip" text-anchor="middle">12 V</text>
+<text x="564" y="1618" class="l2">se abre con el paro</text>
+<rect x="860" y="1564" width="280" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="874" y="1592" class="t2">Step-up (elevador)</text>
+<rect x="1090" y="1572" width="44" height="30" rx="15" fill="#c92a2a"/><text x="1112.0" y="1593" class="chip" text-anchor="middle">18 V</text>
+<text x="874" y="1618" class="l2">12 V → 18 V</text>
+<text x="874" y="1641" class="l2">+ capacitor 1000 µF</text>
+<rect x="1200" y="1564" width="430" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="1214" y="1592" class="t2">2 × M0601 (ruedas)</text>
+<rect x="1580" y="1572" width="44" height="30" rx="15" fill="#c92a2a"/><text x="1602.0" y="1593" class="chip" text-anchor="middle">18 V</text>
+<text x="1214" y="1618" class="l2">izq. ID 2 · der. ID 1</text>
+<text x="1214" y="1641" class="l2">rojo pin 1 = +18 V · negro pin 2 = GND</text>
+<path d="M 290 1614 L 340 1614" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 510 1614 L 550 1614" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 800 1614 L 860 1614" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<path d="M 1140 1614 L 1200 1614" fill="none" stroke="#c92a2a" stroke-width="5" marker-end="url(#fl-18)"/>
+<rect x="550" y="1704" width="560" height="100" rx="10" fill="#fff" stroke="#e8a200" stroke-width="2.5" stroke-dasharray="10 6"/>
+<text x="564" y="1732" class="t2">J1 → VMOT de los 3 A4988 → 3 NEMA 17</text>
+<rect x="1060" y="1712" width="44" height="30" rx="15" fill="#e8590c"/><text x="1082.0" y="1733" class="chip" text-anchor="middle">12 V</text>
+<text x="564" y="1758" class="l2">12 V del relé (después del paro) · 100 µF por driver</text>
+<text x="564" y="1781" class="l2">decidido 12 V (5-dic); sin finales de carrera</text>
+<path d="M 675 1664 L 675 1704" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<rect x="1170" y="1704" width="460" height="100" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="1184" y="1732" class="t2">J13 PARO → divisor → GPIO 34</text>
+<rect x="1580" y="1712" width="44" height="30" rx="15" fill="#e8590c"/><text x="1602.0" y="1733" class="chip" text-anchor="middle">12 V</text>
+<text x="1184" y="1758" class="l2">se toma a la entrada del step-up (después</text>
+<text x="1184" y="1781" class="l2">del relé): con el paro apretado cae a 0 V</text>
+<path d="M 830 1614 L 830 1689 L 1400 1689 L 1400 1704" fill="none" stroke="#e8590c" stroke-width="5" marker-end="url(#fl-12)"/>
+<rect x="1690" y="1564" width="670" height="240" rx="10" fill="#fff" stroke="#495057" stroke-width="2.5" />
+<text x="1704" y="1592" class="t2">Tierra común (todo regresa aquí)</text>
+<text x="1704" y="1618" class="l2">pila − · step-up IN− · XL4005 IN− · relé DC− · J2 GND</text>
+<text x="1704" y="1641" class="l2">GND del ESP32, MAX485, convertidor y A4988 (lógica)</text>
+<text x="1704" y="1664" class="l2">El bus RS485 lleva su GND junto con A y B (café).</text>
+<text x="1704" y="1687" class="l2"></text>
+<text x="1704" y="1710" class="l2">ESP32 → Jetson: micro-USB solo de datos</text>
+<text x="1704" y="1733" class="l2">(sin 5 V), /dev/ttyUSB0 a 115200.</text></svg></body>
