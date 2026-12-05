@@ -50,17 +50,17 @@ void setup() {
   digitalWrite(PIN_DE, LOW);
   bus.begin(115200, SERIAL_8N1, PIN_RX, PIN_TX);
   delay(300);
-  modoVelocidad(1);
   modoVelocidad(2);
+  modoVelocidad(1);
 }
 
 unsigned long ultimo = 0, impreso = 0;
 void loop() {
   if (millis() - ultimo >= 20) {                   // 50 Hz
     ultimo = millis();
-    velocidad(1, 30, false);
+    velocidad(2, 30, false);          // ID 2 = rueda izquierda (ID 1 = derecha)
     int rpm = leerRpm();
-    velocidad(2, 0, false);
+    velocidad(1, 0, false);
     leerRpm();
     if (millis() - impreso > 500) { impreso = millis(); Serial.printf("rueda izquierda: %d rpm\\n", rpm); }
   }
@@ -80,9 +80,9 @@ void loop() {
   float dt = (millis() - ultimo) / 1000.0;
   ultimo = millis();
   bool frenar = listo;
-  velocidad(1, frenar ? 0 : RPM_RECTA, frenar);
+  velocidad(2, frenar ? 0 : RPM_RECTA, frenar);   // izquierda (ID 2)
   int ri = leerRpm();
-  velocidad(2, frenar ? 0 : RPM_RECTA, frenar);
+  velocidad(1, frenar ? 0 : RPM_RECTA, frenar);   // derecha (ID 1)
   int rd = leerRpm();
   if (ri != 9999 && rd != 9999) recorrido += (ri + rd) / 2.0 / 60.0 * PI * DIAMETRO * dt;
   if (recorrido >= 1.0 && !listo) { listo = true; Serial.printf("llegué: %.3f m\\n", recorrido); }
@@ -182,7 +182,7 @@ for _ in range(5):
       ok: (e, p) => { const m = e.motores[0]; if (Math.abs(m.rpm - 30) < 4 && !m.suelto) p.t30 = (p.t30 || e.t); else p.t30 = 0; return p.t30 && e.t - p.t30 > 2; } },
     { t: 'Rueda libre contra freno', h: `
       <p>Si el ESP32 deja de mandar tramas (por ejemplo, se cuelga), el M0601 <b>suelta la rueda</b>: no frena, sigue rodando hasta que la fricción la para. Pruébalo: con la rueda girando, pulsa el paro o pon un <code>delay(3000)</code> en el loop.</p>
-      <p>Para frenar de verdad hay que mandar velocidad 0 con el byte de freno en <code>0xFF</code>: <code>velocidad(1, 0, true)</code>. Por eso el watchdog de la guía de navegación manda freno activo en vez de solo callarse.</p>`,
+      <p>Para frenar de verdad hay que mandar velocidad 0 con el byte de freno en <code>0xFF</code>: <code>velocidad(2, 0, true)</code>. Por eso el watchdog de la guía de navegación manda freno activo en vez de solo callarse.</p>`,
       ok: e => e.motores.some(m => m.freno) },
     { t: 'Una recta de 1 metro', h: `
       <p>Pon el carrito <b>En medio del piso</b>. Las dos ruedas a la misma velocidad hacen una recta. Para saber cuánto avanzó, suma lo que giran las ruedas.</p>

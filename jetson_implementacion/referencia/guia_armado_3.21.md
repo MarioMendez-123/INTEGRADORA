@@ -626,8 +626,8 @@ Unidades de las medidas: metros, en los ejes de la guía (centro del carrito; `y
 - **Comprobar:** Responde a su ID por RS485 con la rueda en el aire.
 - **Error común:** Montar 2 del mismo lado.
 - **Datos:** Rueda Ø102 mm · 10 kg por rueda
-- **:** ID 1 en el bus RS485. Cable de potencia: cab_18_L; señal: cab_485_L.
-- **:** ID 2 en el bus RS485. Cable de potencia: cab_18_R; señal: cab_485_R.
+- **:** ID 2 en el bus RS485. Cable de potencia: cab_18_L; señal: cab_485_L.
+- **:** ID 1 en el bus RS485. Cable de potencia: cab_18_R; señal: cab_485_R.
 
 ### Cuna impresa de la batería
 

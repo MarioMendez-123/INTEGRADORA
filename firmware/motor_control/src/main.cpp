@@ -27,6 +27,9 @@ static const float R_RUEDA = 0.051f, VIA = 0.259f;
 // 3-dic-2026, medido con las ruedas en el aire: con el mismo +rpm la izquierda avanza y la derecha retrocede
 // (los dos M0601 giran como si fueran del mismo lado). El signo del motor derecho se invierte aquí, al mandar y al leer.
 static const int SIGNO_DER = -1;
+// 5-dic-2026 (dicho por Mario: "estaban al revés"): la rueda izquierda es el ID 2 y la derecha el ID 1.
+// SIGNO_DER sigue con el lado derecho (depende de cómo va montado el motor, no de su ID).
+static const uint8_t ID_IZQ = 2, ID_DER = 1;
 static const float RPM_A_RADS = 2.0f * PI / 60.0f;
 static const float CICLO_S = 0.02f;                // 50 Hz: los M0601 sueltan la rueda si llegan menos tramas
 static const float LATIDO_MAX_S = 1.0f;
@@ -227,8 +230,8 @@ void setup() {
   bus.begin(115200, SERIAL_8N1, PIN_RX, PIN_TX);
   pinMode(PIN_PARO, INPUT);
   delay(300);
-  modoVelocidad(1);
-  modoVelocidad(2);
+  modoVelocidad(ID_IZQ);
+  modoVelocidad(ID_DER);
   Wire.begin(21, 22);
   for (int i = 0; i < 3; i++) { pinMode(XSHUT[i], OUTPUT); digitalWrite(XSHUT[i], LOW); }   // apaga los 3 de obstáculos
   delay(10);
@@ -273,8 +276,8 @@ void loop() {
   objIzq = (int)lroundf(vRampaIzq / (R_RUEDA * RPM_A_RADS));
   objDer = (int)lroundf(vRampaDer / (R_RUEDA * RPM_A_RADS));
   int r;
-  if (intercambiar(1, objIzq, frenar, r)) rpmIzq = r;
-  if (intercambiar(2, SIGNO_DER * objDer, frenar, r)) rpmDer = SIGNO_DER * r;
+  if (intercambiar(ID_IZQ, objIzq, frenar, r)) rpmIzq = r;
+  if (intercambiar(ID_DER, SIGNO_DER * objDer, frenar, r)) rpmDer = SIGNO_DER * r;
   sIzq += rpmIzq * RPM_A_RADS * R_RUEDA * dt;
   sDer += rpmDer * RPM_A_RADS * R_RUEDA * dt;
 

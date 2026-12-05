@@ -28,7 +28,7 @@ El interior de un driver de motor DC es un **puente H**: cuatro interruptores en
 
 ## Las ruedas: órdenes por un bus RS485
 
-El **RS485** es un estándar para comunicar equipos industriales con **dos cables trenzados** (**A** y **B**) a distancias largas y con mucho ruido eléctrico. Varios dispositivos cuelgan del mismo par de cables (un "bus"), cada uno con su **ID**: aquí los dos M0601 son el **ID 1 y el ID 2**.
+El **RS485** es un estándar para comunicar equipos industriales con **dos cables trenzados** (**A** y **B**) a distancias largas y con mucho ruido eléctrico. Varios dispositivos cuelgan del mismo par de cables (un "bus"), cada uno con su **ID**: aquí los dos M0601 son el **ID 2 (izquierdo) y el ID 1 (derecho)**.
 
 El ESP32 habla en 3.3 V, pero el chip **MAX485** que traduce a RS485 trabaja a 5 V, así que el diseño añade un **convertidor de nivel** (un traductor 3.3 ↔ 5 V). Cableado exacto, según la hoja:
 

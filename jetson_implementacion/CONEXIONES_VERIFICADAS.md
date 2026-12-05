@@ -21,7 +21,7 @@ energizar la Jetson con la pila). Datos de diseño: netlist rev. 3.29 (`Aether_a
 | 9 | ESP32 micro-USB → Jetson (cable de **datos sin 5 V**, C21) | `/dev/ttyUSB0`, 115200 8N1 | Datos 100 % legibles; el cable viejo tenía falso contacto (cambiado) |
 | 10 | GPIO17 → MAX485 DI · GPIO4 → DE+RE · RO → convertidor HV1 → LV1 → GPIO16 · convertidor HV = 5 V, LV = 3V3 | MAX485 y convertidor **de cabeza** | Tramas DDSM115 con CRC correcto de ida y vuelta (3-dic) |
 | 11 | MAX485 A/B → J3 → los dos M0601 (blanco = A, naranja = B, café = GND, negro sin conectar) | Bus RS485 compartido | `BUSCAR`: ID 1 e ID 2 contestan (3-dic) |
-| 12 | M0601 izquierdo = **ID 1**, derecho = **ID 2** | ID guardado en el motor | El ID 2 sobrevive al apagado. Los dos montados "del mismo lado": se corrige en el firmware (`SIGNO_DER`) |
+| 12 | M0601 izquierdo = **ID 2**, derecho = **ID 1** (5-dic, dicho por Mario: antes estaban anotados al revés) | ID guardado en el motor | El ID 2 sobrevive al apagado. Los dos montados "del mismo lado": se corrige en el firmware (`SIGNO_DER`) |
 | 13 | J13 PARO → R3 100 kΩ → unión → R4 20 kΩ + C6 100 nF → GND; unión → GPIO34 | El hilo J13 PARO se tomó de la **entrada del step-up** (después del relé), no de K1:DC+ como dice el cable C23 | Paro suelto ≈ 2 V medido; firmware 2000–2070 mV; apretado 142 mV y `EVT 0 FAULT paro`; `REARME` funciona |
 | 14 | Cámara USB → Jetson | `/dev/video0` | El modelo de visión la usó (17-nov) |
 | 15 | Jetson ↔ simulador ↔ ESP32 real | `sim/servidor.py --esp32 /dev/ttyUSB0` | Joystick y programa (`adelante`, `atras`, `girar_ruedas`, `ruedas`) movieron las ruedas en el aire (3-dic) |

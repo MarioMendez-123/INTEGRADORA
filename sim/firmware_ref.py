@@ -13,6 +13,7 @@ from nucleo.m0601 import trama
 RPM = 2 * math.pi / 60
 R, VIA = 0.051, 0.259
 SIGNO_DER = -1   # 3-dic-2026: el M0601 derecho real gira al revés con +rpm (igual que main.cpp)
+ID_IZQ, ID_DER = 2, 1   # 5-dic-2026: la izquierda es el ID 2 y la derecha el ID 1 (igual que main.cpp)
 DE, PARO, BAT = 4, 34, 39
 XSHUT = (32, 33, 15)
 CICLO, LATIDO_MAX, REFLEJO_MM = 0.02, 1.0, 400
@@ -47,7 +48,7 @@ class FirmwareRef:
         e.pin_mode(DE, "O", t)
         e.digital_write(DE, 0, t)
         e.uart2_begin(115200, 16, 17)
-        for ident in (1, 2):
+        for ident in (ID_IZQ, ID_DER):
             self.enviar(bytes([ident, 0xA0, 0, 0, 0, 0, 0, 0, 0, 2]))
         for g in XSHUT:
             e.pin_mode(g, "O", t)
@@ -104,9 +105,9 @@ class FirmwareRef:
             if crc8_maxim(r[:9]) != r[9]:
                 continue
             v = int.from_bytes(r[4:6], "big", signed=True)
-            if r[0] == 1:
+            if r[0] == ID_IZQ:
                 self.rpm_izq = v
-            elif r[0] == 2:
+            elif r[0] == ID_DER:
                 self.rpm_der = SIGNO_DER * v
         self.s_izq += self.rpm_izq * RPM * R * dt
         self.s_der += self.rpm_der * RPM * R * dt
@@ -140,9 +141,9 @@ class FirmwareRef:
         self.obj_l = round(self.v_rampa[0] * k)
         self.obj_r = round(self.v_rampa[1] * k)
         fl = 0xFF if frenar else 0
-        self.enviar(trama(1, 0x64, self.obj_l >> 8, self.obj_l, 0, 0, 0, fl, 0))
+        self.enviar(trama(ID_IZQ, 0x64, self.obj_l >> 8, self.obj_l, 0, 0, 0, fl, 0))
         od = SIGNO_DER * self.obj_r
-        self.enviar(trama(2, 0x64, od >> 8, od, 0, 0, 0, fl, 0))
+        self.enviar(trama(ID_DER, 0x64, od >> 8, od, 0, 0, 0, fl, 0))
         if t - self.t_odo >= 0.1:
             self.t_odo = t
             th = self.rumbo()

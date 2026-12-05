@@ -363,7 +363,7 @@
   const VL_MONT = { VL0: [0.1667, 0, 0], VL1: [-0.22, 0.1892, Math.PI / 2], VL2: [-0.22, -0.1892, -Math.PI / 2] };
   class Simulacion {
     constructor(placa) {
-      this.t = 0; this.c = new Circuito(placa); this.car = new Carrito(); this.mi = new M0601(1, 'izquierdo'); this.md = new M0601(2, 'derecho'); this.md.invertido = true; /* 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER) */
+      this.t = 0; this.c = new Circuito(placa); this.car = new Carrito(); this.mi = new M0601(2, 'izquierdo'); this.md = new M0601(1, 'derecho'); /* 5-dic-2026: en el carrito real la izquierda es el ID 2 */ this.md.invertido = true; /* 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER) */
       this.sens = { mm: k => this.mm(k), euler: () => [((-(this.car.th + this.deriva) * 180 / Math.PI) % 360 + 360) % 360, 0, 0] };
       this.deriva = 0; this.esp = new Esp32(this.c, [this.mi, this.md], this.sens);
       this.est = ESTACIONES(); this.extra = []; this.tc = 0; this.antes = false; this.eventos = [];

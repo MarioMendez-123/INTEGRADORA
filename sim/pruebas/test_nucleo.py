@@ -26,7 +26,7 @@ def encendido(x=-2.0, y=0.0, th=math.pi):
 def mandar(s, izq, der, segundos, freno=False):
     for _ in range(int(segundos * 50)):          # 50 Hz, como pide el M0601
         s.esp32.digital_write(4, 1, s.t)
-        s.esp32.uart2_write(manejar(1, izq, freno) + manejar(2, -der, freno), s.t)   # el derecho real va al revés (3-dic), como en el firmware
+        s.esp32.uart2_write(manejar(2, izq, freno) + manejar(1, -der, freno), s.t)   # izq = ID 2, der = ID 1 (5-dic); el derecho real va al revés (3-dic), como en el firmware
         s.esp32.digital_write(4, 0, s.t + 0.002)
         s.paso(0.02)
         s.esp32.uart2_read(s.t)
