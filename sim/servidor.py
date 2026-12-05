@@ -64,6 +64,9 @@ CASOS = {
 
 ESTATICOS = {"/": AQUI / "web" / "index.html", "/control": AQUI / "web" / "control.html"}
 VMAX_TELEFONO = 0.35                # tope del control desde el teléfono (regla del proyecto: 0.35 m/s en recta)
+MAN_RELLENO_S = 0.5                 # 5-dic-2026: el Wi-Fi del teléfono entrega en ráfagas (huecos de ~0.2-0.4 s cada ~0.7 s,
+                                    # medidos con el ESP32 real) y MAN caduca a los 0.3 s: frenón seco. El servidor repite la
+                                    # última orden mientras sea más nueva que esto. Teléfono caído: alto en <= 0.5 + 0.3 s.
 SOLO_LOCAL = ("prog_guardar", "prog_ejecutar", "mision")   # corren código en la Jetson: nunca desde la red
 
 
@@ -684,7 +687,7 @@ class Servidor:
     async def control(self, ws):
         """Control remoto del teléfono (/control): solo mover, parar, rearmar, VMAX y modo; todo con topes del lado del servidor.
         MAN dura 0.3 s en el ESP32: si el teléfono se cae del Wi-Fi, las ruedas se detienen solas. Al cerrarse, se manda STOP."""
-        estado = {"vmax": 0.10, "movio": False}
+        estado = {"vmax": 0.10, "movio": False, "man": None, "t_man": 0.0, "t_envio": 0.0}
         self._orden(b"VMAX 0.10" + NL)
         self._monitor("[teléfono] control conectado desde " + str(ws.remote_address[0] if ws.remote_address else "?"))
 
@@ -700,6 +703,10 @@ class Servidor:
                             "v": [round(e["carrito"]["rueda_izq"] * R_RUEDA, 3), round(e["carrito"]["rueda_der"] * R_RUEDA, 3)],
                             "vivo": self.sim.esp32.vivo},
                     "eventos": [x for x in self.monitor if " EVT " in x or "[teléfono]" in x or "puerto" in x or "Modo:" in x][-6:]}))
+                ahora = time.monotonic()
+                if estado["man"] and ahora - estado["t_man"] < MAN_RELLENO_S and ahora - estado["t_envio"] >= 0.1:
+                    self._orden(estado["man"])           # relleno: tapa los huecos del Wi-Fi sin pasar de MAN_RELLENO_S
+                    estado["t_envio"] = ahora
                 if time.monotonic() - ultimo_vmax > 2.0:      # si el ESP32 se reinicia vuelve a 0.35: se le recuerda el tope
                     self._orden(f"VMAX {estado['vmax']:.2f}".encode() + NL)
                     ultimo_vmax = time.monotonic()
@@ -717,9 +724,12 @@ class Servidor:
                         der = max(-tope, min(tope, float(m["der"])))
                         if not (math.isfinite(izq) and math.isfinite(der)):
                             raise ValueError("velocidad inválida")
-                        self._orden(f"MAN {izq:.3f} {der:.3f}".encode() + NL)
+                        estado["man"] = f"MAN {izq:.3f} {der:.3f}".encode() + NL
+                        estado["t_man"] = estado["t_envio"] = time.monotonic()
+                        self._orden(estado["man"])
                         estado["movio"] = True
                     elif a == "stop":
+                        estado["man"] = None
                         self._orden(b"STOP" + NL)
                         estado["movio"] = False
                     elif a == "rearme":
