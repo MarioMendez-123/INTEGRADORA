@@ -996,3 +996,162 @@ body.robot-body {
 .slides-frame.holo-frame--on {
   pointer-events: auto;
 }
+
+/* ============================================================
+   HOLOGRAMA DE PÍXELES
+   El SVG dibuja la cara igual que antes (mismas expresiones y animación);
+   el filtro #px de robot.html la convierte en píxeles y esto le pone el
+   aspecto de proyección: separación de color, líneas de escaneo, un haz
+   del proyector abajo, parpadeo de señal y fallos breves (.holo-glitch).
+   ============================================================ */
+
+.face-eye,
+.face-mouth {
+  stroke-width: 26;
+}
+
+/* El brillo y la separación de color los pone el filtro #px (robot.html), ya
+   sobre los píxeles: los drop-shadow por trazo se pixelaban en manchas. */
+.face-eye,
+.face-mouth,
+.face-pupil,
+.face-dots {
+  filter: none;
+}
+.face-eye--spin {
+  animation: eye-spin 1.3s linear infinite;
+}
+
+/* Mientras habla, el resplandor de fondo sube con la voz (antes lo hacía el drop-shadow de cada trazo). */
+.face-ambient {
+  opacity: calc(0.16 + var(--talk-glow, 0) * 0.3);
+}
+
+.face-stage {
+  animation: holo-flicker 7s steps(1) infinite;
+}
+.face-stage.holo-glitch {
+  animation:
+    holo-flicker 7s steps(1) infinite,
+    holo-glitch 260ms steps(1) 1;
+}
+
+/* Flota despacio, además de respirar: "translate" no pisa el transform de la respiración. */
+.face-breathe {
+  animation:
+    face-idle-breathe 3.6s ease-in-out infinite,
+    holo-float 5.2s ease-in-out infinite;
+}
+
+@keyframes holo-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+/* Señal casi estable: dos caídas cortas por ciclo. */
+@keyframes holo-flicker {
+  0%,
+  41%,
+  43%,
+  77%,
+  78.5%,
+  100% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.78;
+  }
+  78% {
+    opacity: 0.86;
+  }
+}
+
+@keyframes holo-glitch {
+  0% {
+    translate: 10px 0;
+    filter: hue-rotate(40deg) saturate(1.6);
+  }
+  25% {
+    translate: -14px 2px;
+    filter: none;
+  }
+  50% {
+    translate: 6px -2px;
+    filter: hue-rotate(-60deg) brightness(1.5);
+  }
+  75% {
+    translate: -4px 0;
+    filter: none;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+.holo-scan,
+.holo-beam {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Líneas oscuras cada 4px: sobre el fondo negro no se ven, sobre los píxeles sí. */
+.holo-scan {
+  inset: 0;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0, 0, 0, 0.38) 2px 4px);
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 45%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 45%, transparent 72%);
+}
+.holo-scan::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 18%;
+  background: linear-gradient(to bottom, transparent, var(--face-accent), transparent);
+  opacity: 0.1;
+  animation: holo-sweep 4.5s linear infinite;
+}
+
+@keyframes holo-sweep {
+  from {
+    transform: translateY(-120%);
+  }
+  to {
+    transform: translateY(650%);
+  }
+}
+
+/* Haz del proyector: un trapecio que nace abajo y se abre hacia la cara. */
+.holo-beam {
+  z-index: -1;
+  left: 20%;
+  right: 20%;
+  top: 55%;
+  bottom: -28%;
+  background: linear-gradient(to top, var(--face-accent), transparent 90%);
+  opacity: 0.2;
+  clip-path: polygon(0 0, 100% 0, 62% 100%, 38% 100%);
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 25%, #000 50%, transparent);
+  mask-image: linear-gradient(to top, transparent, #000 25%, #000 50%, transparent);
+}
+
+/* El anillo de "escuchando" lavaba los píxeles: más tenue con el holograma
+   (fill-opacity, porque la opacidad la anima glow-breathe). */
+.face-glow {
+  fill-opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face-stage,
+  .face-stage.holo-glitch,
+  .face-breathe,
+  .holo-scan::after {
+    animation: none;
+  }
+}

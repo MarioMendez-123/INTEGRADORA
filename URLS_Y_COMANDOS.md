@@ -3,6 +3,10 @@
 > **Atajo (rama `jetson-agente`):** `.\iniciar_aether.ps1` hace las comprobaciones y arranca el servidor (y la voz). Guía:
 > `docs/guia_arranque.md`. Lo de abajo sigue vigente como respaldo manual.
 
+> **Lumina en el teléfono, servidor en la Jetson:** en la Jetson `bash ~/aether/scripts/jetson/servidor-telefono.sh`
+> (antes `detener-agente.sh` si el agente corre: la cámara es una sola). En el teléfono, misma red:
+> `https://<ip-de-la-jetson>:8443/robot.html` → aviso del certificado → Avanzado → Continuar.
+
 Todo corre en esta laptop. Desde **otro equipo de la misma red**, cambia
 `localhost` por la IP de esta laptop (la ves con `ipconfig`, "Dirección IPv4")
 y permite Python en el firewall de Windows (red privada).

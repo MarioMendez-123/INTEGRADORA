@@ -772,8 +772,46 @@ function setFaceExpression(name) {
   }
   if (isChange) {
     playExpressionSound(name);
+    holoGlitch(); // el holograma "se re-proyecta" al cambiar de gesto
   }
 }
+
+// Holograma: un fallo breve (salto + separación de color, ver .holo-glitch en robot.css) a
+// intervalos al azar y en cada cambio de expresión. Es decoración, no indica ningún estado.
+const faceStageHolo = document.getElementById("face-stage");
+function holoGlitch() {
+  faceStageHolo.classList.remove("holo-glitch");
+  void faceStageHolo.offsetWidth; // reinicia la animación aunque ya estuviera puesta
+  faceStageHolo.classList.add("holo-glitch");
+}
+faceStageHolo.addEventListener("animationend", (e) => {
+  if (e.animationName === "holo-glitch") faceStageHolo.classList.remove("holo-glitch");
+});
+(function scheduleHoloGlitch() {
+  setTimeout(() => {
+    holoGlitch();
+    scheduleHoloGlitch();
+  }, 4000 + Math.random() * 6000);
+})();
+
+// En el teléfono que va en el carrito: la pantalla no se apaga sola (Wake Lock, solo con HTTPS) y el
+// primer toque pone la página en pantalla completa. En la laptop no estorba: sin soporte no hace nada.
+async function keepScreenOn() {
+  try {
+    await navigator.wakeLock?.request("screen");
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") keepScreenOn();
+});
+keepScreenOn();
+document.addEventListener(
+  "pointerdown",
+  () => {
+    if (!hasFinePointer) document.documentElement.requestFullscreen?.().catch(() => {});
+  },
+  { once: true },
+);
 
 // Expuesta a propósito para poder probarla a mano desde la consola (ver
 // comandos arriba) y para que un futuro modelo de IA tenga un solo punto
