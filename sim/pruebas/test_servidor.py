@@ -29,7 +29,7 @@ def test_firmware_por_el_canal_de_pines_mueve_la_rueda():
             assert crc8_maxim(b[:9]) == b[9] and b[0] == 1
             rpm_leidas.append(int.from_bytes(b[4:6], "big", signed=True))
     assert len(rpm_leidas) > 90 and abs(rpm_leidas[-1] - 30) <= 2
-    assert abs(s.sim.motor_izq.omega * 60 / (2 * math.pi) - 30) < 2
+    assert abs(s.sim.motor_der.omega * 60 / (2 * math.pi) - 30) < 2   # ID 1 = rueda derecha desde el 5-dic
 
 
 def test_paro_y_usb():
