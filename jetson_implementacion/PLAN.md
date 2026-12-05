@@ -182,7 +182,34 @@ copias del simulador.
 
 **Conectar y desconectar NEMA solo con el driver apagado.**
 
-### Propuesta de órdenes (4-dic-2026, SIN APROBAR: solo existe en el simulador)
+### APROBADO 5-dic-2026: torre SIN finales de carrera (ya está en `firmware/motor_control/src/main.cpp`)
+
+Mario decidió no usar finales de carrera y VMOT a **12 V**. El ESP32 no puede encontrar el home solo: la persona lleva cada eje
+abajo/atrás con `JOG` y declara ese punto con `CERO`. Desde ahí cuenta pasos en lazo abierto: **si un motor pierde pasos, la
+posición queda mal y nadie lo detecta** (no hay final que lo corrija). Por eso `TORQUE 0` y el paro borran los ceros.
+
+| Jetson → ESP32 | Qué hace | Se niega con |
+|---|---|---|
+| `TORQUE id 1\|0` | 1 = ENABLE en 0 (fuerza, sin mover). 0 = sueltos y ceros perdidos | |
+| `JOG id ELEV\|EMP mm [v_mm/s]` | Mueve ±50 mm como máximo, relativo, sin necesitar cero. Lento: elevador 5 mm/s, empujador 20 mm/s | `muy_largo`, `ocupado`, `fuera_de_rango` (solo si ya hay cero) |
+| `CERO id ELEV\|EMP\|TODO [altura_m]` | "Aquí es el cero": elevador = 0.3835 m (abajo del todo) o la altura medida con flexómetro; empujador = 0 (atrás). Pone fuerza | `ocupado`, `fuera_de_rango` |
+| `ELEV id altura_m [v_m/s]` | Plataforma a esa altura (38.35–82.35 cm), máx. 12 mm/s, rampa 20 mm/s² | `sin_cero`, `empujador_fuera` (afuera más de 5 mm o moviéndose), `fuera_de_rango`, `ocupado` |
+| `EMP id pos_m [v_m/s]` | Empujador a esa posición (0–0.250 m), máx. 80 mm/s | `sin_cero`, `elevador_moviendose`, `fuera_de_rango`, `ocupado` |
+| `STOP` | También frena la torre con rampa | |
+
+ESP32 → Jetson: `EVT id DONE torque|suelto|cero|jog|elev|emp|stop`, `EVT id FAULT <motivo>` y cada 0.2 s
+`TWR elev_mm emp_mm ceroE ceroP en` (`-1` sin cero). Paro: `FAULT paro`, motores sueltos, ceros perdidos; sale con `REARME` + `CERO`.
+
+**A calibrar la primera vez (constantes arriba de la torre en `main.cpp`):** `DIR_SUBIR_ALTO` y `DIR_ADELANTE_ALTO` (si `JOG ELEV 5`
+baja, se cambia a `false`), y `PASOS_MM_E` (husillo de 2 mm/vuelta: `JOG ELEV 10` debe subir 10 mm medidos; si sube 40, el husillo es de 8
+mm y va 400). El entorno `native` del simulador compila sin la torre (no emula FastAccelStepper) y `sim/firmware_ref.py` todavía tiene la
+propuesta vieja con finales: **diferencia anotada**.
+
+**Orden de prueba (PUERTA en cada paso, con la mano en el paro):** cargar firmware → `TORQUE 1 1` sin mover (los NEMA se ponen duros)
+→ `JOG 2 EMP 5` (¿sentido?) → `JOG 3 EMP -5` → `JOG 4 ELEV 2` mirando que los **dos husillos giren igual** → `JOG 5 ELEV 10` y medir
+→ bajar con JOG hasta abajo, `CERO 6 TODO` → `EMP 7 0.05` y `EMP 8 0` → `ELEV 9 0.40` y `ELEV 10 0.3835`. Sin carga primero.
+
+### Propuesta de órdenes (4-dic-2026, REEMPLAZADA el 5-dic por la versión sin finales de arriba)
 
 Escrita en `sim/firmware_ref.py` (clase `TorreFw`) para probarla en el simulador. **No está en `main.cpp`** y no se carga al
 ESP32 hasta que Mario la apruebe. La uña (servo) todavía no está en la propuesta.

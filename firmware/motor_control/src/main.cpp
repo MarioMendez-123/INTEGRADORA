@@ -9,10 +9,22 @@
 //   ESP32 -> Jetson:  ODO t_ms sIzq sDer rumbo vIzq vDer | MOT rpmIzq rpmDer freno | RNG frente izq der pila
 //                     PWR bateria_mV paro_mV | EVT id DONE|BLOCKED mm|CLEAR|FAULT motivo|REARMADO
 // (MOT, PWR, MAN y el 5.º parámetro de APR son propuestas nuevas; falta que la Jetson real las adopte.)
+//
+// Torre (5-dic-2026, pedido por Mario: elevador y empujador SIN finales de carrera):
+//   Jetson -> ESP32:  TORQUE id 1|0 | CERO id ELEV|EMP [altura_m] | ELEV id altura_m [v_m/s] | EMP id pos_m [v_m/s]
+//                     JOG id ELEV|EMP mm [v_mm/s]
+//   ESP32 -> Jetson:  TWR elev_mm emp_mm ceroE ceroP en | EVT id DONE torque|suelto|cero|elev|emp|jog|stop
+//                     EVT id FAULT sin_cero|empujador_fuera|elevador_moviendose|fuera_de_rango|ocupado|muy_largo|eje_desconocido
+// Sin finales, el ESP32 no sabe dónde está la torre: la persona la lleva abajo/atrás (JOG) y declara ese punto con CERO.
+// Desde ahí cuenta pasos (lazo abierto): si un motor pierde pasos, la posición queda mal y nadie lo detecta.
 #include <Adafruit_BNO055.h>
 #include <Arduino.h>
 #include <VL53L0X.h>
 #include <Wire.h>
+#ifndef SIM_NATIVO
+#define TORRE 1                                    // el entorno native (simulador) todavía no emula FastAccelStepper
+#include <FastAccelStepper.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -121,6 +133,159 @@ static void terminar(const char* evento) {
   prim.tipo = 0;
 }
 
+#ifdef TORRE
+// ------------------------------------------------------------------ torre: elevador (2 NEMA) y empujador (1 NEMA), A4988
+// Pines de la placa rev. 3.29: los A4988 #1 y #2 del elevador comparten STEP y DIR; el #3 es el empujador; un solo ENABLE
+// (con 10 kΩ a 3.3 V: sueltos mientras arranca el ESP32). Los pulsos los genera FastAccelStepper con el hardware del
+// ESP32, así el ciclo de 50 Hz de las ruedas (que espera hasta 6 ms por motor) no los frena.
+static const int STEP_E = 25, DIR_E = 26, STEP_P = 27, DIR_P = 14, EN_PASOS = 13;
+// Qué nivel de DIR sube el elevador y adelanta el empujador: CALIBRAR con JOG de 5 mm la primera vez y cambiar aquí.
+static const bool DIR_SUBIR_ALTO = true, DIR_ADELANTE_ALTO = true;
+// Micropaso 1/16 = 3200 pasos/vuelta. Husillo TR8 de 1 entrada: 2 mm/vuelta (A VERIFICAR: si es de 8 mm, poner 400).
+static const float PASOS_MM_E = 3200.0f / 2.0f;
+static const float PASOS_MM_P = 3200.0f / (PI * 30.0f);   // piñón m1.5 de 20 dientes (Ø 30 mm): 33.95 pasos/mm
+static const float H_CERO_MM = 383.5f, H_MAX_MM = 823.5f; // plataforma abajo del todo (guía 3.48) y lo más alto que se trabaja
+static const float EMP_MAX_MM = 250.0f, EMP_DENTRO_MM = 5.0f;
+static const float V_E_MAX = 12.0f, A_E = 20.0f;          // mm/s y mm/s²: tope con VMOT a 12 V (modelo del simulador, margen ×2)
+static const float V_P_MAX = 80.0f, A_P = 300.0f;
+static const float JOG_MAX_MM = 50.0f, V_JOG_E = 5.0f, V_JOG_P = 20.0f;   // movimientos a mano: cortos y lentos
+
+static FastAccelStepperEngine motorPasos;
+static FastAccelStepper *elev = nullptr, *emp = nullptr;
+static bool ceroE = false, ceroP = false, fuerzaOn = false;
+struct TareaTorre { int id = 0; const char* tipo = nullptr; };   // tipo = nullptr si el eje está libre
+static TareaTorre tareaE, tareaP;
+static float tTwr = 0;
+
+static void fuerza(bool si) { fuerzaOn = si; digitalWrite(EN_PASOS, si ? LOW : HIGH); }
+static float elevMm() { return H_CERO_MM + elev->getCurrentPosition() / PASOS_MM_E; }
+static float empMm() { return emp->getCurrentPosition() / PASOS_MM_P; }
+
+static void arrancarTorre() {
+  pinMode(EN_PASOS, OUTPUT);
+  fuerza(false);
+  motorPasos.init();
+  elev = motorPasos.stepperConnectToPin(STEP_E);
+  emp = motorPasos.stepperConnectToPin(STEP_P);
+  if (!elev || !emp) { Serial.println("EVT 0 FAULT torre_sin_generador"); return; }
+  elev->setDirectionPin(DIR_E, DIR_SUBIR_ALTO);
+  emp->setDirectionPin(DIR_P, DIR_ADELANTE_ALTO);
+}
+
+// Mueve un eje a una posición en pasos. v y a en mm/s y mm/s².
+static void irA(FastAccelStepper* m, float pasosMm, long objetivo, float v, float a) {
+  m->setSpeedInHz((uint32_t)(v * pasosMm));
+  m->setAcceleration((int32_t)(a * pasosMm));
+  m->moveTo(objetivo);
+}
+
+static void avisarFin(TareaTorre& t, const char* evento) {
+  if (t.tipo) Serial.printf("EVT %d %s\n", t.id, evento);
+  t.tipo = nullptr;
+}
+
+static void pararTorre(bool enSeco, const char* evento) {
+  if (!elev) return;
+  if (enSeco) { elev->forceStop(); emp->forceStop(); } else { elev->stopMove(); emp->stopMove(); }
+  avisarFin(tareaE, evento);
+  avisarFin(tareaP, evento);
+}
+
+// Paro: sin pulsos, motores sueltos y ceros perdidos (con el relé abierto los NEMA no tienen fuerza y pudieron moverse).
+static void fallaTorre() {
+  pararTorre(true, "FAULT paro");
+  fuerza(false);
+  ceroE = ceroP = false;
+}
+
+// Devuelve true si la línea era una orden de la torre (aunque se haya negado).
+static bool ordenTorre(char* l) {
+  char eje[8] = "";
+  int id;
+  float a = 0, b = 0;
+  if (!elev) return false;
+  if (sscanf(l, "TORQUE %d %f", &id, &a) == 2) {
+    if (a > 0.5f) { fuerza(true); Serial.printf("EVT %d DONE torque\n", id); return true; }
+    pararTorre(true, "DONE stop");
+    fuerza(false);
+    ceroE = ceroP = false;                         // sueltos se pueden mover a mano: lo contado ya no vale
+    Serial.printf("EVT %d DONE suelto\n", id);
+    return true;
+  }
+  int n = sscanf(l, "CERO %d %7s %f", &id, eje, &a);
+  if (n >= 2) {
+    bool esE = strcmp(eje, "ELEV") == 0 || strcmp(eje, "TODO") == 0, esP = strcmp(eje, "EMP") == 0 || strcmp(eje, "TODO") == 0;
+    if (!esE && !esP) { Serial.printf("EVT %d FAULT eje_desconocido\n", id); return true; }
+    if ((esE && tareaE.tipo) || (esP && tareaP.tipo)) { Serial.printf("EVT %d FAULT ocupado\n", id); return true; }
+    float h = (n == 3 && esE) ? a * 1000 : H_CERO_MM;   // la altura medida con flexómetro, si se da; si no, abajo del todo
+    if (esE && (h < H_CERO_MM || h > H_MAX_MM)) { Serial.printf("EVT %d FAULT fuera_de_rango\n", id); return true; }
+    fuerza(true);                                  // con fuerza: que no se mueva después de declarar el cero
+    if (esE) { elev->setCurrentPosition(lroundf((h - H_CERO_MM) * PASOS_MM_E)); ceroE = true; }
+    if (esP) { emp->setCurrentPosition(0); ceroP = true; }
+    Serial.printf("EVT %d DONE cero\n", id);
+    return true;
+  }
+  if (sscanf(l, "JOG %d %7s %f %f", &id, eje, &a, &b) >= 3) {
+    bool esE = strcmp(eje, "ELEV") == 0;
+    if (!esE && strcmp(eje, "EMP") != 0) { Serial.printf("EVT %d FAULT eje_desconocido\n", id); return true; }
+    if (fabsf(a) > JOG_MAX_MM) { Serial.printf("EVT %d FAULT muy_largo\n", id); return true; }
+    TareaTorre& t = esE ? tareaE : tareaP;
+    if (t.tipo) { Serial.printf("EVT %d FAULT ocupado\n", id); return true; }
+    FastAccelStepper* m = esE ? elev : emp;
+    float ppm = esE ? PASOS_MM_E : PASOS_MM_P, vMax = esE ? V_JOG_E : V_JOG_P;
+    float v = (b > 0 && b < vMax) ? b : vMax;
+    long objetivo = m->getCurrentPosition() + lroundf(a * ppm);
+    float destino = esE ? H_CERO_MM + objetivo / ppm : objetivo / ppm;   // con cero, el JOG tampoco sale del rango
+    if ((esE && ceroE && (destino < H_CERO_MM || destino > H_MAX_MM)) || (!esE && ceroP && (destino < 0 || destino > EMP_MAX_MM))) {
+      Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
+      return true;
+    }
+    fuerza(true);
+    irA(m, ppm, objetivo, v, esE ? A_E : A_P);
+    t.id = id; t.tipo = "DONE jog";
+    return true;
+  }
+  if (sscanf(l, "ELEV %d %f %f", &id, &a, &b) >= 2) {
+    float h = a * 1000, v = (b > 0 && b * 1000 < V_E_MAX) ? b * 1000 : V_E_MAX;
+    if (tareaE.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
+    else if (!ceroE) Serial.printf("EVT %d FAULT sin_cero\n", id);
+    else if (!ceroP || tareaP.tipo || empMm() > EMP_DENTRO_MM) Serial.printf("EVT %d FAULT empujador_fuera\n", id);  // chocaría con la pila
+    else if (h < H_CERO_MM || h > H_MAX_MM) Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
+    else { fuerza(true); irA(elev, PASOS_MM_E, lroundf((h - H_CERO_MM) * PASOS_MM_E), v, A_E); tareaE.id = id; tareaE.tipo = "DONE elev"; }
+    return true;
+  }
+  if (sscanf(l, "EMP %d %f %f", &id, &a, &b) >= 2) {
+    float p = a * 1000, v = (b > 0 && b * 1000 < V_P_MAX) ? b * 1000 : V_P_MAX;
+    if (tareaP.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
+    else if (!ceroP) Serial.printf("EVT %d FAULT sin_cero\n", id);
+    else if (tareaE.tipo) Serial.printf("EVT %d FAULT elevador_moviendose\n", id);
+    else if (p < 0 || p > EMP_MAX_MM) Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
+    else { fuerza(true); irA(emp, PASOS_MM_P, lroundf(p * PASOS_MM_P), v, A_P); tareaP.id = id; tareaP.tipo = "DONE emp"; }
+    return true;
+  }
+  return false;
+}
+
+static void cicloTorre(float t) {
+  if (!elev) return;
+  if (tareaE.tipo && !elev->isRunning()) avisarFin(tareaE, tareaE.tipo);
+  if (tareaP.tipo && !emp->isRunning()) avisarFin(tareaP, tareaP.tipo);
+  if (t - tTwr >= 0.2f) {
+    tTwr = t;
+    char e[16] = "-1", p[16] = "-1";
+    if (ceroE) snprintf(e, sizeof e, "%.1f", elevMm());
+    if (ceroP) snprintf(p, sizeof p, "%.1f", empMm());
+    Serial.printf("TWR %s %s %d %d %d\n", e, p, ceroE ? 1 : 0, ceroP ? 1 : 0, fuerzaOn ? 1 : 0);
+  }
+}
+#else
+static void arrancarTorre() {}
+static bool ordenTorre(char*) { return false; }
+static void pararTorre(bool, const char*) {}
+static void fallaTorre() {}
+static void cicloTorre(float) {}
+#endif
+
 // ------------------------------------------------------------------ órdenes de la Jetson
 static void orden(char* l) {
   tHb = ahora();                                   // cualquier línea cuenta como latido
@@ -128,7 +293,7 @@ static void orden(char* l) {
   int id;
   float s = (sIzq + sDer) / 2;
   if (strncmp(l, "HB", 2) == 0) return;
-  if (strncmp(l, "STOP", 4) == 0) { terminar("DONE stop"); return; }
+  if (strncmp(l, "STOP", 4) == 0) { terminar("DONE stop"); pararTorre(false, "DONE stop"); return; }
   if (sscanf(l, "VMAX %f", &a) == 1) { vmax = a; return; }
   if (strcmp(l, "RES") == 0) { sIzq = sDer = 0; return; }
   if (strncmp(l, "REARME", 6) == 0) {
@@ -137,6 +302,7 @@ static void orden(char* l) {
     return;
   }
   if (falla) { if (sscanf(l, "%*s %d", &id) == 1) Serial.printf("EVT %d FAULT falla_paro\n", id); return; }
+  if (ordenTorre(l)) return;
   Prim p;
   if (sscanf(l, "DRV %d %f %f %f", &id, &a, &b, &c) == 4) { p.tipo = 'D'; p.id = id; p.dist = a; p.v = b; p.rumbo = c; p.s0 = s; }
   else if (strncmp(l, "TRN", 3) == 0) {
@@ -245,6 +411,7 @@ void setup() {
     if (ok) { vl[i].setAddress(0x30 + i); vl[i].setTimeout(50); vl[i].setMeasurementTimingBudget(20000); vl[i].startContinuous(); }
   }
   imuOk = bno.begin(OPERATION_MODE_IMUPLUS);
+  arrancarTorre();
   Serial.printf("ESP32 listo: sensores %s, IMU %s\n", sensoresOk ? "ok" : "CON FALLA", imuOk ? "ok" : "CON FALLA");
 }
 
@@ -263,7 +430,7 @@ void loop() {
 
   // paro y latido
   bool paro = analogReadMilliVolts(PIN_PARO) < PARO_MV_PRESIONADO;
-  if (paro && !falla) { falla = true; terminar("FAULT paro"); }
+  if (paro && !falla) { falla = true; terminar("FAULT paro"); fallaTorre(); }
   if (prim.tipo && prim.tipo != 'M' && t - tHb > LATIDO_MAX_S) terminar("FAULT sin_latido");
 
   float vL = 0, vR = 0;
@@ -290,5 +457,6 @@ void loop() {
     Serial.printf("MOT %d %d %d\n", objIzq, objDer, frenar ? 1 : 0);
   }
   if (t - tRng >= 0.2f) { tRng = t; Serial.printf("RNG %u %u %u %u\n", rng[0], rng[1], rng[2], rng[3]); }
+  cicloTorre(t);
   if (t - tPwr >= 0.5f) { tPwr = t; Serial.printf("PWR %lu %lu\n", (unsigned long)(analogReadMilliVolts(PIN_BAT) * 6UL), (unsigned long)analogReadMilliVolts(PIN_PARO)); }
 }
