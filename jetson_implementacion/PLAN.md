@@ -195,19 +195,25 @@ posición queda mal y nadie lo detecta** (no hay final que lo corrija). Por eso 
 | `CERO id ELEV\|EMP\|TODO [altura_m]` | "Aquí es el cero": elevador = 0.3835 m (abajo del todo) o la altura medida con flexómetro; empujador = 0 (atrás). Pone fuerza | `ocupado`, `fuera_de_rango` |
 | `ELEV id altura_m [v_m/s]` | Plataforma a esa altura (38.35–82.35 cm), máx. 12 mm/s, rampa 20 mm/s² | `sin_cero`, `empujador_fuera` (afuera más de 5 mm o moviéndose), `fuera_de_rango`, `ocupado` |
 | `EMP id pos_m [v_m/s]` | Empujador a esa posición (0–0.250 m), máx. 80 mm/s | `sin_cero`, `elevador_moviendose`, `fuera_de_rango`, `ocupado` |
+| `UNA id ARRIBA\|ABAJO\|grados` | Servo MG90S de la uña (GPIO 5, J11). ARRIBA = acostada (libra el fixture), ABAJO = colgada (jala). Avisa `DONE una` a los 0.5 s: no tiene sensor, no sabe si llegó. Al encender no recibe pulsos (floja) | `empujador_moviendose`, `elevador_moviendose`, `ocupado`, `fuera_de_rango` |
 | `STOP` | También frena la torre con rampa | |
 
 ESP32 → Jetson: `EVT id DONE torque|suelto|cero|jog|elev|emp|stop`, `EVT id FAULT <motivo>` y cada 0.2 s
-`TWR elev_mm emp_mm ceroE ceroP en` (`-1` sin cero). Paro: `FAULT paro`, motores sueltos, ceros perdidos; sale con `REARME` + `CERO`.
+`TWR elev_mm emp_mm ceroE ceroP en una` (`-1` sin cero; `una` = grados mandados a la uña, `-1` si aún no se le manda nada).
+`ELEV` se niega con `una_abajo` si la uña no está ARRIBA confirmada (colgada atoraría la pila). Paro: `FAULT paro`, motores sueltos, ceros perdidos; sale con `REARME` + `CERO`.
 
 **A calibrar la primera vez (constantes arriba de la torre en `main.cpp`):** `DIR_SUBIR_ALTO` y `DIR_ADELANTE_ALTO` (si `JOG ELEV 5`
-baja, se cambia a `false`), y `PASOS_MM_E` (husillo de 2 mm/vuelta: `JOG ELEV 10` debe subir 10 mm medidos; si sube 40, el husillo es de 8
+baja, se cambia a `false`), y `UNA_ARRIBA_GRADOS` y `UNA_ABAJO_GRADOS` (con `UNA id <grados>`, de 10 en 10, sin fixture), `PASOS_MM_E` (husillo de 2 mm/vuelta: `JOG ELEV 10` debe subir 10 mm medidos; si sube 40, el husillo es de 8
 mm y va 400). El entorno `native` del simulador compila sin la torre (no emula FastAccelStepper) y `sim/firmware_ref.py` todavía tiene la
 propuesta vieja con finales: **diferencia anotada**.
 
 **Orden de prueba (PUERTA en cada paso, con la mano en el paro):** cargar firmware → `TORQUE 1 1` sin mover (los NEMA se ponen duros)
 → `JOG 2 EMP 5` (¿sentido?) → `JOG 3 EMP -5` → `JOG 4 ELEV 2` mirando que los **dos husillos giren igual** → `JOG 5 ELEV 10` y medir
-→ bajar con JOG hasta abajo, `CERO 6 TODO` → `EMP 7 0.05` y `EMP 8 0` → `ELEV 9 0.40` y `ELEV 10 0.3835`. Sin carga primero.
+→ bajar con JOG hasta abajo, `CERO 6 TODO` → `EMP 7 0.05` y `EMP 8 0` → `UNA 9 ARRIBA` → `ELEV 10 0.40` y `ELEV 11 0.3835` → la uña sola, sin fixture: `UNA 12 ABAJO`, `UNA 13 ARRIBA`. Sin carga primero.
+
+**Carga de un fixture (órdenes sueltas; la Jetson las encadena):** plataforma a 81.85 cm (`ELEV`) → `EMP` hasta que la uña quede sobre
+el hueco de 16 mm entre el travesaño trasero y la ECU (posición a medir con JOG y anotar) → `UNA ABAJO` → `EMP` ~7.6 cm hacia atrás →
+`UNA ARRIBA` → `EMP 0` → bajar la plataforma 7.0 cm. En la descarga la uña se queda ARRIBA y la placa empuja 25 cm.
 
 ### Propuesta de órdenes (4-dic-2026, REEMPLAZADA el 5-dic por la versión sin finales de arriba)
 

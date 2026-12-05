@@ -26,7 +26,8 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 
 - [ ] PEDIDO (2026-12-05): **torre en el firmware real, sin finales de carrera, VMOT 12 V** (aprobado por Mario). `git pull`,
   `pio run -e esp32dev` y, solo con permiso de Mario y los NEMA ya conectados con el KCD1 apagado, `-t upload`. Protocolo y orden de prueba
-  en `PLAN.md` → "APROBADO 5-dic-2026". Calibra `DIR_SUBIR_ALTO`, `DIR_ADELANTE_ALTO` y `PASOS_MM_E` con JOG y anota lo medido. COMPROBADO en
+  en `PLAN.md` → "APROBADO 5-dic-2026". Calibra `DIR_SUBIR_ALTO`, `DIR_ADELANTE_ALTO` y `PASOS_MM_E` con JOG y anota lo medido.
+  AGREGADO: la uña (servo MG90S, orden `UNA`); calibra `UNA_ARRIBA_GRADOS` y `UNA_ABAJO_GRADOS` sin fixture. Compila (`SUCCESS`). COMPROBADO en
   la laptop: compila (`SUCCESS`, FastAccelStepper 0.31.8). NO COMPROBADO: nada en el ESP32 ni con motores.
 - [ ] PEDIDO (2026-12-05): **modelo de visión nuevo** en `modelo/parts.pt` (ahora las buenas son las piezas GRISES). Reentrenado con 86
   fotos más (13 de banda vacía, 19 negras, 54 grises). En 14 fotos apartadas, umbral 0.50: 11 de 12 negras FAIL (antes 8), ninguna negra

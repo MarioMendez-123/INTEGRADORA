@@ -12,9 +12,10 @@
 //
 // Torre (5-dic-2026, pedido por Mario: elevador y empujador SIN finales de carrera):
 //   Jetson -> ESP32:  TORQUE id 1|0 | CERO id ELEV|EMP [altura_m] | ELEV id altura_m [v_m/s] | EMP id pos_m [v_m/s]
-//                     JOG id ELEV|EMP mm [v_mm/s]
-//   ESP32 -> Jetson:  TWR elev_mm emp_mm ceroE ceroP en | EVT id DONE torque|suelto|cero|elev|emp|jog|stop
-//                     EVT id FAULT sin_cero|empujador_fuera|elevador_moviendose|fuera_de_rango|ocupado|muy_largo|eje_desconocido
+//                     JOG id ELEV|EMP mm [v_mm/s] | UNA id ARRIBA|ABAJO|grados
+//   ESP32 -> Jetson:  TWR elev_mm emp_mm ceroE ceroP en una | EVT id DONE torque|suelto|cero|elev|emp|jog|una|stop
+//                     EVT id FAULT sin_cero|empujador_fuera|elevador_moviendose|empujador_moviendose|una_abajo|fuera_de_rango
+//                                  |ocupado|muy_largo|eje_desconocido
 // Sin finales, el ESP32 no sabe dónde está la torre: la persona la lleva abajo/atrás (JOG) y declara ese punto con CERO.
 // Desde ahí cuenta pasos (lazo abierto): si un motor pierde pasos, la posición queda mal y nadie lo detecta.
 #include <Adafruit_BNO055.h>
@@ -150,11 +151,21 @@ static const float V_E_MAX = 12.0f, A_E = 20.0f;          // mm/s y mm/s²: tope
 static const float V_P_MAX = 80.0f, A_P = 300.0f;
 static const float JOG_MAX_MM = 50.0f, V_JOG_E = 5.0f, V_JOG_P = 20.0f;   // movimientos a mano: cortos y lentos
 
+// Uña (servo MG90S de 180° en el carro del empujador, J11): acostada libra el fixture; colgada cae detrás de su travesaño
+// trasero y lo jala hacia la torre. PWM de 50 Hz en GPIO 5; 5 V del XL4005, nunca del ESP32. Sin sensor: el ESP32 no sabe
+// si la uña llegó, solo espera UNA_ESPERA_S. Ángulos a CALIBRAR con "UNA id <grados>" con el carrito armado.
+static const int PIN_UNA = 5;
+static const int UNA_ARRIBA_GRADOS = 0, UNA_ABAJO_GRADOS = 90;
+static const int UNA_US_0 = 500, UNA_US_180 = 2500;      // ancho de pulso del MG90S en 0° y 180° (típico; revisar)
+static const float UNA_ESPERA_S = 0.5f;                  // 90° a ~0.1 s/60° más margen
+static int unaGrados = -1;                               // -1 = todavía no se le ha mandado nada (no se sabe dónde está)
+static float tUna = 0;
+
 static FastAccelStepperEngine motorPasos;
 static FastAccelStepper *elev = nullptr, *emp = nullptr;
 static bool ceroE = false, ceroP = false, fuerzaOn = false;
 struct TareaTorre { int id = 0; const char* tipo = nullptr; };   // tipo = nullptr si el eje está libre
-static TareaTorre tareaE, tareaP;
+static TareaTorre tareaE, tareaP, tareaU;
 static float tTwr = 0;
 
 static void fuerza(bool si) { fuerzaOn = si; digitalWrite(EN_PASOS, si ? LOW : HIGH); }
@@ -170,6 +181,15 @@ static void arrancarTorre() {
   if (!elev || !emp) { Serial.println("EVT 0 FAULT torre_sin_generador"); return; }
   elev->setDirectionPin(DIR_E, DIR_SUBIR_ALTO);
   emp->setDirectionPin(DIR_P, DIR_ADELANTE_ALTO);
+  // La uña no recibe pulsos hasta la primera orden UNA: al encender no se mueve sola (queda floja).
+  ledcAttach(PIN_UNA, 50, 16);
+  ledcWrite(PIN_UNA, 0);
+}
+
+static void moverUna(int grados) {
+  uint32_t us = UNA_US_0 + (uint32_t)grados * (UNA_US_180 - UNA_US_0) / 180;
+  ledcWrite(PIN_UNA, us * 65535UL / 20000UL);            // periodo de 20 ms, resolución de 16 bits
+  unaGrados = grados;
 }
 
 // Mueve un eje a una posición en pasos. v y a en mm/s y mm/s².
@@ -245,11 +265,23 @@ static bool ordenTorre(char* l) {
     t.id = id; t.tipo = "DONE jog";
     return true;
   }
+  if (sscanf(l, "UNA %d %7s", &id, eje) == 2) {
+    int g = strcmp(eje, "ARRIBA") == 0 ? UNA_ARRIBA_GRADOS : strcmp(eje, "ABAJO") == 0 ? UNA_ABAJO_GRADOS : atoi(eje);
+    bool numero = eje[0] >= '0' && eje[0] <= '9';
+    if (!numero && strcmp(eje, "ARRIBA") != 0 && strcmp(eje, "ABAJO") != 0) Serial.printf("EVT %d FAULT eje_desconocido\n", id);
+    else if (g < 0 || g > 180) Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
+    else if (tareaU.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
+    else if (tareaP.tipo) Serial.printf("EVT %d FAULT empujador_moviendose\n", id);   // podría pegarle al travesaño
+    else if (tareaE.tipo) Serial.printf("EVT %d FAULT elevador_moviendose\n", id);
+    else { moverUna(g); tUna = ahora(); tareaU.id = id; tareaU.tipo = "DONE una"; }
+    return true;
+  }
   if (sscanf(l, "ELEV %d %f %f", &id, &a, &b) >= 2) {
     float h = a * 1000, v = (b > 0 && b * 1000 < V_E_MAX) ? b * 1000 : V_E_MAX;
     if (tareaE.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
     else if (!ceroE) Serial.printf("EVT %d FAULT sin_cero\n", id);
     else if (!ceroP || tareaP.tipo || empMm() > EMP_DENTRO_MM) Serial.printf("EVT %d FAULT empujador_fuera\n", id);  // chocaría con la pila
+    else if (unaGrados < 0 || abs(unaGrados - UNA_ARRIBA_GRADOS) > 10 || tareaU.tipo) Serial.printf("EVT %d FAULT una_abajo\n", id);   // colgada o sin posición conocida atoraría la pila: antes, UNA id ARRIBA
     else if (h < H_CERO_MM || h > H_MAX_MM) Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
     else { fuerza(true); irA(elev, PASOS_MM_E, lroundf((h - H_CERO_MM) * PASOS_MM_E), v, A_E); tareaE.id = id; tareaE.tipo = "DONE elev"; }
     return true;
@@ -259,6 +291,7 @@ static bool ordenTorre(char* l) {
     if (tareaP.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
     else if (!ceroP) Serial.printf("EVT %d FAULT sin_cero\n", id);
     else if (tareaE.tipo) Serial.printf("EVT %d FAULT elevador_moviendose\n", id);
+    else if (tareaU.tipo) Serial.printf("EVT %d FAULT ocupado\n", id);
     else if (p < 0 || p > EMP_MAX_MM) Serial.printf("EVT %d FAULT fuera_de_rango\n", id);
     else { fuerza(true); irA(emp, PASOS_MM_P, lroundf(p * PASOS_MM_P), v, A_P); tareaP.id = id; tareaP.tipo = "DONE emp"; }
     return true;
@@ -270,12 +303,13 @@ static void cicloTorre(float t) {
   if (!elev) return;
   if (tareaE.tipo && !elev->isRunning()) avisarFin(tareaE, tareaE.tipo);
   if (tareaP.tipo && !emp->isRunning()) avisarFin(tareaP, tareaP.tipo);
+  if (tareaU.tipo && t - tUna >= UNA_ESPERA_S) avisarFin(tareaU, tareaU.tipo);
   if (t - tTwr >= 0.2f) {
     tTwr = t;
     char e[16] = "-1", p[16] = "-1";
     if (ceroE) snprintf(e, sizeof e, "%.1f", elevMm());
     if (ceroP) snprintf(p, sizeof p, "%.1f", empMm());
-    Serial.printf("TWR %s %s %d %d %d\n", e, p, ceroE ? 1 : 0, ceroP ? 1 : 0, fuerzaOn ? 1 : 0);
+    Serial.printf("TWR %s %s %d %d %d %d\n", e, p, ceroE ? 1 : 0, ceroP ? 1 : 0, fuerzaOn ? 1 : 0, unaGrados);
   }
 }
 #else
