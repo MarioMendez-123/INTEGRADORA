@@ -2491,8 +2491,21 @@ function queueVoiceFragment(transcript) {
  * el comentario grande al inicio). En Modo Conversación, si la frase no
  * es ningún comando de control conocido, se trata como una pregunta real
  * para Lumina. */
+// En el teléfono (Chrome de Android) cada pausa cierra la frase: "Lumina… inicia" llega como dos
+// transcripciones ("lumina" y luego "inicia") y ninguna traía las dos palabras. Probado en la Jetson
+// el 5-dic-2026 (log real: 'lumina', 'r', 'sí'). Tras oír "Lumina" sola, la siguiente frase con una
+// palabra de inicio o de paro, dentro de LUMINA_ARMED_MS, cuenta como si trajera "Lumina".
+const LUMINA_ARMED_MS = 6000;
+let luminaArmedUntil = 0;
+const onlyLumina = (t) => LUMINA_PATTERN.test(t) && !t.replace(LUMINA_PATTERN, " ").replace(/[¿?¡!.,;:]/g, " ").trim();
+
 function handleVoiceCommand(transcript) {
   if (introRunning) return; // la música del video no debe contar como voz
+  if (Date.now() < luminaArmedUntil && !LUMINA_PATTERN.test(transcript) &&
+      (START_WORD_PATTERN.test(transcript) || STOP_WORD_PATTERN.test(transcript))) {
+    transcript = "Lumina " + transcript;
+  }
+  luminaArmedUntil = onlyLumina(transcript) ? Date.now() + LUMINA_ARMED_MS : 0;
   if (introMode) {
     // En la presentación hay público hablando: solo cuenta lo que va dirigido a Lumina.
     if (!LUMINA_PATTERN.test(transcript)) return;
@@ -2583,6 +2596,7 @@ function handleVoiceCommand(transcript) {
   }
 
   if (heardStopCommand(transcript)) return; // "detente" sin cámara activa no hace nada
+  if (onlyLumina(transcript)) return; // "Lumina" sola: ya sonó el tono de "te oí"; no es una pregunta para Ollama
 
   if (conversationSubState !== "listening") return; // ya está pensando/hablando, se ignora por ahora
   askLumina(transcript);
