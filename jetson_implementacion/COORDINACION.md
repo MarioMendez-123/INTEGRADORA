@@ -24,6 +24,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   corrido en la Jetson ni en un teléfono. Ollama puede no estar en la Jetson: sin él, Lumina solo hace comandos.
   Detener: `tmux kill-session -t servidor`.
 
+- [ ] PEDIDO (2026-12-05): **torre en el firmware real, sin finales de carrera, VMOT 12 V** (aprobado por Mario). `git pull`,
+  `pio run -e esp32dev` y, solo con permiso de Mario y los NEMA ya conectados con el KCD1 apagado, `-t upload`. Protocolo y orden de prueba
+  en `PLAN.md` → "APROBADO 5-dic-2026". Calibra `DIR_SUBIR_ALTO`, `DIR_ADELANTE_ALTO` y `PASOS_MM_E` con JOG y anota lo medido. COMPROBADO en
+  la laptop: compila (`SUCCESS`, FastAccelStepper 0.31.8). NO COMPROBADO: nada en el ESP32 ni con motores.
+- [ ] PEDIDO (2026-12-05): **modelo de visión nuevo** en `modelo/parts.pt` (ahora las buenas son las piezas GRISES). Reentrenado con 86
+  fotos más (13 de banda vacía, 19 negras, 54 grises). En 14 fotos apartadas, umbral 0.50: 11 de 12 negras FAIL (antes 8), ninguna negra
+  PASS; de 2 fotos de banda vacía, 1 dio FAIL falso (0.56). Pruébalo con la cámara real: grises, negras y banda vacía, y reporta.
+
 ## Jetson → Laptop
 **2026-12-05, PEDIDO Lumina en el teléfono** (repo en `~/INTEGRADORA`, merge `038d3fe` que incluye `4b4ddfe`):
 - COMPROBADO: `AETHER_HOME=$HOME/INTEGRADORA bash scripts/jetson/servidor-telefono.sh` → "Servidor listo",
