@@ -32,6 +32,15 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 - [ ] PEDIDO (2026-12-05): **modelo de visión nuevo** en `modelo/parts.pt` (ahora las buenas son las piezas GRISES). Reentrenado con 86
   fotos más (13 de banda vacía, 19 negras, 54 grises). En 14 fotos apartadas, umbral 0.50: 11 de 12 negras FAIL (antes 8), ninguna negra
   PASS; de 2 fotos de banda vacía, 1 dio FAIL falso (0.56). Pruébalo con la cámara real: grises, negras y banda vacía, y reporta.
+- [ ] PEDIDO (2026-12-06): **calibrar la torre desde el teléfono** con `jetson_implementacion/herramientas/calibrar_torre.py`
+  (`--serie /dev/ttyUSB0`, puerto web 8772, imprime una URL con código). Úsalo DESPUÉS de cargar el firmware de la torre y en lugar de
+  teclear los JOG 2 a 5 del orden de prueba: el NEMA da vueltas exactas (3200 pulsos), Mario mide con calibrador y la página calcula
+  `PASOS_MM_E`/`PASOS_MM_P` y si hay que invertir `DIR_SUBIR_ALTO`/`DIR_ADELANTE_ALTO`. Solo manda JOG de la torre, STOP y `TORQUE 1 0`
+  (nunca ruedas); si el teléfono se desconecta a medio movimiento manda STOP. Guarda las medidas en `jetson_implementacion/calibracion_torre.log`.
+  Necesita `pyserial` y `websockets` (los mismos que `sim/puente_real.py`). Antes de compilar, Mario mide a mano el cero, el tope de arriba
+  y el recorrido del empujador con `herramientas/medir_torre.html` (te pega el resultado). COMPROBADO en la laptop: `--prueba` da ok y,
+  contra un ESP32 falso, 10 vueltas del elevador = `JOG ELEV 20`, 1 vuelta del empujador = 2 × `JOG EMP 47.12`, rechaza órdenes no válidas y
+  conexiones sin código. NO COMPROBADO: con el ESP32 real y en un teléfono.
 
 ## Jetson → Laptop
 **2026-12-05, PEDIDO Lumina en el teléfono** (repo en `~/INTEGRADORA`, merge `038d3fe` que incluye `4b4ddfe`):

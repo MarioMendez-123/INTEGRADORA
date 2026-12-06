@@ -1,0 +1,250 @@
+<title>Medir la torre</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: guía de taller para alguien que nunca ha montado un robot
+   IDEA la hoja de medición que se pega junto a la máquina: dibujo animado + casilla para anotar
+   PICTURE la torre completa (2 husillos, plataforma, empujador) moviéndose con sus límites rotulados
+   COLOUR blanco, tinta #0b0b10, verde señal #00a862, rojo #e6261f para topes, ámbar #ffb400 para medidas
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT título arriba, torre animada a todo lo ancho; cada paso: dibujo | instrucciones; en teléfono, apilado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0d10);--ink:light-dark(#0b0b10,#eef1f4);--mut:light-dark(#5a606b,#9aa3ad);--panel:light-dark(#f3f6f4,#151a1f);--line:light-dark(#d8dee2,#2a323a);--g:light-dark(#00a862,#25d184);--gs:light-dark(#e6f7ef,#0f2a1f);--r:#e6261f;--a:light-dark(#d99a00,#ffb400);--metal:light-dark(#9aa5ae,#6c7780);--dark:light-dark(#3a4148,#c8d0d6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(22px,3vw,30px);margin-bottom:10px}
+.lead{font-size:17px;max-width:68ch;color:var(--mut);margin:10px 0 18px}
+.hero svg{width:100%;height:auto;display:block;background:var(--panel);border-radius:14px}
+.paso{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:start;padding-block:28px;border-top:1px solid var(--line)}
+.paso svg{width:100%;height:auto;display:block;background:var(--panel);border-radius:12px;position:sticky;top:12px}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g);color:#fff;font:700 17px "Space Grotesk",sans-serif;margin-right:8px;vertical-align:4px}
+ol{padding-left:22px;margin:8px 0}
+li{margin-bottom:6px}
+.porque{background:var(--gs);border-left:4px solid var(--g);padding:10px 14px;border-radius:6px;margin:12px 0}
+.ojo{border-left:4px solid var(--r);background:color-mix(in srgb,var(--r) 10%,transparent);padding:10px 14px;border-radius:6px;margin:12px 0}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:10px;margin-top:14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.ck{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:15px}
+input[type=number]{font:16px Inter,sans-serif;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input[type=number]:focus{outline:2px solid var(--g);border-color:var(--g)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
+.res{font-weight:600;margin-top:8px;color:var(--ink)}
+.res b{color:var(--g);white-space:nowrap}
+.mal{color:var(--r)!important}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--panel);padding:1px 5px;border-radius:4px}
+pre{overflow-x:auto;background:#0b0b10;color:#e8f5ee;padding:16px;border-radius:10px;font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.final{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+button{font:600 15px Inter,sans-serif;padding:11px 18px;border-radius:8px;border:0;background:var(--g);color:#fff;cursor:pointer;min-height:44px}
+button:hover{filter:brightness(1.08)}
+.nota{font-size:14px;color:var(--mut)}
+svg text{font-family:Inter,sans-serif;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .t2{font-size:15px;font-weight:600}
+svg .mu{fill:var(--mut)}
+@media(max-width:760px){.paso,.final{grid-template-columns:minmax(0,1fr)}.paso svg{position:static}}
+</style>
+
+<div class="band"><div class="wrap hero">
+  <h1>Medir la torre antes de cargar el firmware</h1>
+  <p class="lead">Sin finales de carrera, el ESP32 solo sabe dónde está la plataforma porque cuenta pasos. Si un número del código no coincide con tu torre, el motor choca contra el tope y nadie se entera. Todo se mide <b>con el KCD1 apagado y a mano</b>, y los números se anotan abajo antes de compilar.</p>
+  <svg data-f="over" viewBox="0 0 900 430" role="img" aria-label="Torre con dos husillos, plataforma que sube y baja entre el cero y la altura máxima, y empujador que sale hacia la derecha"></svg>
+  <p class="nota">Dibujo esquemático, no a escala: los márgenes de 3 y 10 mm se ven más grandes para que se noten.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap" id="pasos"></div></div>
+
+<div class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>Lo que va en el código</h2>
+  <p class="lead" id="estado">Llena las casillas de cada paso. Mientras falte alguna, abajo aparecen los valores actuales del firmware, que todavía no están medidos.</p>
+  <div class="final">
+    <div><h3 style="margin:0 0 8px">Constantes de <code>main.cpp</code></h3><pre id="cpp"></pre></div>
+    <div><h3 style="margin:0 0 8px">Mensaje para la Jetson</h3><pre id="msg"></pre><button id="copiar">Copiar mensaje</button> <span id="copiado" class="nota"></span></div>
+  </div>
+  <h2 style="margin-top:28px">Al cargar el firmware, para que no choque</h2>
+  <ol>
+    <li><b>El <code>CERO</code> se declara siempre en tus marcas</b> (las de los pasos 4 y 6). El firmware no deja bajar por debajo de <code>H_CERO_MM</code>: si declaras el cero en otro punto, cree que puede bajar más y choca abajo.</li>
+    <li><b>El <code>JOG</code> sin cero no tiene límites</b> (hasta 50 mm por orden). Mientras llevas la torre a las marcas, la protección son tus ojos y tu mano en el paro.</li>
+    <li><b>Cada vez que enciendes, aprietas el paro o mandas <code>TORQUE 0</code></b>, el firmware olvida el cero: hay que volver a llevar la torre a las marcas con <code>JOG</code> y mandar <code>CERO</code>.</li>
+    <li><b>El sentido de giro no se mide apagado.</b> Lo dicen <code>JOG 2 EMP 5</code> y <code>JOG 4 ELEV 2</code>. Si sale al revés, solo se invierte <code>DIR_SUBIR_ALTO</code> o <code>DIR_ADELANTE_ALTO</code>.</li>
+  </ol>
+</div></div>
+
+<script>
+{
+const P=[
+{f:"ms",h:"Micropaso: el puente MS1–MS2–MS3",
+ t:`<ol><li>Mira cada A4988 (o su zócalo). En la fila de pines de la izquierda están <b>MS1, MS2 y MS3</b>, seguidos.</li><li>Los tres deben estar unidos por un alambre desnudo, y de ahí un cable rosa va a <b>VDD</b> (3.3 V).</li><li>Revísalo en los 3 drivers y marca las casillas.</li></ol>
+ <div class="porque">El NEMA da 200 pasos por vuelta. Con MS1–MS3 a 3.3 V, el driver divide cada paso en 16: <b>200 × 16 = 3200 pulsos por vuelta</b>. Si a un driver le falta el puente, ese motor gira 16 veces más de lo que el código cree.</div>`,
+ c:`<label class="ck"><input type="checkbox" id="ms1">A4988 #1 (elevador izq.)</label><label class="ck"><input type="checkbox" id="ms2">A4988 #2 (elevador der.)</label><label class="ck"><input type="checkbox" id="ms3">A4988 #3 (empujador)</label>`},
+{f:"hus",h:"Cuánto sube el husillo por vuelta",
+ t:`<ol><li>Pega una banderita de cinta en el <b>acoplador</b> (la pieza que une el motor con el husillo). Así cuentas las vueltas.</li><li>Pon el calibrador o una regla junto a la tuerca y anota dónde está.</li><li>Gira el husillo <b>despacio, 10 vueltas completas</b>, contando cada vez que la banderita pasa por el frente.</li><li>Mide cuánto subió la tuerca. Hazlo en los dos husillos.</li></ol>
+ <div class="porque">Se dan 10 vueltas y no 1 porque así un error de medio milímetro se divide entre 10. Si en 10 vueltas sube 20 mm, son 2 mm por vuelta: el código ya está bien (1600). Si sube 80 mm, es un husillo de 8 mm y va 400.</div>
+ <div class="ojo">Gira despacio: el NEMA genera un poco de voltaje cuando lo mueves. Lento y con todo apagado no pasa nada.</div>`,
+ c:`<label>Husillo izquierdo: mm en 10 vueltas<input type="number" id="hi" step="0.1" placeholder="20.0"></label><label>Husillo derecho: mm en 10 vueltas<input type="number" id="hd" step="0.1" placeholder="20.0"></label>`},
+{f:"pin",h:"Cuánto avanza el empujador por vuelta",
+ t:`<ol><li>Cuenta los dientes del <b>piñón</b> (el engrane del motor). Se esperan 20.</li><li>En la <b>cremallera</b> (la barra dentada), mide con el calibrador lo que ocupan <b>10 dientes</b>, de punta a punta. Se esperan 47.1 mm.</li><li>La página calcula el avance por vuelta: dientes del piñón × (lo de 10 dientes ÷ 10).</li></ol>
+ <div class="porque">En una vuelta, el piñón empuja la cremallera tantos dientes como tiene. 20 dientes × 4.71 mm = <b>94.2 mm por vuelta</b>. Si quieres comprobarlo, marca un diente, da una vuelta a mano y mide cuánto avanzó.</div>`,
+ c:`<label>Dientes del piñón<input type="number" id="pd" step="1" placeholder="20"></label><label>Largo de 10 dientes de la cremallera (mm)<input type="number" id="p10" step="0.1" placeholder="47.1"></label>`},
+{f:"cero",h:"El cero del elevador (abajo)",
+ t:`<ol><li>Baja la plataforma girando los husillos hasta que toque el <b>tope de abajo</b>.</li><li>Súbela unos <b>3 mm</b>: con husillo de 2 mm son 1.5 vueltas. Así el cero no queda pegado al tope.</li><li>Con el flexómetro, mide <b>del piso a la cara de arriba</b> de la plataforma, en el lado izquierdo y en el derecho.</li><li>Si no dan igual (±1 mm), gira solo el husillo del lado bajo hasta nivelar.</li><li><b>Marca</b> ese punto en las dos columnas con cinta o plumón.</li></ol>
+ <div class="porque">Los dos motores del elevador reciben exactamente los mismos pulsos. Si la plataforma empieza chueca, se queda chueca todo el recorrido.</div>`,
+ c:`<label>Altura en el cero, lado izquierdo (mm)<input type="number" id="ci" step="0.5" placeholder="383.5"></label><label>Altura en el cero, lado derecho (mm)<input type="number" id="cd" step="0.5" placeholder="383.5"></label>`},
+{f:"tope",h:"Hasta dónde puede subir (arriba)",
+ t:`<ol><li>Con la plataforma en el cero, <b>no la subas</b>: mide.</li><li>Mide cuánto puede subir la tuerca hasta <b>lo primero que estorbe</b>: el rodamiento o acople de arriba, el fin de la rosca, el marco o un cable.</li><li>La página le resta 10 mm de margen.</li></ol>
+ <div class="porque">Sin final de carrera arriba, si el código pide más altura de la que hay, el motor empuja contra el tope y pierde pasos sin avisar. Para cargar fixtures se necesitan <b>818.5 mm</b> de altura.</div>`,
+ c:`<label>Recorrido libre desde el cero hacia arriba (mm)<input type="number" id="ra" step="1" placeholder="450"></label>`},
+{f:"emp",h:"El cero y el recorrido del empujador",
+ t:`<ol><li>Empuja el empujador a mano <b>hasta atrás del todo</b>.</li><li>Muévelo <b>3 mm hacia adelante</b> y <b>marca</b> ese punto: es su cero.</li><li>Mide desde ahí hasta lo primero que estorbe hacia adelante: el fin de la cremallera, el piñón que se sale o un choque.</li><li>La página le resta 10 mm y no pasa de 250 mm.</li></ol>
+ <div class="porque">La descarga empuja <b>250 mm</b>. Si tu recorrido real es menor, el plan de descarga no cabe y hay que cambiarlo antes de cargar el código.</div>`,
+ c:`<label>Recorrido libre del empujador desde su cero (mm)<input type="number" id="re" step="1" placeholder="260"></label>`},
+{f:"est",h:"Que nada estorbe en el camino",
+ t:`<ol><li>Con el empujador en su cero, la plataforma debe poder recorrer <b>de abajo hasta arriba</b> sin tocar cables, el empujador ni la uña.</li><li>Adelanta el empujador <b>5 mm</b>: tampoco debe tocar la pila de fixtures.</li></ol>
+ <div class="porque">El firmware solo deja mover el elevador si el empujador está a 5 mm o menos de su cero. Si a 5 mm ya toca algo, hay que bajar <code>EMP_DENTRO_MM</code>.</div>`,
+ c:`<label class="ck"><input type="checkbox" id="e1">Todo el recorrido del elevador está libre</label><label class="ck"><input type="checkbox" id="e2">A 5 mm, el empujador no toca la pila</label>`}];
+
+const pasos=document.getElementById("pasos");
+pasos.innerHTML=P.map((p,i)=>`<section class="paso"><svg data-f="${p.f}" viewBox="0 0 420 300" role="img" aria-label="${p.h}"></svg><div><h2><span class="num">${i+1}</span>${p.h}</h2>${p.t}<div class="campos">${p.c}</div><div class="res" id="r_${p.f}"></div></div></section>`).join("");
+
+// ---------- dibujo ----------
+const cl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), ez=p=>p<.5?2*p*p:1-(-2*p+2)**2/2, ph=(t,a,b)=>ez(cl((t-a)/(b-a)));
+const R=(x,y,w,h,f,ex="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${ex}/>`;
+const L=(a,b,c,d,s,w=2,ex="")=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${w}" ${ex}/>`;
+const T=(x,y,s,an="start",c="")=>`<text x="${x}" y="${y}" text-anchor="${an}" class="${c}">${s}</text>`;
+const flecha=(x1,y1,x2,y2,c)=>{const a=Math.atan2(y2-y1,x2-x1),k=7;return L(x1,y1,x2,y2,c,2)+`<path d="M${x2},${y2} L${x2-k*Math.cos(a-.5)},${y2-k*Math.sin(a-.5)} L${x2-k*Math.cos(a+.5)},${y2-k*Math.sin(a+.5)}Z" fill="${c}"/>`};
+const raya=(x1,y1,x2,y2,c)=>L(x1,y1,x2,y2,c,1.5,'stroke-dasharray="6 5"');
+const DEFS=`<defs><pattern id="hz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#e6261f" opacity=".45"/></pattern></defs>`;
+const husillo=(x,y1,y2,fase)=>{let o=R(x-6,y1,12,y2-y1,"var(--metal)");for(let y=y1+((fase%1)*6);y<y2-2;y+=6)o+=L(x-6,y+3,x+6,y,"var(--dark)",1.2);return o};
+
+const F={
+over(t){const c=t%14,sub=ph(c,1,6)-ph(c,9,13),e=ph(c,6.5,7.6)-ph(c,8,9);
+ const h=383.5+435*sub,y=330-(h-383.5)*.5,ex=e*150;let o=DEFS;
+ o+=R(270,40,360,14,"var(--dark)")+T(450,32,"rodamientos / acoples de arriba","middle","mu");
+ o+=R(270,52,360,38,"url(#hz)")+T(640,75,"margen de 10 mm: no entrar","start");
+ o+=husillo(300,54,384,h/2)+husillo(600,54,384,h/2);
+ o+=R(282,384,36,26,"var(--dark)",'rx="3"')+R(582,384,36,26,"var(--dark)",'rx="3"')+L(150,412,760,412,"var(--ink)",2)+T(300,428,"NEMA izq.","middle","mu")+T(600,428,"NEMA der.","middle","mu");
+ o+=R(286,344,28,8,"var(--r)")+R(586,344,28,8,"var(--r)")+T(640,352,"tope físico de abajo","start");
+ o+=raya(120,90,630,90,"var(--r)")+T(120,84,"H_MAX_MM: lo más alto que deja el código","start");
+ o+=raya(120,330,280,330,"var(--g)")+T(120,324,"H_CERO_MM: tu marca, 3 mm arriba del tope","start");
+ o+=R(296,y-10,308,10,"var(--g)",'rx="2"')+R(288,y-12,24,22,"var(--dark)",'rx="3"')+R(588,y-12,24,22,"var(--dark)",'rx="3"');
+ o+=R(320,y-18,ex+20,6,"var(--a)")+R(330+ex,y-48,10,38,"var(--ink)",'rx="2"');
+ o+=flecha(200,330,200,y+1,"var(--a)")+T(208,(330+y)/2,`${h.toFixed(0)} mm`,"start","t2");
+ if(ex>2)o+=flecha(340,y-58,340+ex,y-58,"var(--a)")+T(348+ex,y-54,`empujador ${(ex/150*250).toFixed(0)} mm`,"start");
+ o+=T(20,26,`Plataforma a ${h.toFixed(1)} mm del piso`,"start","t2")+T(20,46,c>6&&c<9.2?"a la altura de carga: el empujador sale":"el empujador está en su cero","start","mu");
+ return o},
+ms(t){const p=cl((t%5)/2.2);let o=R(120,40,180,220,"#1f6f43",'rx="8"')+R(185,120,50,50,"#111",'rx="3"')+`<circle cx="210" cy="215" r="10" fill="#c9a227"/>`+T(210,248,"Vref","middle");
+ const izq=["ENABLE","MS1","MS2","MS3","RESET","SLEEP","STEP","DIR"],der=["VMOT","GND","2B","2A","1A","1B","VDD","GND"];
+ izq.forEach((n,i)=>{const y=60+i*26,on=i>=1&&i<=3;o+=`<circle cx="130" cy="${y}" r="6" fill="${on?"var(--g)":"#c0c6cc"}"/>`+T(144,y+5,n,"start")});
+ der.forEach((n,i)=>{const y=60+i*26,on=i==6;o+=`<circle cx="290" cy="${y}" r="6" fill="${on?"var(--g)":"#c0c6cc"}"/>`+T(276,y+5,n,"end")});
+ o+=L(130,86,130,138,"#d0d4d8",4)+T(30,112,"alambre","start")+T(30,128,"desnudo","start");
+ const d=`M130,138 H70 V284 H350 V216 H290`,len=560;
+ o+=`<path d="${d}" fill="none" stroke="#e84fa0" stroke-width="3" stroke-dasharray="${len}" stroke-dashoffset="${len*(1-p)}"/>`+T(205,278,"cable rosa a VDD (3.3 V)","middle");
+ o+=T(210,26,"A4988 visto desde arriba","middle","t2");
+ if(p>=1)o+=T(360,112,"1/16","middle","t2")+T(360,130,"3200 por","middle")+T(360,146,"vuelta","middle");
+ return o},
+hus(t){const c=t%11,v=10*cl((c-.5)/8),sube=v*2,ny=200-sube*4;let o=husillo(200,30,262,v);
+ o+=R(186,262,28,14,"var(--dark)",'rx="2"')+R(178,276,44,22,"var(--dark)",'rx="3"')+T(200,292,"NEMA","middle");
+ const a=v*2*Math.PI,s=Math.sin(a),w=12*Math.abs(Math.cos(a))+2;
+ o+=R(200+16*s-w/2,262,w,12,"var(--r)",`opacity="${Math.cos(a)>0?1:.35}"`)+T(250,274,"banderita","start");
+ o+=R(175,ny-10,50,20,"var(--dark)",'rx="3"')+R(225,ny-5,140,10,"var(--g)")+T(300,ny-12,"tuerca y plataforma","middle");
+ o+=L(110,40,110,204,"var(--ink)",1.5);for(let i=0;i<=40;i++){const y=200-i*4;o+=L(110,y,i%5?117:124,y,"var(--ink)",1)}
+ [0,10,20,30].forEach(m=>o+=T(102,204-m*16,m,"end","mu"));o+=T(80,24,"regla (mm)","start","mu");
+ o+=raya(124,ny,175,ny,"var(--a)");
+ o+=T(410,40,`vuelta ${Math.min(10,Math.floor(v+1e-6))} de 10`,"end","t2")+T(410,60,`subió ${sube.toFixed(1)} mm`,"end");
+ if(c>8.5)o+=T(410,92,"20 mm ÷ 10 = 2 mm/vuelta","end","t2")+T(410,110,"PASOS_MM_E = 3200 ÷ 2 = 1600","end");
+ return o},
+pin(t){const c=t%9,e=ph(c,.5,4.5),ang=360*e,sh=251.33*e,p=12.566,cx=100,cy=150;let g="";
+ for(let i=0;i<20;i++){const a=i*18*Math.PI/180,d=4.5*Math.PI/180,q=(r,b)=>`${cx+r*Math.sin(b)},${cy-r*Math.cos(b)}`;g+=`${q(36,a-2.5*d)} ${q(45,a-d)} ${q(45,a+d)} ${q(36,a+2.5*d)} `}
+ let o=`<g transform="rotate(${ang} ${cx} ${cy})"><polygon points="${g}" fill="var(--dark)"/><circle cx="${cx}" cy="${cy}" r="8" fill="var(--panel)"/>${L(cx,cy-12,cx,cy-40,"var(--r)",4)}</g>`+T(cx,92,"piñón (20 dientes)","middle");
+ o+=R(0,194,420,18,"var(--metal)");for(let x=(sh%p)-p;x<430;x+=p)o+=`<path d="M${x-3.5},194 L${x-1.5},186 L${x+1.5},186 L${x+3.5},194Z" fill="var(--metal)"/>`;
+ o+=T(410,230,"cremallera","end","mu");
+ o+=`<path d="M${cx+sh},214 l-6,10 h12z" fill="var(--r)"/>`;
+ if(e>0)o+=flecha(cx,250,cx+sh,250,"var(--a)")+T(cx+sh/2,270,`${(94.25*e).toFixed(1)} mm`,"middle","t2");
+ if(c>4.6){o+=L(16*p,176,26*p,176,"var(--g)",2)+L(16*p,170,16*p,182,"var(--g)",2)+L(26*p,170,26*p,182,"var(--g)",2)+T(21*p,164,"10 dientes = 47.1 mm","middle","t2");
+  o+=T(410,30,"1 vuelta = 20 × 4.71 = 94.2 mm","end","t2")+T(410,48,"PASOS_MM_P = 3200 ÷ 94.2 = 33.95","end")}
+ return o},
+cero(t){const c=t%10,y=120+118*ph(c,.3,3)-14*ph(c,3.3,4.5);let o=DEFS;
+ o+=husillo(90,30,286,y/6)+husillo(330,30,286,y/6)+L(20,286,400,286,"var(--ink)",2)+T(400,280,"piso","end","mu");
+ o+=R(76,252,28,8,"var(--r)")+R(316,252,28,8,"var(--r)")+T(210,272,"tope de abajo","middle");
+ o+=R(84,y,252,12,"var(--g)",'rx="2"')+R(78,y-4,24,20,"var(--dark)",'rx="3"')+R(318,y-4,24,20,"var(--dark)",'rx="3"');
+ if(c>3.3&&c<6)o+=flecha(360,252,360,y+12,"var(--a)")+T(368,y+12,"3 mm","start","t2")+T(368,y+28,"(aquí exagerado)","start","mu");
+ if(c>4.6){const p=ph(c,4.6,5.8),yt=286-(286-y)*p;o+=L(120,286,120,yt,"var(--a)",4)+L(300,286,300,yt,"var(--a)",4);
+  if(p>=1)o+=T(128,y+40,"izq: 383.5","start","t2")+T(292,y+40,"der: 383.5","end","t2")+T(210,y+60,"del piso a la cara de arriba","middle","mu")}
+ if(c>6.2)o+=L(98,y,112,y,"var(--r)",4)+L(308,y,322,y,"var(--r)",4)+T(210,y-10,"marca aquí, en las dos columnas","middle","t2");
+ o+=T(210,22,c<3?"bajando hasta el tope…":c<4.6?"subiendo 3 mm…":"cero: mide y marca","middle","t2");
+ return o},
+tope(t){const c=t%8,p=ph(c,.5,3.5),ya=220-(220-52)*p;let o=DEFS;
+ o+=R(138,34,44,18,"var(--dark)",'rx="3"')+T(190,47,"rodamiento / acople de arriba","start");
+ o+=husillo(160,52,286,0)+L(20,286,400,286,"var(--ink)",2);
+ o+=R(140,220,40,20,"var(--dark)",'rx="3"')+R(180,224,170,10,"var(--g)")+T(265,256,"plataforma en el cero","middle");
+ o+=flecha(110,220,110,ya,"var(--a)")+T(102,140,"recorrido","end","t2")+T(102,158,"libre","end","t2")+T(102,176,"(mídelo)","end","mu");
+ if(c>3.6){o+=R(182,52,200,26,"url(#hz)")+T(388,70,"10 mm","end","t2")+raya(120,78,400,78,"var(--r)")+T(190,96,"H_MAX_MM = cero + recorrido − 10","start");
+  o+=T(190,116,"debe ser 818.5 mm o más","start","mu")}
+ return o},
+emp(t){const c=t%10,x=150-120*ph(c,.3,2)+12*ph(c,2.3,3),p=ph(c,4,6.5);let o=DEFS;
+ o+=R(20,200,380,12,"var(--metal)")+R(20,140,10,72,"var(--r)")+T(26,132,"tope de atrás","start");
+ o+=R(386,140,10,72,"var(--r)")+T(396,132,"fin de la cremallera","end");
+ o+=R(x,160,46,40,"var(--dark)",'rx="4"')+R(x+46,150,8,50,"var(--ink)",'rx="2"')+T(x+23,186,"emp.","middle");
+ if(c>2.3&&c<4)o+=T(x+60,176,"+3 mm (exagerado)","start","t2");
+ if(c>3)o+=L(42,196,42,222,"var(--g)",4)+T(42,240,"marca: cero","middle","t2");
+ if(c>4){o+=flecha(x+54,110,x+54+(330-x-54)*p,110,"var(--a)");if(p>=1)o+=R(346,140,40,60,"url(#hz)")+T(214,100,"recorrido libre (mídelo)","middle","t2")+T(214,262,"EMP_MAX_MM = recorrido − 10, máximo 250","middle")+T(366,230,"10 mm","middle","mu")}
+ o+=T(210,26,c<2?"atrás del todo…":c<3?"3 mm adelante":c<4?"marca el cero":"mide hasta lo que estorbe","middle","t2");
+ return o},
+est(t){const c=t%8,s=.5-.5*Math.cos(c/8*2*Math.PI),y=240-170*s,e=c>3&&c<5?12:0;let o="";
+ o+=husillo(90,30,286,y/6)+L(20,286,400,286,"var(--ink)",2);
+ o+=R(108,56,190,196,"none",'stroke="var(--g)" stroke-width="2" stroke-dasharray="6 5" rx="6"')+T(203,48,"zona que barre la plataforma: vacía","middle");
+ o+=R(96,y,200,10,"var(--g)")+R(80,y-6,22,20,"var(--dark)",'rx="3"');
+ o+=R(118+e,y-30,8,30,"var(--ink)")+T(140+e,y-14,e?"empujador a 5 mm":"empujador en su cero","start");
+ o+=`<path d="M300,${y+5} C360,${y+5} 360,286 380,286" fill="none" stroke="var(--a)" stroke-width="3"/>`+T(400,270,"cable","end","mu");
+ for(let k=0;k<4;k++)o+=R(330,130+k*26,60,22,"var(--metal)",'rx="3"');o+=T(360,120,"pila","middle");
+ return o}};
+
+const svgs=[...document.querySelectorAll("svg[data-f]")],vis=new Set(svgs);
+const quieto=matchMedia("(prefers-reduced-motion: reduce)").matches,REPOSO={over:7.5,ms:4,hus:10,pin:6,cero:8,tope:6,emp:9,est:4};
+const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target)));svgs.forEach(s=>io.observe(s));
+let ult=0;const cuadro=ts=>{if(ts-ult>33){ult=ts;vis.forEach(s=>{const f=s.dataset.f;try{s.innerHTML=F[f](quieto?REPOSO[f]:ts/1000)}catch(e){}})}if(!quieto)requestAnimationFrame(cuadro)};
+svgs.forEach(s=>s.innerHTML=F[s.dataset.f](REPOSO[s.dataset.f]));requestAnimationFrame(cuadro);
+
+// ---------- cálculos ----------
+const n=id=>{const v=parseFloat(document.getElementById(id).value);return isFinite(v)&&v>0?v:null},ck=id=>document.getElementById(id).checked;
+const put=(id,html,mal)=>{const e=document.getElementById("r_"+id);e.innerHTML=html;e.classList.toggle("mal",!!mal)};
+function calc(){
+ const ms=[ck("ms1"),ck("ms2"),ck("ms3")];put("ms",ms.every(Boolean)?"Los 3 en 1/16: <b>3200 pulsos por vuelta</b>":"Falta revisar: "+["#1","#2","#3"].filter((_,i)=>!ms[i]).join(", "),!ms.every(Boolean));
+ const hi=n("hi"),hd=n("hd");let pmE=null,aE=null;
+ if(hi&&hd){aE=(hi+hd)/20;pmE=3200/aE;const dif=Math.abs(hi-hd)/Math.max(hi,hd);put("hus",`Avance: <b>${aE.toFixed(2)} mm/vuelta</b> → PASOS_MM_E = <b>${pmE.toFixed(1)}</b>`+(dif>.03?" · Los dos husillos no dan igual: revisa que sean del mismo tipo.":""),dif>.03)}else put("hus","Falta medir los dos husillos.",0);
+ const pd=n("pd"),p10=n("p10");let pmP=null,aP=null;
+ if(pd&&p10){aP=pd*p10/10;pmP=3200/aP;put("pin",`Avance: <b>${aP.toFixed(1)} mm/vuelta</b> → PASOS_MM_P = <b>${pmP.toFixed(2)}</b>`)}else put("pin","Faltan los dientes y los 10 dientes.",0);
+ const ci=n("ci"),cd=n("cd");let hC=null;
+ if(ci&&cd){hC=(ci+cd)/2;const d=Math.abs(ci-cd);put("cero",`H_CERO_MM = <b>${hC.toFixed(1)}</b>`+(d>1?` · Hay ${d.toFixed(1)} mm de desnivel: nivela antes de marcar.`:""),d>1)}else put("cero","Faltan las dos alturas.",0);
+ const ra=n("ra");let hM=null;
+ if(ra&&hC){hM=hC+ra-10;put("tope",`H_MAX_MM = <b>${hM.toFixed(1)}</b>`+(hM<818.5?" · No alcanza la altura de carga (818.5 mm): avísale a la laptop antes de cargar.":" · Alcanza la altura de carga."),hM<818.5)}else put("tope",ra?"Falta el paso 4 para calcularlo.":"Falta el recorrido.",0);
+ const re=n("re");let eM=null;
+ if(re){eM=Math.min(re-10,250);put("emp",`EMP_MAX_MM = <b>${eM.toFixed(0)}</b>`+(eM<250?" · Menos de 250 mm: la descarga no cabe, avísale a la laptop.":""),eM<250)}else put("emp","Falta el recorrido.",0);
+ put("est",ck("e1")&&ck("e2")?"Sin estorbos: <b>EMP_DENTRO_MM = 5</b> se queda.":"Si algo toca, no cargues: dime qué y dónde.",!(ck("e1")&&ck("e2")));
+ const f=(v,d,x)=>v==null?`${d};   // SIN MEDIR`:`${x(v)};   // medido`;
+ document.getElementById("cpp").textContent=`static const float PASOS_MM_E = ${f(pmE,"3200.0f / 2.0f",v=>v.toFixed(1)+"f")}
+static const float PASOS_MM_P = ${f(pmP,"3200.0f / (PI * 30.0f)",v=>v.toFixed(2)+"f")}
+static const float H_CERO_MM = ${f(hC,"383.5f",v=>v.toFixed(1)+"f")}
+static const float H_MAX_MM  = ${f(hM,"823.5f",v=>v.toFixed(1)+"f")}
+static const float EMP_MAX_MM = ${f(eM,"250.0f",v=>v.toFixed(1)+"f")}`;
+ const s=v=>v==null?"__":v;
+ document.getElementById("msg").textContent=`Medido a mano, todo apagado:
+- MS1-MS3 puenteados a VDD: #1 ${ms[0]?"sí":"NO REVISADO"}, #2 ${ms[1]?"sí":"NO REVISADO"}, #3 ${ms[2]?"sí":"NO REVISADO"}
+- husillo izq/der en 10 vueltas = ${s(hi)} / ${s(hd)} mm
+- piñón = ${s(pd)} dientes; 10 dientes de cremallera = ${s(p10)} mm
+- altura en el cero: izq ${s(ci)} mm, der ${s(cd)} mm (marcado en las columnas)
+- recorrido libre hacia arriba desde el cero = ${s(ra)} mm
+- recorrido libre del empujador desde su cero = ${s(re)} mm (cero marcado)
+- elevador sin estorbos: ${ck("e1")?"sí":"NO REVISADO"}; empujador a 5 mm no toca la pila: ${ck("e2")?"sí":"NO REVISADO"}
+Con esto ajusta PASOS_MM_E, PASOS_MM_P, H_CERO_MM, H_MAX_MM y EMP_MAX_MM en firmware/motor_control/src/main.cpp ANTES de compilar, dime qué cambiaste y compila. No cargues hasta que te diga que sí.`;
+ const todo=ms.every(Boolean)&&pmE&&pmP&&hC&&hM&&eM&&ck("e1")&&ck("e2");
+ document.getElementById("estado").textContent=todo?"Todo medido. Copia el mensaje y pégaselo a la Jetson antes de compilar.":"Llena las casillas de cada paso. Mientras falte alguna, abajo aparecen los valores actuales del firmware, que todavía no están medidos.";
+}
+document.addEventListener("input",calc);calc();
+document.getElementById("copiar").addEventListener("click",async()=>{const o=document.getElementById("copiado");try{await navigator.clipboard.writeText(document.getElementById("msg").textContent);o.textContent="Copiado."}catch(e){o.textContent="No se pudo copiar: selecciona el texto y cópialo a mano."}});
+}
+</script>

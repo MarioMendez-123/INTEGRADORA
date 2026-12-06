@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calibrar torre</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0d10);--ink:light-dark(#0b0b10,#eef1f4);--mut:light-dark(#5a606b,#9aa3ad);--panel:light-dark(#f3f6f4,#151a1f);--line:light-dark(#d8dee2,#2a323a);--g:light-dark(#00a862,#25d184);--r:#e6261f;--a:light-dark(#b07d00,#ffb400)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:16px max(16px,env(safe-area-inset-left)) 150px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 8px}
+.card{background:var(--panel);border-radius:12px;padding:14px;margin:14px 0}
+.mut{color:var(--mut);font-size:14px}
+.fila{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+button{font:600 16px system-ui,sans-serif;min-height:48px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 9em}
+button.on{border-color:var(--g);background:color-mix(in srgb,var(--g) 15%,transparent)}
+button.ir{background:var(--g);border-color:var(--g);color:#fff}
+button:disabled{opacity:.4}
+label{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--g)}
+input[type=number]{font:16px system-ui;padding:10px;border:1.5px solid var(--line);border-radius:8px;width:100%;background:var(--bg);color:var(--ink)}
+.campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:8px}
+.campos label{flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.conf{border:2px solid var(--a);border-radius:10px;padding:12px;margin-top:8px}
+.ok{color:var(--g);font-weight:600}.mal{color:var(--r);font-weight:600}
+#barra{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px}
+#stop{background:var(--r);border-color:var(--r);color:#fff;font-size:22px;flex:2}
+#log{font:13px/1.4 ui-monospace,monospace;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.45 ui-monospace,monospace;background:#0b0b10;color:#e8f5ee;padding:12px;border-radius:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--r);margin-right:6px}
+.dot.on{background:var(--g)}
+</style>
+</head>
+<body>
+<h1>Calibrar la torre</h1>
+<div class="mut"><span class="dot" id="dot"></span><span id="con">Conectando…</span> · <span id="fw"></span></div>
+
+<div class="card">
+  <h2>Antes de mover</h2>
+  <label><input type="checkbox" id="s1">Tengo la mano en el paro de emergencia.</label>
+  <label><input type="checkbox" id="s2">La torre está sin carga ni fixtures, y la plataforma y el empujador están a media carrera: lejos de los topes de los dos lados.</label>
+  <label><input type="checkbox" id="s3">Revisé con todo apagado que los 3 A4988 tienen el puente MS1–MS2–MS3 a VDD. Sin él, «1 vuelta» serían 16 vueltas.</label>
+  <div class="mut">Sin finales de carrera, el ESP32 no se entera si un motor choca. Si oyes que un motor truena o no gira, aprieta STOP.</div>
+</div>
+
+<div id="ejes"></div>
+
+<div class="card">
+  <h2>Resultado para la Jetson</h2>
+  <pre id="resumen"></pre>
+  <div class="mut">Se guarda también en <b>jetson_implementacion/calibracion_torre.log</b> cada vez que tocas «Guardar medida».</div>
+</div>
+
+<div class="card"><h2>Lo que pasa por el cable</h2><div id="log"></div></div>
+
+<div id="barra"><button id="stop">STOP</button><button id="soltar">Soltar motores</button></div>
+
+<script>
+{
+const EJES={ELEV:{nom:"Elevador",mas:"subir",menos:"bajar",vueltas:[1,10],avance:"2 mm (husillo de 2 mm) o 8 mm (de 8 mm)",esperado:v=>`${v*2} mm si el husillo es de 2 mm, ${v*8} mm si es de 8 mm`},
+            EMP:{nom:"Empujador",mas:"ir adelante",menos:"ir atrás",vueltas:[1,2],avance:"94.2 mm (piñón de 20 dientes, módulo 1.5)",esperado:v=>`unos ${(v*94.2).toFixed(0)} mm`}};
+const S={ppm:{},vel:{},ocupado:false,twr:"",ult:null,sel:{ELEV:1,EMP:1},pend:null,res:{ELEV:{},EMP:{}}};
+try{Object.assign(S.res,JSON.parse(localStorage.getItem("calib_torre")||"{}"))}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+$("ejes").innerHTML=Object.entries(EJES).map(([k,e])=>`<div class="card" id="c_${k}">
+ <h2>${e.nom}</h2>
+ <div class="mut" id="fw_${k}"></div>
+ <div class="mut" style="margin-top:6px">Vueltas del motor:</div>
+ <div class="fila" id="v_${k}">${e.vueltas.map(v=>`<button data-v="${v}">${v} ${v>1?"vueltas":"vuelta"}</button>`).join("")}</div>
+ <div class="fila"><button class="ir" data-s="1">+ (debería ${e.mas})</button><button class="ir" data-s="-1">− (debería ${e.menos})</button></div>
+ <div id="conf_${k}"></div>
+ <div id="dir_${k}"></div>
+ <div class="campos" style="margin-top:10px">${k=="ELEV"?`<label>Subió o bajó, lado izq. (mm)<input type="number" id="m_${k}_i" step="0.05" inputmode="decimal"></label><label>Lado der. (mm)<input type="number" id="m_${k}_d" step="0.05" inputmode="decimal"></label>`:`<label>Cuánto avanzó (mm)<input type="number" id="m_${k}_i" step="0.1" inputmode="decimal"></label>`}</div>
+ <div id="calc_${k}" style="margin-top:6px"></div>
+ <div class="fila"><button id="g_${k}">Guardar medida</button></div>
+</div>`).join("");
+
+let ws;
+const enviar=m=>{if(ws&&ws.readyState==1)ws.send(JSON.stringify(m))};
+function conectar(){
+ const c=new URLSearchParams(location.search).get("c")||"";
+ ws=new WebSocket(`ws://${location.host}/ws?c=${encodeURIComponent(c)}`);
+ ws.onopen=()=>{$("dot").className="dot on";$("con").textContent="Conectado a la Jetson"};
+ ws.onclose=()=>{$("dot").className="dot";$("con").textContent=c?"Sin conexión: reintentando…":"Falta el código: abre la dirección completa que imprimió la Jetson (…/?c=1234)";S.ocupado=false;pinta();setTimeout(conectar,2000)};
+ ws.onmessage=ev=>{const m=JSON.parse(ev.data);
+  if(m.t=="estado"){S.ppm=m.ppm;S.vel=m.vel;S.ocupado=m.ocupado;S.twr=m.twr}
+  else if(m.t=="log")log(m.de=="tx"?"→ "+m.linea:"← "+m.linea);
+  else if(m.t=="fin"){S.ocupado=false;if(m.ok&&S.ult)S.ult.hecho=true;else{log("✗ "+m.motivo);if(S.ult)S.ult.error=m.motivo}}
+  pinta()};
+}
+function log(s){const d=$("log");d.textContent=(s+"\n"+d.textContent).slice(0,4000)}
+
+function pinta(){
+ const listo=$("s1").checked&&$("s2").checked&&$("s3").checked&&ws&&ws.readyState==1;
+ const twr=S.twr.split(" ");$("fw").textContent=S.twr?`firmware de la torre: sí · motores ${twr[5]=="1"?"con fuerza":"sueltos"}`:"todavía no llegan líneas TWR (¿está cargado el firmware de la torre?)";
+ for(const k in EJES){const e=EJES[k],ppm=S.ppm[k];
+  $("fw_"+k).textContent=ppm?`El firmware cree que 1 vuelta = ${(3200/ppm).toFixed(2)} mm. Lo esperado: ${e.avance}.`:"";
+  document.querySelectorAll(`#v_${k} button`).forEach(b=>b.classList.toggle("on",+b.dataset.v==S.sel[k]));
+  document.querySelectorAll(`#c_${k} button.ir`).forEach(b=>b.disabled=!listo||S.ocupado||!!S.pend);
+  const p=S.pend&&S.pend.eje==k?S.pend:null;
+  $("conf_"+k).innerHTML=p?`<div class="conf"><b>Va a mover:</b> ${e.nom.toLowerCase()}, sentido ${p.signo>0?"+":"−"} (debería ${p.signo>0?e.mas:e.menos}), <b>${p.vueltas} ${p.vueltas>1?"vueltas":"vuelta"}</b> del motor.<br>Recorrido: ${e.esperado(p.vueltas)}. Velocidad: ~${S.vel[k]} mm/s según el firmware (unos ${Math.ceil(p.vueltas*3200/S.ppm[k]/S.vel[k])+1} s).<div class="fila"><button class="ir" id="si_${k}">Mover</button><button id="no_${k}">Cancelar</button></div></div>`:"";
+  const u=S.ult&&S.ult.eje==k?S.ult:null;
+  $("dir_"+k).innerHTML=!u?"":S.ocupado?`<p class="mut">Moviéndose… (${u.vueltas} ${u.vueltas>1?"vueltas":"vuelta"})</p>`:u.error?`<p class="mal">Se detuvo: ${esc(u.error)}</p>`:u.hecho?`<p><b>Terminó ${u.vueltas} ${u.vueltas>1?"vueltas":"vuelta"} en sentido ${u.signo>0?"+":"−"}.</b> ¿Hacia dónde se movió?</p><div class="fila"><button data-d="1">${k=="ELEV"?"Subió":"Adelante"}</button><button data-d="-1">${k=="ELEV"?"Bajó":"Atrás"}</button><button data-d="0">No se movió o tronó</button></div>${k=="ELEV"?`<label><input type="checkbox" id="par" ${S.par?"checked":""}>Los dos husillos giraron igual y la plataforma quedó pareja.</label>`:""}`:"";
+  calc(k)}
+ $("resumen").textContent=resumen();
+}
+function calc(k){const r=S.res[k],u=S.ult&&S.ult.eje==k&&S.ult.hecho?S.ult:null,v=u?u.vueltas:r.vueltas,i=parseFloat($(`m_${k}_i`).value),d=k=="ELEV"?parseFloat($(`m_${k}_d`).value):i,out=$("calc_"+k);
+ if(!(i>0&&d>0&&v)){out.innerHTML=`<span class="mut">Mide con el calibrador cuánto se movió en esas vueltas y escríbelo aquí.</span>`;return}
+ const av=(i+d)/2/v,ppm=3200/av,fw=S.ppm[k],dif=fw?Math.abs(ppm-fw)/fw:0,dis=Math.abs(i-d)/Math.max(i,d);
+ out.innerHTML=`Avance: <b>${av.toFixed(3)} mm por vuelta</b> → ${k=="ELEV"?"PASOS_MM_E":"PASOS_MM_P"} = <b>${ppm.toFixed(2)}</b>. `+(dif>.02?`<span class="mal">El firmware tiene ${fw.toFixed(2)}: hay que cambiarlo antes de usar la torre.</span>`:`<span class="ok">Coincide con el firmware.</span>`)+(k=="ELEV"&&dis>.03?` <span class="mal">Los dos lados no dan igual: revisa acoples y husillos.</span>`:"")}
+
+function resumen(){const L=["Calibración de la torre con calibrar_torre.py (vueltas exactas del NEMA, medido con calibrador):"];
+ for(const k in EJES){const r=S.res[k],n=k=="ELEV"?"PASOS_MM_E":"PASOS_MM_P",dn=k=="ELEV"?"DIR_SUBIR_ALTO":"DIR_ADELANTE_ALTO";
+  L.push(`- ${EJES[k].nom}: `+(r.mm?`${r.vueltas} vueltas = ${r.mm} mm → ${r.avance} mm/vuelta → ${n} = ${r.ppm}${r.cambiar?" (CAMBIAR en main.cpp)":" (coincide)"}`:"sin medir")
+   +(r.dir==null?"; sentido sin probar":r.dir==0?"; NO SE MOVIÓ o tronó":r.dir>0?`; sentido correcto (${dn} se queda)`:`; sentido AL REVÉS: invertir ${dn}`)
+   +(k=="ELEV"&&r.par!=null?(r.par?"; husillos parejos":"; husillos NO parejos"):""))}
+ L.push("Marca esto como COMPROBADO por Mario con calibrador; cambia las constantes que digan CAMBIAR o invertir, dime el cambio y pide permiso para recargar.");
+ return L.join("\n")}
+function guardarLocal(){try{localStorage.setItem("calib_torre",JSON.stringify(S.res))}catch(e){}}
+
+document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;const c=b.closest(".card"),k=c&&c.id.startsWith("c_")?c.id.slice(2):null;
+ if(b.id=="stop"){enviar({a:"stop"});S.pend=null;log("STOP");return}
+ if(b.id=="soltar"){enviar({a:"soltar"});S.pend=null;log("Soltar motores: el firmware olvida el cero");return}
+ if(!k)return;
+ if(b.dataset.v){S.sel[k]=+b.dataset.v}
+ else if(b.dataset.s){S.pend={eje:k,vueltas:S.sel[k],signo:+b.dataset.s}}
+ else if(b.id=="si_"+k){const p=S.pend;S.pend=null;S.ult={...p};S.ocupado=true;enviar({a:"mover",...p})}
+ else if(b.id=="no_"+k){S.pend=null}
+ else if(b.dataset.d!=null){const d=+b.dataset.d;S.res[k].dir=d==0?0:d*S.ult.signo;if(k=="ELEV")S.res[k].par=!!S.par;guardarLocal();if(d==0){enviar({a:"stop"});log("Si no se movió: revisa VMOT ≈ 12 V, ENABLE y los cables de la bobina, con todo apagado.")}}
+ else if(b.id=="g_"+k){const u=S.ult&&S.ult.eje==k&&S.ult.hecho?S.ult:null,i=parseFloat($(`m_${k}_i`).value),d=k=="ELEV"?parseFloat($(`m_${k}_d`).value):i;
+  if(!u||!(i>0&&d>0)){log("Para guardar: primero un movimiento terminado y luego la medida.");return}
+  const av=(i+d)/2/u.vueltas,ppm=3200/av;Object.assign(S.res[k],{vueltas:u.vueltas,mm:k=="ELEV"?`izq ${i} / der ${d}`:`${i}`,avance:av.toFixed(3),ppm:ppm.toFixed(2),cambiar:Math.abs(ppm-S.ppm[k])/S.ppm[k]>.02});
+  guardarLocal();enviar({a:"medida",datos:{eje:k,vueltas:u.vueltas,izq_mm:i,der_mm:d,avance_mm:+av.toFixed(3),pasos_mm:+ppm.toFixed(2),firmware:S.ppm[k],sentido:S.res[k].dir??null}})}
+ pinta()});
+document.addEventListener("input",ev=>{if(ev.target.id=="par")S.par=ev.target.checked;pinta()});
+conectar();pinta();
+}
+</script>
+</body>
+</html>
