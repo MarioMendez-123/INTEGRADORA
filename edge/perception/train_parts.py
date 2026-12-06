@@ -182,7 +182,7 @@ def train_parts(
     parts_dir: Path = PARTS_DIR,
     *,
     epochs: int = 80,
-    imgsz: int = 640,
+    imgsz: int = 320,      # igual que LINE_IMGSZ de la Pi: a 640 el modelo juzgaba distinto exportado a 320 (5-dic-2026)
     batch: int = 8,
     patience: int = 15,
     device: str = "cpu",
@@ -216,7 +216,7 @@ def train_parts(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=80)
-    parser.add_argument("--imgsz", type=int, default=640)
+    parser.add_argument("--imgsz", type=int, default=320)
     parser.add_argument("--batch", type=int, default=8)
     parser.add_argument("--patience", type=int, default=15)
     parser.add_argument("--device", default=os.environ.get("YOLO_DEVICE", "cpu"))
