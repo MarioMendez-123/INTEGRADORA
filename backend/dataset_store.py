@@ -121,6 +121,8 @@ def clasificar_pieza(detecciones, clases, *, peso_es_parts):
     PASS significa que el nombre está en clases y no es de scrap, no que la pieza esté libre de defectos.
     Una clase con "scrap" en el nombre es una pieza reconocida como mala: da FAIL con su nombre y su tipo.
     tipo_objeto es la posición en clases, empezando en 1.
+    Si nada llega a CONFIANZA_MINIMA es SIN PIEZA, no FAIL: el 5-dic-2026 una detección dudosa (el riel de la banda)
+    disparó el pistón con la banda vacía (decisión de Mario). Un objeto ajeno detectado con seguridad sí es FAIL.
     """
     if not peso_es_parts:
         return None
@@ -128,13 +130,19 @@ def clasificar_pieza(detecciones, clases, *, peso_es_parts):
         return {"respuesta": "SIN PIEZA"}
 
     por_clase = {}
+    ajeno_seguro = False
     for nombre, confianza in detecciones:
-        if nombre not in clases or confianza < CONFIANZA_MINIMA:
+        if confianza < CONFIANZA_MINIMA:
+            continue
+        if nombre not in clases:
+            ajeno_seguro = True
             continue
         anterior = por_clase.get(nombre)
         if anterior is None or confianza > anterior:
             por_clase[nombre] = confianza
     if not por_clase:
+        if not ajeno_seguro:
+            return {"respuesta": "SIN PIEZA"}
         return {"respuesta": "NO ES PIEZA REAL", "resultado": "FAIL", "tipo_objeto": None}
 
     ordenadas = sorted(por_clase.items(), key=lambda item: item[1], reverse=True)

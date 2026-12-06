@@ -263,11 +263,10 @@ def test_clasificar_sin_pieza():
     assert dataset_store.clasificar_pieza([], CLASES, peso_es_parts=True)["respuesta"] == "SIN PIEZA"
 
 
-def test_clasificar_fail_por_confianza():
+def test_clasificar_poca_confianza_es_sin_pieza():
+    # 5-dic-2026: una detección dudosa no debe disparar el pistón con la banda vacía.
     decision = dataset_store.clasificar_pieza([("computadora1", 0.49)], CLASES, peso_es_parts=True)
-    assert decision["respuesta"] == "NO ES PIEZA REAL"
-    assert decision["resultado"] == "FAIL"
-    assert decision["tipo_objeto"] is None
+    assert decision == {"respuesta": "SIN PIEZA"}
 
 
 def test_clasificar_fail_por_clase_ajena():
@@ -298,7 +297,7 @@ def test_clasificar_clase_scrap_da_fail_con_su_nombre():
     # Cuando exista la pieza buena, las dos clases conviven.
     clases = ["pieza_scrap", "pieza_buena"]
     assert dataset_store.clasificar_pieza([("pieza_buena", 0.9)], clases, peso_es_parts=True)["resultado"] == "PASS"
-    assert dataset_store.clasificar_pieza([("pieza_scrap", 0.3)], clases, peso_es_parts=True)["respuesta"] == "NO ES PIEZA REAL"
+    assert dataset_store.clasificar_pieza([("pieza_scrap", 0.3)], clases, peso_es_parts=True)["respuesta"] == "SIN PIEZA"
 
 
 def test_clasificar_fail_por_empate():
