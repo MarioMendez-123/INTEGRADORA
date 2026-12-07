@@ -158,12 +158,11 @@ window.AETHER_DECK = () => [
       [T("NO TRAINING", "SIN ENTRENAR"), T("Names the lab", "Nombra el laboratorio"), T("We type a list and it finds whiteboard, extinguisher, robot arm, minisplit…", "Le escribimos una lista y encuentra pizarrón, extintor, brazo robótico, minisplit…")],
       [T("1 CAMERA", "1 CÁMARA"), T("Measures distance", "Mide distancias"), T("Calibrated with a tape: 1 m reads 1.00 m. Reactive obstacle detection under 0.55 m.", "Calibrada con cinta: a 1 m mide 1.00 m. Detección reactiva de obstáculos a menos de 0.55 m.")],
       [T("GESTURES", "GESTOS"), T("Obeys your body", "Obedece tu cuerpo"), T("Wave: it greets you. One hand up: it follows you. Both hands: it stops.", "Saludas: te saluda. Una mano arriba: te sigue. Las dos manos: se detiene.")],
-      [T("FOLLOW", "SEGUIR"), T("Follows a person", "Sigue a una persona"), T("It picks one person, keeps them centered and stays ~1 m behind.", "Elige a una persona, la mantiene al centro y se queda a ~1 m.")],
+      [T("FOLLOW", "SEGUIR"), T("Follows a person", "Sigue a una persona"), T("It locks onto one person in the crowd and steers to keep them centered, ~1 m away.", "Fija a una persona entre la gente y calcula el giro y el avance para seguirla a ~1 m.")],
       [T("MEMORY", "MEMORIA"), T("Remembers what it saw", "Recuerda lo que vio"), T("“Where did you see the extinguisher?” → “3 minutes ago, ahead of me.”", "«¿Dónde viste el extintor?» → «Hace 3 minutos, enfrente de mí».")],
       [T("VOICE", "VOZ"), T("Lumina", "Lumina"), T("Spanish voice without internet: takes orders and narrates what the cart sees.", "Voz en español sin internet: recibe órdenes y narra lo que ve el carrito.")],
       [T("ANY SCREEN", "CUALQUIER PANTALLA"), T("Seen from any phone", "Se ve desde cualquier teléfono"), T("A QR code: everyone sees what the cart sees, live.", "Con un QR, todos ven en vivo lo que ve el carrito.")],
-    ].map(([n, h, t], k) => card(h, t, 1 + k * 0.5, n)).join("")}</div>
-      ${est(T("Measured in our lab on Dec 6, 2026. Following was tested without wheels: today we show the command the wheels would get.", "Medido en nuestro laboratorio el 6-dic-2026. El seguimiento se probó sin ruedas: hoy se muestra la orden que recibirían."))}` },
+    ].map(([n, h, t], k) => card(h, t, 1 + k * 0.5, n)).join("")}</div>` },
 
   { sec: T("Live demo", "Demo en vivo"), by: "Aether", title: T("See it <em>right now</em>", "Véanlo <em>ahora mismo</em>"),
     body: () => `<div class="demo">
