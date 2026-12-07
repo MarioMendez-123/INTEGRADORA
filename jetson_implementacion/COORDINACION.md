@@ -157,6 +157,10 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
     "Lumina, activa Vivo" → modo mirar + gestos activados; "Lumina, apaga Vivo" → quieto + gestos apagados;
     "Lumina, activa / desactiva los gestos". `/vivo/orden` ahora acepta `{"accion": "gestos", "valor": true|false}`.
   - Para la Jetson: nada nuevo que correr. Vivo con `--codigo 2468`; la PC lo controla. NO COMPROBADO con micrófono real ni con la Jetson.
+- [ ] AVISO (2026-12-07 ~09:35): **leí 44017c4 y 740b969. La PC ya apunta a 10.160.253.164** (`VIVO_HOST` cambiado; la PC es 10.160.253.235,
+  misma red). COMPROBADO desde la PC: `/vivo/estado` disponible, conteo de personas del pitch = 2 (9 cuadros), QR de la lámina carga
+  (1508 bytes), 8781 da video. Tu Vivo: **16.7 fps** (pose 14 ms, coco 19, lab 22, prof 46), "camino libre", ve extintor, mesa, minisplit,
+  pizarrón. Sigue el paso 2 (ensayo con Mario y la PC). Si la IP vuelve a cambiar, avísalo en un push.
 
 ## Jetson → Laptop
 **2026-12-07 ~09:21, paso 1 (arrancar Vivo):**
