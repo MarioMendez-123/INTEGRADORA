@@ -40,6 +40,7 @@ cd backend
 | http://localhost:8000/inventory.html | Inventario declarado e historial |
 | http://localhost:8000/celda.html | Celda de manufactura (los pulsos solo salen si hay GPIO; sin GPIO la pieza queda como «pulso no enviado») |
 | http://localhost:8000/robot.html | **Lumina**: cara, voz, cámara y llamadas (abrir en Chrome o Edge) |
+| http://localhost:8000/robot.html?intro=1&deck=pitch&voz=servicio&lang=es | **Pitch a inversionistas**: teaser → Lumina cuenta a las personas con la cámara en vivo → «Lumina, empecemos» o flecha → 8 láminas cronometradas con música. **Lo más fácil: doble clic en `Aether_Pitch.exe`** (raíz del proyecto o acceso directo del escritorio): enciende servidor y voz, espera a la visión y abre Edge en kiosco; ENTER en su consola apaga todo. Fuente: `scripts/lanzador/AetherPitch.cs` |
 | http://localhost:8000/docs | Documentación interactiva de la API (la genera FastAPI) |
 
 ### API

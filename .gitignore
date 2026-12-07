@@ -107,3 +107,11 @@ deploy_netlify/
 # Empaquetado del simulador (sim/empaquetar/construir_exe.py)
 /build/
 /dist/
+
+# Lanzador del pitch (Aether_Pitch.exe)
+aether_pitch_servidor.log
+Aether_Pitch_Portatil/
+Aether_Pitch_Portatil.exe
+
+# Pitch estático para Vercel (se regenera con scripts/build_vercel.py)
+deploy_vercel/

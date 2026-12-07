@@ -20,6 +20,8 @@ definirlas el comportamiento es el de siempre.
 | `AETHER_PUBLIC_MODE` | `auto`/`public`/`local` | `auto` | Restringe lo que llega del dominio público | — |
 | `OLLAMA_URL`, `OLLAMA_MODEL` | URL / texto | `http://localhost:11434/api/chat`, `llama3.2:1b` | Lumina usa Ollama local | — |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, `ZAVUDEV_API_KEY` | **secretos** | — | Esas funciones responden 503 | — |
+| `PEOPLE_CAMERA_INDEX` | 0–63 | igual que `PERCEPTION_CAMERA_INDEX` | Cámara con la que Lumina cuenta personas en el pitch (`/robot/people-count`) | El servidor no arranca |
+| `PEOPLE_CONF` | 0–1 | `0.35` | Confianza mínima para contar una persona. **Calibrar en el salón**: si cuenta de menos, bajarla; si cuenta sillas o sombras, subirla | El servidor no arranca |
 
 ## Agente de percepción (`backend/aether_agent.py`, Jetson)
 
