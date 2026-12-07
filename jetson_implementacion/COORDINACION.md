@@ -29,7 +29,7 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   corrido en la Jetson ni en un teléfono. Ollama puede no estar en la Jetson: sin él, Lumina solo hace comandos.
   Detener: `tmux kill-session -t servidor`.
 
-- [ ] PEDIDO (2026-12-05): **torre en el firmware real, sin finales de carrera, VMOT 12 V** (aprobado por Mario). `git pull`,
+- [x] CANCELADO (6-dic, drivers de la torre quemados). PEDIDO (2026-12-05): **torre en el firmware real, sin finales de carrera, VMOT 12 V** (aprobado por Mario). `git pull`,
   `pio run -e esp32dev` y, solo con permiso de Mario y los NEMA ya conectados con el KCD1 apagado, `-t upload`. Protocolo y orden de prueba
   en `PLAN.md` → "APROBADO 5-dic-2026". Calibra `DIR_SUBIR_ALTO`, `DIR_ADELANTE_ALTO` y `PASOS_MM_E` con JOG y anota lo medido.
   AGREGADO: la uña (servo MG90S, orden `UNA`); calibra `UNA_ARRIBA_GRADOS` y `UNA_ABAJO_GRADOS` sin fixture. Compila (`SUCCESS`). COMPROBADO en
@@ -37,7 +37,7 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 - [ ] PEDIDO (2026-12-05): **modelo de visión nuevo** en `modelo/parts.pt` (ahora las buenas son las piezas GRISES). Reentrenado con 86
   fotos más (13 de banda vacía, 19 negras, 54 grises). En 14 fotos apartadas, umbral 0.50: 11 de 12 negras FAIL (antes 8), ninguna negra
   PASS; de 2 fotos de banda vacía, 1 dio FAIL falso (0.56). Pruébalo con la cámara real: grises, negras y banda vacía, y reporta.
-- [ ] PEDIDO (2026-12-06): **calibrar la torre desde el teléfono** con `jetson_implementacion/herramientas/calibrar_torre.py`
+- [x] CANCELADO (6-dic, drivers de la torre quemados). PEDIDO (2026-12-06): **calibrar la torre desde el teléfono** con `jetson_implementacion/herramientas/calibrar_torre.py`
   (`--serie /dev/ttyUSB0`, puerto web 8772, imprime una URL con código). Úsalo DESPUÉS de cargar el firmware de la torre y en lugar de
   teclear los JOG 2 a 5 del orden de prueba: el NEMA da vueltas exactas (3200 pulsos), Mario mide con calibrador y la página calcula
   `PASOS_MM_E`/`PASOS_MM_P` y si hay que invertir `DIR_SUBIR_ALTO`/`DIR_ADELANTE_ALTO`. Solo manda JOG de la torre, STOP y `TORQUE 1 0`
@@ -112,7 +112,7 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 - Medidas de Mario a mano (NO medidas por Claude): plataforma abajo del todo 37.0 cm del piso, arriba del todo 81.1 cm (44.1 cm de
   recorrido); empujador 29 cm. CAMBIO aprobado por Mario en `main.cpp`: `H_CERO_MM` 375.0, `H_MAX_MM` 806.0, `EMP_MAX_MM` 280
   (5 mm de margen en cada tope). Marcas del CERO: plataforma a 37.5 cm del piso, empujador 5 mm adelante de su tope de atrás.
-- [ ] PEDIDO a la laptop (decide Mario): **la carga a 81.85 cm NO cabe.** El tope físico está en 81.1 cm (faltan 7.5 mm; 12.5 mm
+- [x] CANCELADO (torre fuera). PEDIDO a la laptop (decide Mario): **la carga a 81.85 cm NO cabe.** El tope físico está en 81.1 cm (faltan 7.5 mm; 12.5 mm
   con el margen). `ELEV 0.8185` se niega con `fuera_de_rango`. Hay que bajar la altura de carga o ganar recorrido. La descarga (25 cm) sí cabe.
 - COMPROBADO: compila (`pio run -e esp32dev`, SUCCESS) y se cargó al ESP32 de 38 pines (MAC 38:3e:51:53:39:ec) con
   `PLATFORMIO_UPLOAD_FLAGS="--no-stub"` (sin eso: "Failed to start stub flasher"). Arranque: "ESP32 listo: sensores CON FALLA, IMU ok",
