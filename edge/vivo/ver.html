@@ -187,7 +187,7 @@ function pintar() {
   $("ahora").innerHTML = Object.entries(cuenta).map(([k, n]) => `<li><span>${esc(k)}</span><span>${n}</span></li>`).join("") || "<li><span>nada todavía</span></li>";
   $("memoria").innerHTML = E.memoria.map(o => `<li><span>${esc(o.et)}${o.n > 1 ? " ×" + o.n : ""}</span><span>${hace(o.hace_s)}</span></li>`).join("") || "<li><span>vacía</span></li>";
   $("pose").textContent = E.pose ? `x ${E.pose[0].toFixed(2)} m · y ${E.pose[1].toFixed(2)} m · ${Math.round(E.pose[2] * 180 / Math.PI)}°` + (E.imu === false ? " · sin brújula" : E.imu ? " · con brújula" : "") : "sin odometría";
-  $("detalle").textContent = E.personas.length ? E.personas.map(p => `#${p.id} a ${p.dist ?? "?"} m`).join(" · ") : "";
+  $("detalle").textContent = E.personas.length ? E.personas.map(p => `#${p.id} ` + (p.dist == null ? "" : p.dist >= 6 ? "lejos" : `a ${p.dist} m`)).join(" · ") : "";
   if (control) {
     for (const b of $("modos").children) b.classList.toggle("on", b.dataset.m === modo);
     if (document.activeElement !== $("vmax")) { $("vmax").value = E.vmax; }
@@ -213,7 +213,7 @@ function dibujar() {
   for (const o of E.objs) if (o.c >= 0.35) caja(o.b, o.f === "lab" ? "#ffb13b" : "#c9d6e6", `${o.et} ${Math.round(o.c * 100)}%`);
   for (const p of E.personas) {
     const obj = p.id === E.objetivo, col = obj ? "#3ddc84" : "#3ad1ff";
-    caja(p.b, col, `persona #${p.id}${p.dist != null ? " · " + p.dist + " m" : ""}`);
+    caja(p.b, col, `persona #${p.id}${p.dist == null ? "" : p.dist >= 6 ? " · lejos" : " · " + p.dist + " m"}`);
     g.strokeStyle = col; g.lineWidth = 3;
     for (const [a, b] of ESQ) { const A = p.kp[a], B = p.kp[b]; if (A[2] > .4 && B[2] > .4) { g.beginPath(); g.moveTo(A[0] * W, A[1] * H); g.lineTo(B[0] * W, B[1] * H); g.stroke(); } }
   }

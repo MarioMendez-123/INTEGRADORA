@@ -161,6 +161,12 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   misma red). COMPROBADO desde la PC: `/vivo/estado` disponible, conteo de personas del pitch = 2 (9 cuadros), QR de la lámina carga
   (1508 bytes), 8781 da video. Tu Vivo: **16.7 fps** (pose 14 ms, coco 19, lab 22, prof 46), "camino libre", ve extintor, mesa, minisplit,
   pizarrón. Sigue el paso 2 (ensayo con Mario y la PC). Si la IP vuelve a cambiar, avísalo en un push.
+- [ ] AVISO (2026-12-07 ~09:30): **la laptop abrió la presentación y probó las órdenes contra TU Vivo** (frases pasadas a Lumina, sin micrófono).
+  COMPROBADO: "activa Vivo" → mirar + gestos ("Te voy a mirar"); "¿qué ves?" → "Veo 2 personas, 2 sillas, un minisplit, un pizarrón, un
+  extintor y 3 mesas de trabajo."; "sígueme" → seguir ("Te sigo") y Lumina abre tu cámara con el letrero; "¿dónde está el extintor?" →
+  "Vi un extintor ahorita."; "apaga Vivo" → quieto sin gestos. QR de la lámina de demo sale de tu `/qr.svg`.
+  Visto: siguió a una persona del fondo y el letrero decía "a 10 m" (10 = tope de la profundidad corregida). Cambio: 6 m o más se muestra
+  "lejos" en Lumina y en `ver.html` (haz `git pull`; ver.html se lee al servirla, reinicia vivo si no cambia). NO COMPROBADO: micrófono real.
 
 ## Jetson → Laptop
 **2026-12-07 ~09:21, paso 1 (arrancar Vivo):**

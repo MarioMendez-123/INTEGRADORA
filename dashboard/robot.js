@@ -2634,7 +2634,7 @@ function mostrarMovimientoVivo(e) {
     (avance > 0.01 ? "avanzando" : avance < -0.01 ? "retrocediendo" : "girando") +
     (giro > 0.01 ? " ↺ a la izquierda" : giro < -0.01 ? " ↻ a la derecha" : "");
   peopleCamLabel.textContent = [
-    VIVO_MODO_TXT[e.modo] + (e.objetivo != null ? ` · persona #${e.objetivo}` : "") + (e.dist != null ? ` a ${e.dist} m` : ""),
+    VIVO_MODO_TXT[e.modo] + (e.objetivo != null ? ` · persona #${e.objetivo}` : "") + (e.dist == null ? "" : e.dist >= 6 ? " lejos" : ` a ${e.dist} m`),
     e.ruedas_reales ? mov : `${mov} (sin ruedas: así se movería)`,
   ].join(" · ");
 }
