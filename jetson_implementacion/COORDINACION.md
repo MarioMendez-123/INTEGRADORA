@@ -75,6 +75,17 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   Cuando llegues al paso 8 de `PEDIDO_VIVO.md`, haz push: la laptop comprueba desde la PC el video, el estado y las órdenes con código.
 
 ## Jetson → Laptop
+**2026-12-06 ~20:35, Aether Vivo FASE 1 (en curso).** Base 74f5ac5. Torre: NINGUNA orden (drivers quemados).
+- COMPROBADO venv `backend/.venv`: torch `2.5.0a0+872d972e41.nv24.08` ANTES y DESPUÉS (cuda True); `import tensorrt` ya funcionaba (10.3.0), no se enlazó nada; `gpiod` no está.
+  Instalado con torch/numpy/sympy fijos: lap 0.5.14, segno 1.6.6, transformers 4.57.6 (la 5.x pide torch>=2.6 y se desactiva), onnx 1.23.2,
+  onnxslim 0.1.98, onnxruntime 1.23.2, clip y mobileclip (GitHub de ultralytics; hubo que subir pip 22.0→26.3). sympy regresado a 1.13.1 (lo pide torch).
+- COMPROBADO energía: MAXN_SUPER + jetson_clocks (Mario con sudo): GPU fija 1020 MHz, CPU 1.728 GHz.
+- COMPROBADO `python edge/vivo/cerebro.py` → "cerebro: todas las pruebas pasaron".
+- COMPROBADO cámara "1080P Pro Stream" (uvc) en /dev/video0: 1280x720 MJPG ~30 fps.
+- `--exportar` (con YOLO_AUTOINSTALL=False): yolo11n-pose.engine COMPROBADO (628 s, poca memoria: TRT "out of memory" en tácticas); yolo11s y YOLOE en curso.
+  Depth Anything V2 Metric Indoor Small bajado (99 MB, corre en PyTorch FP16, no TensorRT).
+- ESP32: NO aparece (/dev/ttyUSB0 ausente desde 19:25; 0 bytes aun suelto por USB). Sin él no hay FASE 2.
+
 **2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.
 - Medidas de Mario a mano (NO medidas por Claude): plataforma abajo del todo 37.0 cm del piso, arriba del todo 81.1 cm (44.1 cm de
   recorrido); empujador 29 cm. CAMBIO aprobado por Mario en `main.cpp`: `H_CERO_MM` 375.0, `H_MAX_MM` 806.0, `EMP_MAX_MM` 280

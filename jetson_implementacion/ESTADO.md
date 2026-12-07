@@ -3,7 +3,7 @@
 Claude en la Jetson actualiza este archivo al terminar cada paso. Es su memoria entre sesiones. Solo se escribe lo que se vio
 en una salida real o lo que dijo Mario, con fecha.
 
-**Etapa actual:** 8 (torre), DETENIDA el 2026-12-06: el A4988 #3 se quemó y el ESP32 no contesta por USB. Las etapas 0-4 se hicieron en parte; ver bitácora abajo.
+**Etapa actual:** Aether Vivo (pedido 6-dic, presentación 7-dic), FASE 1. Torre DETENIDA el 2026-12-06: el A4988 #3 se quemó y el ESP32 no contesta por USB. Las etapas 0-4 se hicieron en parte; ver bitácora abajo.
 
 ## Estado físico del carrito (lo dice Mario en la Etapa 0)
 
@@ -166,3 +166,10 @@ en una salida real o lo que dijo Mario, con fecha.
 - 2026-12-06 18:51-18:55 COMPROBADO ("búscalo"): el CP2102 se volvió a enumerar a las 18:51:39 (1-2.3) y `/dev/ttyUSB0` ya abre. Pero el ESP32 no manda NADA: 0 bytes en 6 s; 0 bytes en 7 s tras un reinicio por RTS (ni el texto de arranque de la ROM); `esptool.py chip_id` → "Failed to connect to Espressif device: No serial data received". El lado USB (CP2102) responde; el chip ESP32 no. Causa NO COMPROBADA: ESP32 dañado (el A4988 #3 que se quemó maneja STEP/DIR en GPIO 27/14) o el ESP32 sin energía/arranque por la placa. Falta probarlo fuera de la placa con un cable micro-USB que dé 5 V.
 - 2026-12-06 19:2x COMPROBADO ("busca el esp32"): el CP2102 se volvió a enumerar a las 19:20:07 (1-2.3, device 8; antes hubo desconexiones a las 18:54:51 y 18:57:23) y `/dev/ttyUSB0` abre. El ESP32 sigue sin mandar NADA: 0 bytes en 6 s; 0 bytes en 7 s tras reinicio por RTS; `esptool.py chip_id` → "Failed to connect to Espressif device: No serial data received". Mismo resultado que a las 18:55. No se mandó ninguna orden. Falta saber qué cambió Mario a las 19:20 (¿ESP32 fuera de la placa? ¿otro cable?).
 - 2026-12-06 19:25 COMPROBADO: Mario dice que el ESP32 está SOLO por el cable USB (fuera de la placa). Escucha de 3 min para que apretara EN y BOOT+EN: no llegó ni un byte; a las 19:25:29 el kernel dio `urb stopped: -32` y a las 19:25:30 `USB disconnect` (device 8); `/dev/ttyUSB0` desapareció. Causa de la desconexión NO comprobada (¿lo movieron al apretar los botones? ¿cable?). Pendiente: luz roja y temperatura del chip (preguntado a Mario).
+- **2026-12-06 ~20:35, Aether Vivo FASE 1 (en curso).** Base 74f5ac5. Torre: NINGUNA orden (drivers quemados).
+- COMPROBADO venv `backend/.venv`: torch `2.5.0a0+872d972e41.nv24.08` ANTES y DESPUÉS (cuda True); `import tensorrt` ya funcionaba (10.3.0), no se enlazó nada; `gpiod` no está.
+- COMPROBADO energía: MAXN_SUPER + jetson_clocks (Mario con sudo): GPU fija 1020 MHz, CPU 1.728 GHz.
+- COMPROBADO `python edge/vivo/cerebro.py` → "cerebro: todas las pruebas pasaron".
+- COMPROBADO cámara "1080P Pro Stream" (uvc) en /dev/video0: 1280x720 MJPG ~30 fps.
+- `--exportar` (con YOLO_AUTOINSTALL=False): yolo11n-pose.engine COMPROBADO (628 s, poca memoria: TRT "out of memory" en tácticas); yolo11s y YOLOE en curso.
+- ESP32: NO aparece (/dev/ttyUSB0 ausente desde 19:25; 0 bytes aun suelto por USB). Sin él no hay FASE 2.
