@@ -103,6 +103,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
+**2026-12-06 ~22:0x, campo de visión (`--hfov`), Mario a 2 m de la cámara y 0.5 m a cada lado (marcas con cinta):**
+- COMPROBADO: centro de su caja en x = 0.167 (izquierda) y 0.608 (derecha). Resuelto: **hfov ≈ 60°** (sin considerar giro: 59.1°);
+  un primer intento a 1 m de lado (cortado en la orilla) daba 60-63°. CAMBIO: default de `--hfov` 70 → 60 en `vivo.py`; vivo reiniciado.
+- Ojo: el mismo cálculo dice que la cámara apunta ~7° girada respecto a la línea de las marcas. NO se sabe si es la cámara o las marcas
+  respecto al eje del carrito; si es la cámara, "Mirar"/"Seguir" dejarían a la persona ~7° de lado. Revisar en la fase de ruedas.
+- Visto: en las orillas de la imagen la profundidad marca de menos (persona a ~2.24 m real → 1.54-1.73 m).
+- Mario: el carrito NO se puede mover (la Jetson pierde energía: está conectada a cosas que no son la pila). Objetos de cerca: NO COMPROBADO.
+
 **2026-12-06 ~21:4x, objetos del laboratorio (YOLOE):**
 - COMPROBADO (4 min, 940 muestras, lista original de 22): YOLOE solo dio pizarrón (0.95), extintor (0.86), caja de cartón (0.48) y silla (0.81).
   Nunca: brazo robótico, banda, taladro, monitor, puerta, bote. Falso: el tablero de madera recargado en la pared salía "pizarrón" 35-67 %.

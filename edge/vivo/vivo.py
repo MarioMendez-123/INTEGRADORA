@@ -725,7 +725,7 @@ def main():
     ap.add_argument("--camara", default="0", help="índice de cámara, video o foto (para probar)")
     ap.add_argument("--ancho", type=int, default=1280)
     ap.add_argument("--alto", type=int, default=720)
-    ap.add_argument("--hfov", type=float, default=70.0, help="campo de visión horizontal de la cámara en grados (perilla)")
+    ap.add_argument("--hfov", type=float, default=60.0, help="campo de visión horizontal en grados; 60 medido el 6-dic con la 1080P Pro Stream")
     ap.add_argument("--imgsz", type=int, default=640)
     ap.add_argument("--cada-coco", type=int, default=2, help="correr YOLO11s cada N cuadros")
     ap.add_argument("--cada-lab", type=int, default=3)

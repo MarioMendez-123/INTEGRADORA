@@ -217,3 +217,10 @@ en una salida real o lo que dijo Mario, con fecha.
 - CAMBIO `edge/vivo/objetos_lab.txt` (25 clases): robotic arm→industrial robot, workbench→desk, + minisplit, tablero de madera, bolsa negra.
   YOLOE re-exportado solo (469 s, TensorRT FP16). Vivo reiniciado: `lab: yoloe-11s-seg.engine`, 12.6 fps, ya marca "tablero de madera".
 - NO COMPROBADO: taladro, banda, bolsa negra, puerta, bote de cerca.
+**2026-12-06 ~22:0x, campo de visión (`--hfov`), Mario a 2 m de la cámara y 0.5 m a cada lado (marcas con cinta):**
+- COMPROBADO: centro de su caja en x = 0.167 (izquierda) y 0.608 (derecha). Resuelto: **hfov ≈ 60°** (sin considerar giro: 59.1°);
+  un primer intento a 1 m de lado (cortado en la orilla) daba 60-63°. CAMBIO: default de `--hfov` 70 → 60 en `vivo.py`; vivo reiniciado.
+- Ojo: el mismo cálculo dice que la cámara apunta ~7° girada respecto a la línea de las marcas. NO se sabe si es la cámara o las marcas
+  respecto al eje del carrito; si es la cámara, "Mirar"/"Seguir" dejarían a la persona ~7° de lado. Revisar en la fase de ruedas.
+- Visto: en las orillas de la imagen la profundidad marca de menos (persona a ~2.24 m real → 1.54-1.73 m).
+- Mario: el carrito NO se puede mover (la Jetson pierde energía: está conectada a cosas que no son la pila). Objetos de cerca: NO COMPROBADO.
