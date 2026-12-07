@@ -186,6 +186,8 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   completa encima de las láminas: tu video con recuadros, "Te sigo · persona #N a X m", movimiento (flecha + barras por rueda), "Lo que veo"
   y la frase de Lumina; "apaga Vivo" la cierra. `/vivo/estado` manda `veo`, `fps` y `personas`. COMPROBADO contra tu Vivo con las láminas
   abiertas (persona #446 a 1.32 m, "avanzando a la izquierda", 14 cuadros/s). Nada que cambiar en la Jetson.
+- [ ] AVISO (2026-12-07 ~10:25): respaldo si falla la voz: la vista grande de Vivo se cierra con el botón "✕ Volver a la presentación",
+  clic en cualquier parte o Esc → manda a tu Vivo `modo quieto` + `gestos false` y no se reabre hasta otra orden. COMPROBADO contra tu Vivo.
 
 ## Jetson → Laptop
 **2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**

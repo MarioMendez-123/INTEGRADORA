@@ -1226,3 +1226,7 @@ body.robot-body {
 .vivo-panel li { display: flex; justify-content: space-between; padding: 0.35em 0; border-bottom: 1px solid #1d2233; }
 .vivo-panel li span:last-child { color: var(--vivo); font-weight: 700; }
 .vivo-frase { margin: 0; min-height: 1.4em; text-align: center; font-family: var(--font-serif); font-size: clamp(20px, 2.2vw, 40px); }
+.vivo-vista { cursor: pointer; }
+.vivo-cerrar { font: inherit; font-size: 0.75em; font-weight: 700; color: #fff; background: var(--vivo); border: 0; border-radius: 999px; padding: 0.55em 1.2em; cursor: pointer; box-shadow: 0 0 20px rgba(255, 71, 87, 0.45); }
+.vivo-cerrar:hover { filter: brightness(1.1); }
+.vivo-fps + .vivo-cerrar { margin-left: 1vw; }

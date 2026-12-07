@@ -2605,6 +2605,7 @@ function heardVivoCommand(transcript) {
 
 function sendVivo(orden) {
   if (Array.isArray(orden)) return orden.forEach(sendVivo);
+  if (orden.accion === "modo" && orden.valor !== "quieto") vivoCerradaAMano = false; // una orden nueva vuelve a abrir la vista
   fetch("/vivo/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(orden) })
     .then((r) => { if (!r.ok) console.warn("Aether Vivo rechazó la orden", orden, r.status); })
     .catch((err) => console.warn("Aether Vivo no responde", err));
@@ -2626,12 +2627,24 @@ function decirVivoSiguiente() {
 // abre #vivo-vista encima de todo, también de las láminas: el video de la Jetson, a quién sigue, hacia dónde se
 // movería el carrito y lo que ve. "Lumina, apaga Vivo" (modo quieto) la cierra.
 let vivoMostrando = false;
+let vivoCerradaAMano = false; // clic/Esc: no se reabre aunque Vivo siga en un modo, hasta la siguiente orden o hasta que Vivo quede quieto
+/** Respaldo por si la voz falla: clic en la vista, el botón o Esc → Vivo quieto y de vuelta a las láminas. */
+function cerrarVivoAMano() {
+  if (!vivoMostrando) return;
+  vivoCerradaAMano = true;
+  sendVivo([{ accion: "modo", valor: "quieto" }, { accion: "gestos", valor: false }]);
+  mostrarMovimientoVivo({ disponible: false });
+  if (slidesFrameEl.classList.contains("holo-frame--on")) slidesFrameEl.contentWindow?.focus(); // que → siga pasando láminas
+}
+document.getElementById("vivo-vista")?.addEventListener("click", cerrarVivoAMano);
+addEventListener("keydown", (event) => { if (event.key === "Escape") cerrarVivoAMano(); });
 const VIVO_MODO_TXT = { mirar: "Te miro", seguir: "Te sigo", explorar: "Explorando", ronda: "En ronda" };
 const $vivo = (id) => document.getElementById(id);
 function mostrarMovimientoVivo(e) {
   const vista = $vivo("vivo-vista");
   if (!vista) return;
-  const activo = !!(e.disponible && VIVO_MODO_TXT[e.modo]);
+  if (e.disponible && !VIVO_MODO_TXT[e.modo]) vivoCerradaAMano = false;
+  const activo = !!(e.disponible && VIVO_MODO_TXT[e.modo]) && !vivoCerradaAMano;
   if (activo && !vivoMostrando) {
     $vivo("vivo-img").src = "/perception/stream?t=" + Date.now(); // el video de Vivo con recuadros y esqueletos
     vista.hidden = false;
