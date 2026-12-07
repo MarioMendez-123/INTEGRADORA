@@ -226,7 +226,7 @@ en una salida real o lo que dijo Mario, con fecha.
 - Mario: el carrito NO se puede mover (la Jetson pierde energía: está conectada a cosas que no son la pila). Objetos de cerca: NO COMPROBADO.
 
 ## 2026-12-06 ~22:1x — CIERRE de la sesión (Mario: "paramos por aquí")
-- Corriendo en la Jetson: tmux `vivo` (`vivo.py --codigo 2468 --sin-ruedas --cada-lab 4 --cada-prof 3`, ~11-12 fps, 4 modelos) y tmux `simulador`
+- (22:2x Mario apagó la Jetson: vivo, simulador y Firefox detenidos antes.) Corría: tmux `vivo` (`vivo.py --codigo 2468 --sin-ruedas --cada-lab 4 --cada-prof 3`, ~11-12 fps, 4 modelos) y tmux `simulador`
   (`--esp32 /dev/ttyUSB0 --host 0.0.0.0`, sin ESP32). MAXN_SUPER + jetson_clocks (se pierden al reiniciar la Jetson: volver a correrlos con sudo).
 - Para reiniciar vivo: `bash jetson_implementacion/herramientas/reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` (log en `~/vivo.log`).
 - Modelos en `edge/vivo/modelos/` (no se suben): pose, yolo11s y YOLOE (25 clases) en TensorRT FP16; profundidad en PyTorch con corrección a=0.1472 b=0.24.
