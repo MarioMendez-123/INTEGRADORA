@@ -61,7 +61,10 @@ def vivo_estado():
     e = _estado()
     if e is None:
         return {"disponible": False}
-    return {"disponible": True, "modo": e.get("modo"), "frases": e.get("frases", []), "seg": e.get("seg")}
+    obj = next((p for p in e.get("personas") or [] if p.get("id") == e.get("objetivo")), None)
+    return {"disponible": True, "modo": e.get("modo"), "frases": e.get("frases", []), "seg": e.get("seg"),
+            "objetivo": e.get("objetivo"), "dist": obj and obj.get("dist"), "ruedas": e.get("ruedas"),
+            "ruedas_reales": bool((e.get("carrito") or {}).get("conectado"))}
 
 
 @router.post("/vivo/orden")

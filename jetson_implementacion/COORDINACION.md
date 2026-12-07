@@ -114,6 +114,10 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   CPU): Seguir eligió a la persona #2 a 0.8 m y mandó ruedas [0.067, -0.067] (giro a la derecha). Tras el `git pull`, reinicia vivo y
   pruébalo con Mario: control → "Los gestos pueden moverme" activado → una mano 1 s → "¡Te sigo!" → que Mario camine a los lados y hacia
   atrás: las barras deben girar hacia él y avanzar si se aleja de ~1 m. Reporta si el sentido coincide (ojo con los ~7° de giro de la cámara).
+- [ ] AVISO (2026-12-07): **Lumina (la presentación en la PC) ya enseña el seguimiento.** Cuando Vivo está en Mirar, Seguir, Explorar o Ronda,
+  Lumina abre la ventana de cámara con el video de Vivo (16:9, encima de las láminas) y el letrero "Te sigo · persona #2 a 1.2 m · girando
+  ↻ a la derecha (sin ruedas: así se movería)". `/vivo/estado` ahora manda objetivo, dist, ruedas y ruedas_reales. COMPROBADO en la laptop
+  con un Vivo de prueba (foto) y captura de la página. Nada que cambiar en la Jetson: solo `git pull` y reiniciar vivo por lo de `ver.html`.
 
 ## Jetson → Laptop
 **2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:

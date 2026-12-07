@@ -2545,10 +2545,40 @@ function decirVivoSiguiente() {
   speak(texto, { onend: fin }).catch(fin);
 }
 
+// Mientras Vivo sigue o mira a alguien, Lumina enseña la cámara de la Jetson y hacia dónde va el carrito.
+let vivoMostrando = false;
+const VIVO_MODO_TXT = { mirar: "Te miro", seguir: "Te sigo", explorar: "Explorando", ronda: "En ronda" };
+function mostrarMovimientoVivo(e) {
+  if (typeof showPeopleCam !== "function") return; // la ventana de cámara es del pitch; sin ella no hay dónde mostrarlo
+  const activo = !!(e.disponible && VIVO_MODO_TXT[e.modo]);
+  if (activo && (!vivoMostrando || peopleCamEl.hidden)) {
+    showPeopleCam(true);
+    peopleCamImg.src = "/perception/stream"; // el video de Vivo con recuadros y esqueletos
+    peopleCamImg.style.aspectRatio = "16 / 9"; // la cámara de la Jetson es 16:9: sin recortar a la gente de las orillas
+    peopleCamEl.style.zIndex = "17"; // sobre las láminas (16): en la demo se sigue a alguien con el pitch abierto; bajo el arranque (20)
+  } else if (!activo && vivoMostrando) {
+    showPeopleCam(false);
+    peopleCamImg.style.aspectRatio = "";
+    peopleCamEl.style.zIndex = "";
+  }
+  vivoMostrando = activo;
+  if (!activo) return;
+  const [izq, der] = e.ruedas || [0, 0];
+  const avance = (izq + der) / 2, giro = der - izq;
+  const mov = Math.abs(izq) + Math.abs(der) < 0.005 ? "quieto" :
+    (avance > 0.01 ? "avanzando" : avance < -0.01 ? "retrocediendo" : "girando") +
+    (giro > 0.01 ? " ↺ a la izquierda" : giro < -0.01 ? " ↻ a la derecha" : "");
+  peopleCamLabel.textContent = [
+    VIVO_MODO_TXT[e.modo] + (e.objetivo != null ? ` · persona #${e.objetivo}` : "") + (e.dist != null ? ` a ${e.dist} m` : ""),
+    e.ruedas_reales ? mov : `${mov} (sin ruedas: así se movería)`,
+  ].join(" · ");
+}
+
 async function sondearVivo() {
   try {
     const e = await (await fetch("/vivo/estado", { cache: "no-store" })).json();
     vivoDisponible = !!e.disponible;
+    mostrarMovimientoVivo(e);
     const frases = (e.disponible && e.frases) || [];
     if (frases.length) {
       const ultima = Math.max(...frases.map((f) => f.id));
