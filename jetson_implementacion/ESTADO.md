@@ -234,3 +234,16 @@ en una salida real o lo que dijo Mario, con fecha.
 - BLOQUEADO: Fases de ruedas (aire, piso, odometría). Sin ESP32 que conteste (0 bytes; probablemente dañado por el chispazo, NO COMPROBADO) y el carrito
   no se puede mover sin que la Jetson pierda energía (dicho por Mario). Antes de montar otro ESP32: medir el zócalo sin A4988 (pedido de la laptop).
 - Pendiente de visión: objetos de cerca (taladro, banda, bolsa, bote, puerta); revisar si la cámara está ~7° girada respecto al eje del carrito.
+
+## 2026-12-07 — día de la presentación (mañana) y CIERRE para conectar la Jetson al carrito
+- COMPROBADO: `nvpmodel -q` → MAXN_SUPER (ya estaba); `jetson_clocks` lo corrió Mario en una terminal (con `!` falla: sudo pide terminal).
+- IP de la Jetson: **10.160.253.164** (cambió desde 10.4.5.159). La laptop ya puso ese `VIVO_HOST` en la PC (PC = 10.160.253.235) y comprobó
+  desde la PC: `/vivo/estado`, video 8781, QR, 16.7 fps; y las órdenes "activa Vivo", "¿qué ves?", "sígueme", "¿dónde está el extintor?",
+  "apaga Vivo" pasadas a Lumina como texto. NO COMPROBADO: con micrófono real.
+- Vivo arrancado ~09:21: yolo11s.engine falló 2 veces por falta de memoria de GPU al cargar y al reintentar cargó (vigilar si vuelve a pasar).
+- `git pull` a 7bf4122 (túnel público de Cloudflare desde la PC hacia :8780) y vivo reiniciado ~09:5x, sin errores al cargar.
+  COMPROBADO simulando la cabecera `Cf-Connecting-Ip`: `/orden` → 403 aunque traiga el código; WebSocket → `control=False` y menos cuadros.
+- Personas a 6 m o más se muestran "lejos" (cambio de la laptop en `ver.html`).
+- CIERRE (Mario): apaga la Jetson para **conectarla al carrito y probar el seguimiento con ruedas**. Vivo detenido antes de apagar.
+  Al volver: MAXN_SUPER sigue, pero `sudo jetson_clocks` se pierde (correrlo en una terminal); revisar IP (`hostname -I`); revisar si el ESP32
+  contesta antes de quitar `--sin-ruedas` (ayer: 0 bytes). Toda prueba de ruedas: carrito levantado, paro al alcance, ≤0.35 m/s.
