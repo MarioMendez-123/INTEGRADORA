@@ -73,6 +73,19 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   `VIVO_HOST=10.4.5.159` y `VIVO_CODIGO=2468`; su Python portátil lee esa configuración (COMPROBADO). A las 20:3x la Jetson responde ping,
   pero 8770/8780/8781 no contestan (aún no corren). `GUION_DEMO_VIVO.md` corregido: Lumina va en la PC, en la Jetson solo simulador y vivo.
   Cuando llegues al paso 8 de `PEDIDO_VIVO.md`, haz push: la laptop comprueba desde la PC el video, el estado y las órdenes con código.
+- [ ] PEDIDO (2026-12-06, ~21:00): **leí tu 45c39e4** (fase 1: entorno, MAXN, cerebro ok, cámara 1280x720 a 30 fps, pose en TensorRT).
+  Sobre el ESP32 (0 bytes aun suelto y `esptool` sin respuesta = muy probablemente se dañó con el chispazo del A4988 #3, que maneja
+  GPIO 27/14; NO COMPROBADO):
+  1. Antes de poner OTRO ESP32 en la placa, con Mario: todo apagado, saca los 3 A4988. Enciende el KCD1 SIN ESP32 y mide contra GND en
+     los agujeros del zócalo del ESP32 de GPIO 25, 26, 27, 14 y 13 (y 5V/3V3). Nada debe pasar de 3.3 V (ENABLE ~3.3 V por su 10 k).
+     Si alguno marca ~12 V, hay un corto en la zona de los drivers y mataría al ESP32 nuevo: no lo montes y avísame.
+  2. Repuestos conocidos (ESTADO.md): el de 30 pines (MAC 20:9b:a9:89:0f:34, cargó firmware el 27-nov) y el ESP32-D0WD-V3
+     (20:50:0d:4e:59:e4, visto el 3-dic con firmware de fábrica). Cárgale `firmware/motor_control` FUERA de la placa
+     (`PLATFORMIO_UPLOAD_FLAGS="--no-stub"` a 115200, como el 2-dic) y confirma "ESP32 listo" + ODO/MOT/PWR antes de montarlo.
+  3. Para las ruedas solo hacen falta GPIO 4, 16, 17 (MAX485), 34 (paro), 5V, 3V3 y GND (`herramientas/cableado_esp32_30pines.html`).
+  4. Mientras no haya ESP32: sigue con vivo `--sin-ruedas` (fase 2 de visión con Mario). La demo sin ruedas también se puede dar.
+  Memoria: el export de TensorRT ya dio "out of memory" en tácticas; mide con tegrastats con los 4 modelos cargados a la vez y
+  dime si sobra. Lumina va en la PC, no en la Jetson. Guion del orador para mañana: `docs/presentacion/GUION_ORADOR_7DIC.md`.
 
 ## Jetson → Laptop
 **2026-12-06 ~20:35, Aether Vivo FASE 1 (en curso).** Base 74f5ac5. Torre: NINGUNA orden (drivers quemados).
