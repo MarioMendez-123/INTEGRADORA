@@ -268,3 +268,7 @@ en una salida real o lo que dijo Mario, con fecha.
 - (~10:45) Mario: "no tengo tiempo de pruebas", pidió el joystick ya. Prueba de ruedas en el aire NO hecha con este ESP32.
   COMPROBADO: simulador en tmux `simulador` (`sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0`, tiene abierto ttyUSB0); `/` y `/control` → 200
   por 10.160.253.164:8770. Vivo sigue corriendo (13.4 fps) para el túnel de la PC.
+- (~10:55) Mario: "activa las ruedas y que el robot se mueva con los comandos", botón de seguir a la vista. SIN prueba de ruedas en el aire
+  con este ESP32 (Mario no quiso por tiempo). `ver.html`: barra fija abajo (solo con código) con SÍGUEME / ALTO / Joystick (:8770/control).
+  COMPROBADO: vivo reiniciado ~10:59 SIN `--sin-ruedas` (`reiniciar_vivo.sh --cada-lab 4 --cada-prof 3`), 11.4 fps; simulador puesto en `dual`
+  por ws-control → `carrito: conectado, modo dual, paro_mv 2019, real True`; vmax de vivo 0.12 m/s. NO COMPROBADO: que el carrito siga bien.
