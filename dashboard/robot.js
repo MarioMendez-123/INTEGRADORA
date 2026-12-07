@@ -2622,33 +2622,51 @@ function decirVivoSiguiente() {
   speak(texto, { onend: fin }).catch(fin);
 }
 
-// Mientras Vivo sigue o mira a alguien, Lumina enseña la cámara de la Jetson y hacia dónde va el carrito.
+// Aether Vivo en grande: con Vivo en mirar, seguir, explorar o ronda ("Lumina, activa Vivo", "sígueme"…) Lumina
+// abre #vivo-vista encima de todo, también de las láminas: el video de la Jetson, a quién sigue, hacia dónde se
+// movería el carrito y lo que ve. "Lumina, apaga Vivo" (modo quieto) la cierra.
 let vivoMostrando = false;
 const VIVO_MODO_TXT = { mirar: "Te miro", seguir: "Te sigo", explorar: "Explorando", ronda: "En ronda" };
+const $vivo = (id) => document.getElementById(id);
 function mostrarMovimientoVivo(e) {
-  if (typeof showPeopleCam !== "function") return; // la ventana de cámara es del pitch; sin ella no hay dónde mostrarlo
+  const vista = $vivo("vivo-vista");
+  if (!vista) return;
   const activo = !!(e.disponible && VIVO_MODO_TXT[e.modo]);
-  if (activo && (!vivoMostrando || peopleCamEl.hidden)) {
-    showPeopleCam(true);
-    peopleCamImg.src = "/perception/stream"; // el video de Vivo con recuadros y esqueletos
-    peopleCamImg.style.aspectRatio = "16 / 9"; // la cámara de la Jetson es 16:9: sin recortar a la gente de las orillas
-    peopleCamEl.style.zIndex = "17"; // sobre las láminas (16): en la demo se sigue a alguien con el pitch abierto; bajo el arranque (20)
+  if (activo && !vivoMostrando) {
+    $vivo("vivo-img").src = "/perception/stream?t=" + Date.now(); // el video de Vivo con recuadros y esqueletos
+    vista.hidden = false;
   } else if (!activo && vivoMostrando) {
-    showPeopleCam(false);
-    peopleCamImg.style.aspectRatio = "";
-    peopleCamEl.style.zIndex = "";
+    vista.hidden = true;
+    $vivo("vivo-img").removeAttribute("src"); // suelta el stream
   }
   vivoMostrando = activo;
   if (!activo) return;
+  const lejos = e.dist != null && e.dist >= 6; // la profundidad corregida satura en 10 m: más de ~6 m no es medida
+  $vivo("vivo-modo").textContent = VIVO_MODO_TXT[e.modo] +
+    (e.objetivo != null ? ` · persona #${e.objetivo}` + (e.dist == null ? "" : lejos ? " (lejos)" : ` a ${e.dist} m`) : " · buscando a alguien");
+  $vivo("vivo-fps").textContent = e.fps ? `${Math.round(e.fps)} cuadros/s · Jetson` : "";
   const [izq, der] = e.ruedas || [0, 0];
-  const avance = (izq + der) / 2, giro = der - izq;
-  const mov = Math.abs(izq) + Math.abs(der) < 0.005 ? "quieto" :
+  const avance = (izq + der) / 2, giro = der - izq, quieto = Math.abs(izq) + Math.abs(der) < 0.005;
+  $vivo("vivo-mov-txt").textContent = quieto ? "quieto" :
     (avance > 0.01 ? "avanzando" : avance < -0.01 ? "retrocediendo" : "girando") +
-    (giro > 0.01 ? " ↺ a la izquierda" : giro < -0.01 ? " ↻ a la derecha" : "");
-  peopleCamLabel.textContent = [
-    VIVO_MODO_TXT[e.modo] + (e.objetivo != null ? ` · persona #${e.objetivo}` : "") + (e.dist == null ? "" : e.dist >= 6 ? " lejos" : ` a ${e.dist} m`),
-    e.ruedas_reales ? mov : `${mov} (sin ruedas: así se movería)`,
-  ].join(" · ");
+    (giro > 0.01 ? " a la izquierda" : giro < -0.01 ? " a la derecha" : "");
+  $vivo("vivo-mov-sub").textContent = e.ruedas_reales ? "ruedas reales" : "sin ruedas: la orden que reciben las ruedas";
+  // flecha: ↑ avanza, ↓ retrocede, inclinada hacia donde gira; ● quieto
+  const flecha = $vivo("vivo-flecha");
+  flecha.textContent = quieto ? "●" : avance < -0.01 ? "↓" : Math.abs(avance) <= 0.01 ? (giro > 0 ? "↺" : "↻") : "↑";
+  flecha.style.transform = !quieto && Math.abs(avance) > 0.01 ? `rotate(${Math.max(-60, Math.min(60, -giro / 0.25 * 60))}deg)` : "";
+  const vmax = Math.max(Math.abs(izq), Math.abs(der), 0.12);
+  for (const [id, v] of [["vivo-r-izq", izq], ["vivo-r-der", der]]) {
+    const h = Math.min(50, (Math.abs(v) / vmax) * 50), el = $vivo(id);
+    el.style.height = h + "%";
+    el.style.top = v >= 0 ? 50 - h + "%" : "50%";
+  }
+  const veo = Object.entries(e.veo || {}).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  $vivo("vivo-veo").innerHTML = veo.length
+    ? veo.map(([k, n]) => `<li><span>${k.replace(/[<>&]/g, "")}</span><span>${n}</span></li>`).join("")
+    : "<li><span>nada todavía</span><span></span></li>";
+  const f = (e.frases || []).at(-1);
+  if (f) $vivo("vivo-frase").textContent = f.texto;
 }
 
 async function sondearVivo() {
@@ -2670,7 +2688,7 @@ async function sondearVivo() {
   } catch (err) {
     vivoDisponible = false;
   }
-  setTimeout(sondearVivo, 1000);
+  setTimeout(sondearVivo, vivoMostrando ? 350 : 1000); // con la vista grande abierta, el movimiento se ve fluido
 }
 sondearVivo();
 

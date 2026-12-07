@@ -67,7 +67,17 @@ def vivo_estado():
     obj = next((p for p in e.get("personas") or [] if p.get("id") == e.get("objetivo")), None)
     return {"disponible": True, "modo": e.get("modo"), "frases": e.get("frases", []), "seg": e.get("seg"),
             "objetivo": e.get("objetivo"), "dist": obj and obj.get("dist"), "ruedas": e.get("ruedas"),
-            "ruedas_reales": bool((e.get("carrito") or {}).get("conectado"))}
+            "ruedas_reales": bool((e.get("carrito") or {}).get("conectado")), "veo": _veo(e), "fps": e.get("fps"),
+            "personas": len(e.get("personas") or [])}
+
+
+def _veo(e: dict) -> dict:
+    """{etiqueta: cuántas} de lo que Vivo ve ahora (personas + objetos con confianza ≥ 0.35), para la vista grande de Lumina."""
+    veo = {"persona": len(e.get("personas") or [])} if e.get("personas") else {}
+    for o in e.get("objs") or []:
+        if o.get("c", 0) >= 0.35 and o.get("et"):
+            veo[o["et"]] = veo.get(o["et"], 0) + 1
+    return veo
 
 
 # scripts/lanzador/tunel_vivo.ps1 deja aquí la dirección pública (https://….trycloudflare.com) mientras el túnel está abierto.

@@ -182,6 +182,10 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 - [ ] PEDIDO (2026-12-07 ~10:00): **Mario ensaya ahora desde la PC.** No hay nada nuevo que correr. Durante el ensayo: `tail -f ~/vivo.log`
   y anota qué órdenes llegaron (modo/gestos) y qué frases dijo Vivo, con la hora. Si Vivo se cae o la cámara se congela, reinícialo con
   `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` y avisa. Al final, push con el resumen (con permiso de Mario).
+- [ ] AVISO (2026-12-07 ~10:15): **la visión ahora se ve en grande en la presentación.** "Lumina, activa Vivo" abre una vista de pantalla
+  completa encima de las láminas: tu video con recuadros, "Te sigo · persona #N a X m", movimiento (flecha + barras por rueda), "Lo que veo"
+  y la frase de Lumina; "apaga Vivo" la cierra. `/vivo/estado` manda `veo`, `fps` y `personas`. COMPROBADO contra tu Vivo con las láminas
+  abiertas (persona #446 a 1.32 m, "avanzando a la izquierda", 14 cuadros/s). Nada que cambiar en la Jetson.
 
 ## Jetson → Laptop
 **2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**

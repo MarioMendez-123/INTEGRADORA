@@ -6,7 +6,7 @@
     <title>Lumina</title>
     <link rel="stylesheet" href="/vendor/fonts/fonts.css">
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/robot.css?v=12" />
+    <link rel="stylesheet" href="/robot.css?v=vivo1" />
   </head>
   <body class="robot-body">
     <!--
@@ -221,6 +221,30 @@
     </main>
 
     <!-- Pitch: la cámara en vivo con un recuadro en cada persona mientras Lumina cuenta. Ver showPeopleCam en robot.js. -->
+    <!-- Aether Vivo en grande: "Lumina, activa Vivo" la abre encima de todo (también de las láminas); "apaga Vivo" la cierra. -->
+    <section class="vivo-vista" id="vivo-vista" hidden aria-live="polite">
+      <header class="vivo-top">
+        <span class="vivo-live"><i></i>AETHER VIVO · EN VIVO</span>
+        <span class="vivo-modo" id="vivo-modo"></span>
+        <span class="vivo-fps" id="vivo-fps"></span>
+      </header>
+      <div class="vivo-cuerpo">
+        <div class="vivo-video"><img id="vivo-img" alt="Lo que ve el carrito, en vivo" /></div>
+        <aside class="vivo-panel">
+          <h3>Movimiento</h3>
+          <div class="vivo-mov">
+            <span class="vivo-flecha" id="vivo-flecha">●</span>
+            <div><b id="vivo-mov-txt">quieto</b><small id="vivo-mov-sub"></small></div>
+          </div>
+          <div class="vivo-ruedas"><div><i id="vivo-r-izq"></i></div><div><i id="vivo-r-der"></i></div></div>
+          <small class="vivo-ruedas-lab">rueda izquierda · rueda derecha</small>
+          <h3>Lo que veo</h3>
+          <ul id="vivo-veo"></ul>
+        </aside>
+      </div>
+      <p class="vivo-frase" id="vivo-frase"></p>
+    </section>
+
     <figure class="people-cam" id="people-cam" hidden>
       <img id="people-cam-img" alt="Cámara en vivo: personas en la sala" />
       <figcaption id="people-cam-label"></figcaption>
@@ -260,6 +284,6 @@
     <script src="/node-field.js?v=2"></script>
     <script src="/call-screen.js"></script>
     <script src="/stream-errors.js"></script>
-    <script src="/robot.js?v=31"></script>
+    <script src="/robot.js?v=32"></script>
   </body>
 </html>
