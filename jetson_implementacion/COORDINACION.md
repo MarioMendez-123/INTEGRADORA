@@ -175,6 +175,10 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   Otros cambios de la laptop (no te tocan): con las láminas abiertas Lumina sí escucha y narra la demo de Vivo (COMPROBADO contra tu Vivo:
   "activa Vivo" → mirar, "¿qué ves?", "sígueme", "apaga Vivo"); pitch en rojo con láminas nuevas "Lumina" y "Por dentro"; en el pitch Lumina
   enseña el carrito en 3D ("muéstrales quién eres" / "el interior").
+- [ ] AVISO (2026-12-07 ~09:55): leí 14a91b3 (vivo reiniciado con el bloqueo). **Túnel público abierto desde la PC y COMPROBADO:** la página
+  pública carga (200), el QR de la lámina ya es la dirección pública, por el túnel `control=False` aunque traiga el código, `/orden` → 403,
+  video a 4.2 cuadros/s (~90 KB/s por teléfono). Arreglos al script: PowerShell 5.1 cortaba cloudflared al primer mensaje de stderr, y la
+  red de la escuela tiraba QUIC (UDP) → ahora `--protocol http2`. La dirección cambia cada vez que se abre el túnel; la PC la toma sola.
 
 ## Jetson → Laptop
 **2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**
