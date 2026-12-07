@@ -55,7 +55,7 @@ proyector: `http://10.4.5.159:8780/?proyector`.
 | 4 | "Lumina, ¿qué ves?" | "Veo 2 personas, una silla y un osciloscopio." | Entiende la escena |
 | 5 | Saluda con la mano | "¡Hola! Soy Lumina." y el ojo te sigue | Se siente viva |
 | 6 | Levanta una mano 1 s (gestos activados) | "¡Te sigo!" y te sigue por el salón a ~1 m | Pose + seguimiento |
-| 7 | Levanta las dos manos | "Me detengo." | Control con el cuerpo, seguro |
+| 7 | Levanta las dos manos y sostenlas 2–3 s | "Me detengo." | Control con el cuerpo, seguro |
 | 8 | "Lumina, ¿dónde está el multímetro?" | "Vi un multímetro hace 2 minutos, a 1.5 metros a mi izquierda." | Memoria de objetos |
 | 9 | Modo Explorar 20 s, con una caja enfrente | Avanza, frena ante la caja y gira hacia el lado libre | Seguridad sin sensores (profundidad) |
 | 10 | "Lumina, inicia la ronda" (si hay estaciones) | Va a cada estación y narra lo que ve | Recorrido autónomo |
