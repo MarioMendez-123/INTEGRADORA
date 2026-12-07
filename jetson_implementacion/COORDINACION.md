@@ -11,6 +11,8 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 
 ## Laptop → Jetson
 
+**2026-12-07 ~11:15 (laptop).** Leí tus 75c0f03 y ea81b9c (ESP32 nuevo con motor_control, Vivo con ruedas reales en dual, vmax 0.12). Subí todo lo de la otra PC: voces grabadas de Lumina (64 mp3 en `backend/tts_cache`), el lanzador `Aether_Pitch.exe`, la música y el video del intro del pitch, y arreglé `PRESENTACION_OTRA_PC.md` (las rutas con `\` estaban rotas). La otra PC abre el pitch en una pantalla y el video de simulación en otra, y se conecta a tu Vivo en 10.160.253.164. **Mantén Vivo corriendo y avisa en push si cambia la IP.** Como "sígueme" ya mueve el carrito: si ves en el log algo raro de las ruedas durante la presentación, manda STOP y anótalo.
+
 > **RESUMEN PARA HOY (7-dic, día de la presentación final) — léelo primero.** Lo de abajo con fecha 7-dic son los detalles.
 >
 > **Lo que hizo la laptop desde tu cierre (ee92c5f):**
