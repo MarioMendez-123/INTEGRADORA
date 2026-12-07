@@ -374,6 +374,7 @@ class Comportamiento:
         self.n, self.vmax = narrador, vmax
         self.modo = "quieto"
         self.objetivo: int | None = None
+        self._ult: tuple[float, float] | None = None     # (cx, h) de la última vez que se vio al objetivo
         self._t_visto = 0.0
         self._girando = 0
         self.ruta: list[tuple[float, float]] = []
@@ -384,7 +385,7 @@ class Comportamiento:
     def cambiar(self, modo: str, t: float, objetivo: int | None = None):
         if modo not in MODOS:
             raise ValueError("modo desconocido")
-        self.modo, self.objetivo, self._t_visto, self._girando = modo, objetivo, t, 0
+        self.modo, self.objetivo, self._t_visto, self._girando, self._ult = modo, objetivo, t, 0, None
         self._t_estacion = self._t_bloq = None
         if modo == "ronda":
             self.i_ruta = 0
@@ -440,13 +441,18 @@ class Comportamiento:
         if not personas:
             return None
         if self.objetivo is not None:
-            for p in personas:
-                if p["id"] == self.objetivo:
-                    self._t_visto = t
-                    return p
-            return None
-        p = max(personas, key=lambda q: q["h"])            # la más grande = la más cercana
-        self.objetivo, self._t_visto = p["id"], t
+            p = next((q for q in personas if q["id"] == self.objetivo), None)
+            if p is None and self._ult is not None:
+                # ByteTrack le da otro id a la misma persona si su detección parpadea: retómala por posición y tamaño
+                cx, h = self._ult
+                p = min(personas, key=lambda q: abs(q["cx"] - cx) + abs(q["h"] - h))
+                if abs(p["cx"] - cx) > 0.25 or abs(p["h"] - h) > 0.5 * h:
+                    p = None
+            if p is None:
+                return None
+        else:
+            p = max(personas, key=lambda q: q["h"])        # la más grande = la más cercana
+        self.objetivo, self._t_visto, self._ult = p["id"], t, (p["cx"], p["h"])
         return p
 
     def _ronda(self, t, pose, f, vistos_ahora):
@@ -578,6 +584,11 @@ def _pruebas():
     assert izq == der and izq > 0
     izq, der = c.paso(0.2, [{"id": 7, "cx": 0.5, "h": 0.8, "dist": 0.8}], libre, None, 1, True, None, [])
     assert izq == der == 0                             # muy cerca: se detiene
+    otra = {"id": 3, "cx": 0.9, "h": 0.3, "dist": 3.0}
+    c.paso(0.25, [{"id": 12, "cx": 0.52, "h": 0.78, "dist": 0.8}, otra], libre, None, 1, True, None, [])
+    assert c.objetivo == 12                            # mismo lugar con otro id: es la misma persona
+    c.paso(0.27, [otra], libre, None, 1, True, None, [])
+    assert c.objetivo == 12                            # no salta a otra persona lejos de donde estaba
     assert c.paso(0.3, [{"id": 7, "cx": 0.5, "h": 0.4, "dist": 2.5}], (0.0, "x"), None, 1, True, None, []) == (0.0, 0.0)
     assert c.paso(0.3, [{"id": 7, "cx": 0.2, "h": 0.4, "dist": 2.5}], (-1.0, "x"), None, 1, True, None, []) == (0.0, 0.0)
     c.cambiar("explorar", 0)
