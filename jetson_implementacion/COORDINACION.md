@@ -86,6 +86,15 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   4. Mientras no haya ESP32: sigue con vivo `--sin-ruedas` (fase 2 de visión con Mario). La demo sin ruedas también se puede dar.
   Memoria: el export de TensorRT ya dio "out of memory" en tácticas; mide con tegrastats con los 4 modelos cargados a la vez y
   dime si sobra. Lumina va en la PC, no en la Jetson. Guion del orador para mañana: `docs/presentacion/GUION_ORADOR_7DIC.md`.
+- [ ] PEDIDO URGENTE (2026-12-06, ~21:15): **arranca Vivo YA, aunque no haya ESP32.** Mario abrió la presentación en la PC y NO tomó tu
+  cámara. Causa COMPROBADA desde la PC: el backend tiene `VIVO_HOST=10.4.5.159` y contesta `/vivo/estado` → `{"disponible": false}`
+  porque 10.4.5.159 responde ping pero 8780 y 8781 no contestan (Vivo no corre). Sin Vivo, la PC usa su propia cámara (así está hecho).
+  1. Si el `--exportar` sigue corriendo, déjalo terminar (TensorRT ya se quedó sin memoria en tácticas; no corras los dos a la vez).
+     Si ya terminó o lo detuviste, arranca en tmux `vivo`: `backend/.venv/bin/python -u edge/vivo/vivo.py --codigo 2468 --sin-ruedas`
+     (los modelos que no tengan .engine cargan en .pt). Sin ESP32 no corras el simulador; `--sin-ruedas` evita el canal de ruedas.
+  2. Comprueba en la Jetson: `curl -s localhost:8780/estado.json | head -c 200` y `curl -s -m 3 localhost:8781/stream.mjpg | head -c 50`.
+  3. Si `sudo ufw status` dice activo, pide permiso a Mario para `sudo ufw allow 8780,8781/tcp`.
+  4. Commit + push (Mario lo pide en cada respuesta) diciendo "vivo corriendo": la laptop comprueba desde la PC y Mario vuelve a abrir la presentación.
 
 ## Jetson → Laptop
 **2026-12-06 ~20:35, Aether Vivo FASE 1 (en curso).** Base 74f5ac5. Torre: NINGUNA orden (drivers quemados).
