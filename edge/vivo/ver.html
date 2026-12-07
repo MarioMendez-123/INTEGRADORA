@@ -46,6 +46,11 @@ small{color:var(--tenue)}
 #qr{position:fixed;right:16px;bottom:16px;background:#fff;padding:10px;border-radius:12px;width:180px;display:none;text-align:center;color:#111;font-size:12px;z-index:6}
 #qr img{width:100%;display:block}
 #aviso{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--alto);color:#fff;padding:8px 14px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+#mov{display:none;width:min(100%,300px);text-align:center;font-size:13px;color:var(--tenue)}
+#mov .barras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+#mov .rueda{height:54px;border:1px solid var(--borde);border-radius:8px;position:relative;overflow:hidden}
+#mov .rueda i{position:absolute;left:0;right:0;background:var(--ok);transition:all .15s}
+#mov b{display:block;color:var(--texto);font-size:15px}
 @media (prefers-reduced-motion:reduce){#iris,#parpado{transition:none}#frase.nueva{animation:none}}
 </style>
 </head>
@@ -73,6 +78,7 @@ small{color:var(--tenue)}
       </g></g>
     </svg>
     <div id="frase">Conectando…</div>
+    <div id="mov"><b id="movTxt"></b><span id="movSub"></span><div class="barras"><div class="rueda"><i id="rIzq"></i></div><div class="rueda"><i id="rDer"></i></div></div><small>rueda izq · rueda der</small></div>
     <small id="detalle"></small>
   </section>
   <section class="card" id="vista">
@@ -154,6 +160,17 @@ function pintar() {
   const col = s.f < 0 || s.f === 0 && modo !== "quieto" ? "var(--alto)" : s.f < 1 && modo !== "quieto" ? "var(--lento)" : COLOR_MODO[modo];
   document.documentElement.style.setProperty("--ojo", col);
   if (E.mirada) { mirar = E.mirada; tMirar = performance.now(); }
+  // hacia dónde se mueve (o se movería, sin ESP32): sale de las mismas órdenes que van a las ruedas
+  const [ri, rd] = E.ruedas || [0, 0], vm = Math.max(E.vmax || 0.12, 0.01);
+  $("mov").style.display = modo === "quieto" ? "none" : "block";
+  const avance = (ri + rd) / 2, giro = rd - ri;
+  $("movTxt").textContent = Math.abs(ri) + Math.abs(rd) < 0.005 ? "detenido" :
+    (avance > 0.01 ? "avanzando" : avance < -0.01 ? "retrocediendo" : "girando") + (giro > 0.01 ? " ↺ a la izquierda" : giro < -0.01 ? " ↻ a la derecha" : "");
+  $("movSub").textContent = c.conectado ? "" : "sin ruedas: así se movería";
+  for (const [id, v] of [["rIzq", ri], ["rDer", rd]]) {
+    const h = Math.min(50, Math.abs(v) / vm * 50), el = $(id);
+    el.style.height = h + "%"; el.style.top = v >= 0 ? (50 - h) + "%" : "50%";
+  }
   // frases
   const fr = E.frases;
   if (fr.length && fr[fr.length - 1].id !== ultimaFrase) {

@@ -108,6 +108,12 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   3. `hostname -I`: si la IP NO es 10.4.5.159, díselo a Mario: hay que cambiar `VIVO_HOST` en `backend/.env` de la PC.
   4. `curl -s localhost:8780/estado.json | head -c 200` → fps ~11; push con "vivo listo" y la IP.
   Para el show: los gestos de "alto" se sostienen 2–3 s; sin ESP32 la demo es sin ruedas (ver, nombrar, contar, gestos, memoria).
+- [ ] PEDIDO (2026-12-07): **"Seguir a una persona" va en el pitch.** Ya estaba en PEDIDO_VIVO (pasos 16 y 18) pero quedó bloqueado por las
+  ruedas. Nuevo en `edge/vivo/ver.html`: con el modo Seguir o Mirar la página muestra en vivo hacia dónde se mueve el carrito (avanzando /
+  girando a la izquierda o derecha + barras de cada rueda) y, sin ESP32, dice "sin ruedas: así se movería". COMPROBADO en la laptop (foto,
+  CPU): Seguir eligió a la persona #2 a 0.8 m y mandó ruedas [0.067, -0.067] (giro a la derecha). Tras el `git pull`, reinicia vivo y
+  pruébalo con Mario: control → "Los gestos pueden moverme" activado → una mano 1 s → "¡Te sigo!" → que Mario camine a los lados y hacia
+  atrás: las barras deben girar hacia él y avanzar si se aleja de ~1 m. Reporta si el sentido coincide (ojo con los ~7° de giro de la cámara).
 
 ## Jetson → Laptop
 **2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:
