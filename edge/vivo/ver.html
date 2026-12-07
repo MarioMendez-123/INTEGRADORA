@@ -51,6 +51,12 @@ small{color:var(--tenue)}
 #mov .rueda{height:54px;border:1px solid var(--borde);border-radius:8px;position:relative;overflow:hidden}
 #mov .rueda i{position:absolute;left:0;right:0;background:var(--ok);transition:all .15s}
 #mov b{display:block;color:var(--texto);font-size:15px}
+#rapido{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(7,9,13,.94);border-top:1px solid var(--borde);z-index:8}
+#rapido button,#rapido a{flex:1;min-height:58px;font-size:18px;font-weight:700;border-radius:12px;display:grid;place-items:center;text-decoration:none}
+#bSigue{background:var(--ok);color:#03140b;border-color:transparent}
+#bAlto{background:var(--alto);color:#fff;border-color:transparent}
+#bJoy{background:#152030;color:var(--texto);border:1px solid #27364a;flex:.7!important}
+body.conrapido{padding-bottom:90px}
 @media (prefers-reduced-motion:reduce){#iris,#parpado{transition:none}#frase.nueva{animation:none}}
 </style>
 </head>
@@ -118,6 +124,7 @@ small{color:var(--tenue)}
 </section>
 <section class="ctl" id="pedir" style="display:none"><div class="pregunta"><input type="password" id="cod" inputmode="numeric" placeholder="Código de control"><button id="bCod">Entrar</button></div></section>
 
+<div id="rapido"><button id="bSigue">SÍGUEME</button><button id="bAlto">ALTO</button><a id="bJoy" target="_blank">Joystick</a></div>
 <div id="qr"><img src="/qr.svg" alt="QR"><div>Escanéame para ver a Lumina</div></div>
 <div id="aviso"></div>
 
@@ -141,7 +148,7 @@ function conectar() {
       return;
     }
     const m = JSON.parse(ev.data);
-    if (m.tipo === "hola") { control = m.control; $("control").style.display = control ? "" : "none"; $("pedir").style.display = control ? "none" : ""; }
+    if (m.tipo === "hola") { control = m.control; $("control").style.display = control ? "" : "none"; $("pedir").style.display = control ? "none" : ""; $("rapido").style.display = control ? "flex" : "none"; document.body.classList.toggle("conrapido", control); }
     else if (m.tipo === "error") aviso(m.texto);
     else if (m.tipo === "estado") { E = m; pintar(); }
   };
@@ -272,6 +279,9 @@ const hace = s => s < 5 ? "ahorita" : s < 60 ? `hace ${s} s` : s < 3600 ? `hace 
 
 for (const [m, t] of MODOS) { const b = document.createElement("button"); b.textContent = t; b.dataset.m = m; b.onclick = () => enviar({ accion: "modo", valor: m }); $("modos").appendChild(b); }
 $("stop").onclick = () => enviar({ accion: "stop" });
+$("bAlto").onclick = () => enviar({ accion: "stop" });
+$("bSigue").onclick = () => { if (!E || !E.carrito || E.carrito.modo !== "dual") enviar({ accion: "ruedas_reales" }); enviar({ accion: "modo", valor: "seguir" }); };
+$("bJoy").href = `http://${location.hostname}:8770/control`;
 document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
   if (b.dataset.a === "olvidar" && !confirm("¿Borrar todo lo que Lumina recuerda?")) return;
   enviar({ accion: b.dataset.a });
