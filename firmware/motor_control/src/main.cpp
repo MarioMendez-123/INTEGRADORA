@@ -145,8 +145,8 @@ static const bool DIR_SUBIR_ALTO = true, DIR_ADELANTE_ALTO = true;
 // Micropaso 1/16 = 3200 pasos/vuelta. Husillo TR8 de 1 entrada: 2 mm/vuelta (A VERIFICAR: si es de 8 mm, poner 400).
 static const float PASOS_MM_E = 3200.0f / 2.0f;
 static const float PASOS_MM_P = 3200.0f / (PI * 30.0f);   // piñón m1.5 de 20 dientes (Ø 30 mm): 33.95 pasos/mm
-static const float H_CERO_MM = 383.5f, H_MAX_MM = 823.5f; // plataforma abajo del todo (guía 3.48) y lo más alto que se trabaja
-static const float EMP_MAX_MM = 250.0f, EMP_DENTRO_MM = 5.0f;
+static const float H_CERO_MM = 375.0f, H_MAX_MM = 806.0f; // medido por Mario 6-dic: topes a 37.0 y 81.1 cm del piso, 5 mm de margen en cada uno
+static const float EMP_MAX_MM = 280.0f, EMP_DENTRO_MM = 5.0f;   // recorrido medido 290 mm, 5 mm de margen en cada tope
 static const float V_E_MAX = 12.0f, A_E = 20.0f;          // mm/s y mm/s²: tope con VMOT a 12 V (modelo del simulador, margen ×2)
 static const float V_P_MAX = 80.0f, A_P = 300.0f;
 static const float JOG_MAX_MM = 50.0f, V_JOG_E = 5.0f, V_JOG_P = 20.0f;   // movimientos a mano: cortos y lentos
