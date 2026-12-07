@@ -41,6 +41,15 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   y el recorrido del empujador con `herramientas/medir_torre.html` (te pega el resultado). COMPROBADO en la laptop: `--prueba` da ok y,
   contra un ESP32 falso, 10 vueltas del elevador = `JOG ELEV 20`, 1 vuelta del empujador = 2 × `JOG EMP 47.12`, rechaza órdenes no válidas y
   conexiones sin código. NO COMPROBADO: con el ESP32 real y en un teléfono.
+- [ ] PEDIDO (2026-12-06, URGENTE, presentación el 7-dic): **Aether Vivo** (`edge/vivo/`). Drivers de la torre quemados: solo ruedas.
+  Un proceso dueño de la cámara: personas con pose + ByteTrack (gestos, mirar, seguir), YOLO11s COCO, YOLOE con `objetos_lab.txt`,
+  profundidad métrica (Depth Anything V2 Metric Indoor Small), seguridad sin sensores, memoria de objetos, odometría y página `/ver`
+  para varios dispositivos (puerto 8780, QR, control con código). Las ruedas van por `ws://127.0.0.1:8770/ws-control` del simulador
+  (cambio en `sim/servidor.py`: manda `odo` crudo y `auto_bloqueado`; un STOP o joystick del teléfono bloquea al piloto automático).
+  `python edge/vivo/cerebro.py` = pruebas de la lógica. `python edge/vivo/vivo.py --exportar` = modelos a TensorRT en `edge/vivo/modelos/`.
+  COMPROBADO en la laptop (CPU, sin GPU): pruebas de `cerebro.py` pasan; con una foto como cámara y el simulador en modo sim, detecta
+  2 personas con pose y una corbata, Lumina habla, modo mirar manda giro hacia la persona, sin código no se puede mover; página vista en
+  PC y a 600 px. NO COMPROBADO: TensorRT, YOLOE, profundidad, cámara real, ruedas reales, odometría real. Orden y reglas en el prompt de Mario.
 
 ## Jetson → Laptop
 **2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.

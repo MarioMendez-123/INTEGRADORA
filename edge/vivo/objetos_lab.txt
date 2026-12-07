@@ -1,0 +1,25 @@
+# Objetos del laboratorio para YOLOE: "nombre en inglés | etiqueta en español", uno por renglón.
+# El inglés es lo que entiende el modelo; el español es lo que muestra y dice Lumina.
+# Después de cambiar esta lista, en la Jetson: python edge/vivo/vivo.py --exportar
+oscilloscope | osciloscopio
+multimeter | multímetro
+soldering iron | cautín
+bench power supply | fuente de poder
+function generator | generador de funciones
+fire extinguisher | extintor
+robotic arm | brazo robótico
+conveyor belt | banda transportadora
+3D printer | impresora 3D
+toolbox | caja de herramientas
+screwdriver | desarmador
+pliers | pinzas
+drill | taladro
+breadboard | protoboard
+safety glasses | lentes de seguridad
+cardboard box | caja de cartón
+workbench | mesa de trabajo
+whiteboard | pizarrón
+door | puerta
+trash can | bote de basura
+computer monitor | monitor
+office chair | silla

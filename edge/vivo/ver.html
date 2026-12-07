@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aether Vivo</title>
+<style>
+:root{--fondo:#07090d;--panel:#0e131b;--borde:#1d2633;--texto:#e6edf5;--tenue:#7d8a9c;--ojo:#3ad1ff;--ok:#3ddc84;--lento:#ffb13b;--alto:#ff4d5e;--lab:#ffb13b;--coco:#c9d6e6}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden;background:var(--fondo);color:var(--texto);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:rgba(7,9,13,.92);backdrop-filter:blur(8px);z-index:5}
+header b{letter-spacing:.18em;font-size:13px}
+.chip{border:1px solid var(--borde);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--tenue);white-space:nowrap}
+.chip.v{color:var(--texto)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.lento{border-color:var(--lento);color:var(--lento)}.chip.alto{border-color:var(--alto);color:var(--alto)}
+main{display:grid;grid-template-columns:minmax(260px,1fr) 2fr;gap:14px;padding:14px 16px;max-width:1500px;margin:auto}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--borde);border-radius:14px;padding:12px 14px;min-width:0}
+.card h2{margin:0 0 8px;font-size:12px;letter-spacing:.14em;color:var(--tenue);font-weight:600;text-transform:uppercase}
+#lumina{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+#ojo{width:min(78%,300px);aspect-ratio:1;filter:drop-shadow(0 0 26px color-mix(in srgb,var(--ojo) 45%,transparent));transition:filter .4s}
+#parpado{transform-origin:100px 100px;transition:transform .09s}
+#iris{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#frase{min-height:3em;text-align:center;font-size:clamp(16px,2.2vw,22px);max-width:30ch}
+#frase.nueva{animation:ap .5s ease}
+@keyframes ap{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+#vista{position:relative;padding:0;overflow:hidden}
+#lienzo{width:100%;display:block;aspect-ratio:16/9;background:#000;border-radius:14px}
+#sinimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--tenue)}
+.fila{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 16px 14px;max-width:1500px;margin:auto}
+@media (max-width:860px){.fila{grid-template-columns:minmax(0,1fr)}}
+ul{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borde);font-size:14px}
+li span:last-child{color:var(--tenue);white-space:nowrap}
+#mapa{width:min(100%,360px);margin:0 auto;aspect-ratio:1;background:#05070a;border-radius:10px;display:block}
+.ctl{max-width:1500px;margin:0 auto 18px;padding:0 16px}
+.botones{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+button{background:#152030;color:var(--texto);border:1px solid #27364a;border-radius:10px;padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
+button.on{background:var(--ojo);color:#001018;border-color:transparent;font-weight:600}
+button:active{transform:scale(.97)}
+#stop{background:var(--alto);border-color:transparent;font-weight:700;letter-spacing:.1em;width:100%;font-size:20px;min-height:64px}
+input[type=text],input[type=number],input[type=password]{background:#0a0f16;border:1px solid #27364a;color:var(--texto);border-radius:10px;padding:10px;font:inherit;min-width:0}
+.pregunta{display:flex;gap:8px;margin-top:8px}.pregunta input{flex:1}
+label{display:inline-flex;align-items:center;gap:6px;color:var(--tenue);font-size:14px}
+small{color:var(--tenue)}
+#qr{position:fixed;right:16px;bottom:16px;background:#fff;padding:10px;border-radius:12px;width:180px;display:none;text-align:center;color:#111;font-size:12px;z-index:6}
+#qr img{width:100%;display:block}
+#aviso{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--alto);color:#fff;padding:8px 14px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+@media (prefers-reduced-motion:reduce){#iris,#parpado{transition:none}#frase.nueva{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <b>AETHER · LUMINA</b>
+  <span class="chip v" id="cModo">—</span>
+  <span class="chip" id="cSeg">—</span>
+  <span class="chip" id="cFps">—</span>
+  <span class="chip" id="cRuedas">sin ruedas</span>
+  <label style="margin-left:auto"><input type="checkbox" id="voz"> Voz aquí</label>
+</header>
+
+<main>
+  <section class="card" id="lumina">
+    <svg id="ojo" viewBox="0 0 200 200" aria-label="Ojo de Lumina">
+      <defs>
+        <radialGradient id="gi" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="var(--ojo)"/><stop offset="1" stop-color="#02121a"/></radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="92" fill="#04070b" stroke="var(--ojo)" stroke-width="3" opacity=".9"/>
+      <g id="parpado"><g id="iris">
+        <circle cx="100" cy="100" r="48" fill="url(#gi)"/>
+        <circle cx="100" cy="100" r="19" fill="#010407"/>
+        <circle cx="88" cy="88" r="7" fill="#fff" opacity=".85"/>
+      </g></g>
+    </svg>
+    <div id="frase">Conectando…</div>
+    <small id="detalle"></small>
+  </section>
+  <section class="card" id="vista">
+    <canvas id="lienzo" width="1280" height="720"></canvas>
+    <div id="sinimg">Esperando la cámara…</div>
+  </section>
+</main>
+
+<div class="fila">
+  <section class="card"><h2>Lo que veo ahora</h2><ul id="ahora"></ul>
+    <div class="pregunta"><input type="text" id="preg" placeholder="Pregúntale: ¿dónde está el multímetro?"><button id="bPreg">Preguntar</button></div>
+  </section>
+  <section class="card"><h2>Memoria</h2><ul id="memoria"></ul></section>
+  <section class="card"><h2>Mapa (odometría)</h2><canvas id="mapa" width="600" height="600"></canvas><small id="pose"></small></section>
+</div>
+
+<section class="ctl card" id="control" style="display:none">
+  <h2>Control</h2>
+  <button id="stop">ALTO</button>
+  <div class="botones" id="modos"></div>
+  <div class="botones">
+    <label><input type="checkbox" id="gestos"> Los gestos pueden moverme</label>
+    <label>Velocidad <input type="range" id="vmax" min="0.05" max="0.20" step="0.01"> <span id="vmaxT"></span> m/s</label>
+  </div>
+  <div class="botones">
+    <button data-a="ruedas_reales">Usar ruedas reales</button>
+    <button data-a="calibrar_piso">Calibrar piso (camino libre)</button>
+    <button data-a="origen">Aquí es el inicio</button>
+    <button data-a="punto">Guardar estación</button>
+    <button data-a="borrar_ruta">Borrar ruta</button>
+    <button data-a="olvidar">Olvidar memoria</button>
+  </div>
+  <div class="pregunta"><input type="text" id="dice" placeholder="Que Lumina diga…"><button id="bDice">Decir</button></div>
+  <div class="botones"><label>Escala odometría <input type="number" id="esc" step="0.01" value="1" style="width:90px"></label>
+    <label>Escala giro <input type="number" id="escG" step="0.01" value="1" style="width:90px"></label><button id="bEsc">Guardar</button></div>
+  <small id="modelos"></small>
+</section>
+<section class="ctl" id="pedir" style="display:none"><div class="pregunta"><input type="password" id="cod" inputmode="numeric" placeholder="Código de control"><button id="bCod">Entrar</button></div></section>
+
+<div id="qr"><img src="/qr.svg" alt="QR"><div>Escanéame para ver a Lumina</div></div>
+<div id="aviso"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const MODOS = [["quieto","Quieto"],["mirar","Mirar"],["seguir","Seguir"],["explorar","Explorar"],["ronda","Ronda"]];
+const COLOR_MODO = {quieto:"#3ad1ff", mirar:"#3ad1ff", seguir:"#3ddc84", explorar:"#a98bff", ronda:"#a98bff"};
+const ESQ = [[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16],[0,5],[0,6]];
+let ws, E = null, img = null, control = false, ultimaFrase = 0, dijo = 0, mirar = [0.5, 0.5], tMirar = 0;
+if (P.has("proyector")) { $("qr").style.display = "block"; $("voz").checked = true; }
+try { $("voz").checked = $("voz").checked || localStorage.getItem("vivo.voz") === "1"; } catch (e) {}
+$("voz").onchange = () => { try { localStorage.setItem("vivo.voz", $("voz").checked ? "1" : "0"); } catch (e) {} };
+
+function conectar() {
+  ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
+  ws.binaryType = "blob";
+  ws.onmessage = async ev => {
+    if (typeof ev.data !== "string") {
+      try { const b = await createImageBitmap(ev.data); if (img) img.close?.(); img = b; $("sinimg").style.display = "none"; dibujar(); } catch (e) {}
+      return;
+    }
+    const m = JSON.parse(ev.data);
+    if (m.tipo === "hola") { control = m.control; $("control").style.display = control ? "" : "none"; $("pedir").style.display = control ? "none" : ""; }
+    else if (m.tipo === "error") aviso(m.texto);
+    else if (m.tipo === "estado") { E = m; pintar(); }
+  };
+  ws.onclose = () => { $("cRuedas").textContent = "sin conexión"; setTimeout(conectar, 1500); };
+}
+const enviar = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+function aviso(t) { const a = $("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 3500); }
+
+function pintar() {
+  const s = E.seg, modo = E.modo;
+  $("cModo").textContent = "modo: " + modo + (E.objetivo != null && (modo === "seguir" || modo === "mirar") ? " · #" + E.objetivo : "");
+  const cs = $("cSeg"); cs.textContent = s.motivo; cs.className = "chip " + (s.f >= 1 ? "ok" : s.f > 0 ? "lento" : "alto");
+  $("cFps").textContent = `${E.fps} fps` + Object.entries(E.ms).map(([k, v]) => ` · ${k} ${Math.round(v)}ms`).join("");
+  const c = E.carrito;
+  $("cRuedas").textContent = !c.conectado ? "sin ruedas" : c.auto_bloqueado ? "control manual" : c.modo === "dual" ? (c.paro_mv != null && c.paro_mv < 1000 ? "PARO apretado" : "ruedas reales") : "simulación";
+  const col = s.f < 0 || s.f === 0 && modo !== "quieto" ? "var(--alto)" : s.f < 1 && modo !== "quieto" ? "var(--lento)" : COLOR_MODO[modo];
+  document.documentElement.style.setProperty("--ojo", col);
+  if (E.mirada) { mirar = E.mirada; tMirar = performance.now(); }
+  // frases
+  const fr = E.frases;
+  if (fr.length && fr[fr.length - 1].id !== ultimaFrase) {
+    const f = fr[fr.length - 1]; ultimaFrase = f.id;
+    const el = $("frase"); el.textContent = f.texto; el.classList.remove("nueva"); void el.offsetWidth; el.classList.add("nueva");
+  }
+  if ($("voz").checked && "speechSynthesis" in window) {
+    for (const f of fr) if (f.id > dijo) { if (dijo) hablar(f.texto); dijo = f.id; }
+  } else if (fr.length) dijo = fr[fr.length - 1].id;
+  // listas
+  const cuenta = {};
+  for (const p of E.personas) cuenta["persona"] = (cuenta["persona"] || 0) + 1;
+  for (const o of E.objs) if (o.c >= 0.35) cuenta[o.et] = (cuenta[o.et] || 0) + 1;
+  $("ahora").innerHTML = Object.entries(cuenta).map(([k, n]) => `<li><span>${esc(k)}</span><span>${n}</span></li>`).join("") || "<li><span>nada todavía</span></li>";
+  $("memoria").innerHTML = E.memoria.map(o => `<li><span>${esc(o.et)}${o.n > 1 ? " ×" + o.n : ""}</span><span>${hace(o.hace_s)}</span></li>`).join("") || "<li><span>vacía</span></li>";
+  $("pose").textContent = E.pose ? `x ${E.pose[0].toFixed(2)} m · y ${E.pose[1].toFixed(2)} m · ${Math.round(E.pose[2] * 180 / Math.PI)}°` + (E.imu === false ? " · sin brújula" : E.imu ? " · con brújula" : "") : "sin odometría";
+  $("detalle").textContent = E.personas.length ? E.personas.map(p => `#${p.id} a ${p.dist ?? "?"} m`).join(" · ") : "";
+  if (control) {
+    for (const b of $("modos").children) b.classList.toggle("on", b.dataset.m === modo);
+    if (document.activeElement !== $("vmax")) { $("vmax").value = E.vmax; }
+    $("vmaxT").textContent = (+$("vmax").value).toFixed(2);
+    $("gestos").checked = E.gestos_mueven;
+    $("modelos").textContent = "Modelos: " + Object.entries(E.modelos).map(([k, v]) => `${k}: ${v}`).join(" · ") + (E.piso ? " · piso calibrado" : " · piso SIN calibrar");
+  }
+  mapa();
+  if (!img) dibujar();
+}
+
+function dibujar() {
+  const cv = $("lienzo"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  if (img) g.drawImage(img, 0, 0, W, H); else { g.fillStyle = "#000"; g.fillRect(0, 0, W, H); }
+  if (!E) return;
+  g.lineWidth = 3; g.font = "600 22px system-ui";
+  const caja = (b, color, texto) => {
+    const [x1, y1, x2, y2] = [b[0] * W, b[1] * H, b[2] * W, b[3] * H];
+    g.strokeStyle = color; g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const tw = g.measureText(texto).width + 12; g.fillStyle = color; g.fillRect(x1, Math.max(0, y1 - 28), tw, 28);
+    g.fillStyle = "#000"; g.fillText(texto, x1 + 6, Math.max(20, y1 - 7));
+  };
+  for (const o of E.objs) if (o.c >= 0.35) caja(o.b, o.f === "lab" ? "#ffb13b" : "#c9d6e6", `${o.et} ${Math.round(o.c * 100)}%`);
+  for (const p of E.personas) {
+    const obj = p.id === E.objetivo, col = obj ? "#3ddc84" : "#3ad1ff";
+    caja(p.b, col, `persona #${p.id}${p.dist != null ? " · " + p.dist + " m" : ""}`);
+    g.strokeStyle = col; g.lineWidth = 3;
+    for (const [a, b] of ESQ) { const A = p.kp[a], B = p.kp[b]; if (A[2] > .4 && B[2] > .4) { g.beginPath(); g.moveTo(A[0] * W, A[1] * H); g.lineTo(B[0] * W, B[1] * H); g.stroke(); } }
+  }
+  if (E.seg.obst != null) { g.fillStyle = "rgba(255,77,94,.85)"; g.fillRect(W * .3, H - 36, W * .4, 36); g.fillStyle = "#fff"; g.fillText(`obstáculo a ${E.seg.obst} m`, W * .3 + 10, H - 10); }
+}
+
+function mapa() {
+  const cv = $("mapa"), g = cv.getContext("2d"), N = cv.width;
+  g.fillStyle = "#05070a"; g.fillRect(0, 0, N, N);
+  const pts = [...E.rastro, ...E.ruta, ...E.memoria.filter(o => o.x != null).map(o => [o.x, o.y])];
+  if (E.pose) pts.push(E.pose);
+  let cx = 0, cy = 0, r = 1.5;
+  if (pts.length) {
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    cx = (Math.min(...xs) + Math.max(...xs)) / 2; cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    r = Math.max(1.5, (Math.max(...xs) - Math.min(...xs)) / 2 + .5, (Math.max(...ys) - Math.min(...ys)) / 2 + .5);
+  }
+  const k = N / 2 / r, S = (x, y) => [N / 2 - (y - cy) * k, N / 2 - (x - cx) * k];   // x hacia arriba, y a la izquierda
+  g.strokeStyle = "#121a24"; g.lineWidth = 1;
+  for (let m = Math.floor(cx - r); m <= cx + r; m += .5) { const [, sy] = S(m, 0); g.beginPath(); g.moveTo(0, sy); g.lineTo(N, sy); g.stroke(); }
+  for (let m = Math.floor(cy - r); m <= cy + r; m += .5) { const [sx] = S(0, m); g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, N); g.stroke(); }
+  g.strokeStyle = "#3ad1ff88"; g.lineWidth = 3; g.beginPath();
+  E.rastro.forEach((p, i) => { const [x, y] = S(p[0], p[1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  g.font = "600 18px system-ui";
+  E.ruta.forEach((p, i) => { const [x, y] = S(p[0], p[1]); g.fillStyle = i === E.i_ruta && E.modo === "ronda" ? "#3ddc84" : "#a98bff"; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); g.fillStyle = "#000"; g.fillText(i + 1, x - 5, y + 6); });
+  for (const o of E.memoria) if (o.x != null) { const [x, y] = S(o.x, o.y); g.fillStyle = "#ffb13b"; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.fillStyle = "#e6edf5"; g.fillText(o.et, x + 9, y + 6); }
+  if (E.pose) {
+    const [x, y] = S(E.pose[0], E.pose[1]), th = E.pose[2];
+    g.save(); g.translate(x, y); g.rotate(-th); g.fillStyle = "#3ddc84";
+    g.beginPath(); g.moveTo(0, -18); g.lineTo(11, 12); g.lineTo(-11, 12); g.closePath(); g.fill(); g.restore();
+  }
+}
+
+// el ojo: mira a la persona, parpadea y se mueve un poco solo cuando no ve a nadie
+function vivir(t) {
+  let [mx, my] = mirar;
+  if (performance.now() - tMirar > 1500) { mx = 0.5 + 0.18 * Math.sin(t / 2300); my = 0.5 + 0.08 * Math.sin(t / 3100); }
+  $("iris").style.transform = `translate(${(mx - 0.5) * 70}px, ${(my - 0.5) * 50}px)`;
+  requestAnimationFrame(vivir);
+}
+requestAnimationFrame(vivir);
+(function parpadear() {
+  $("parpado").style.transform = "scaleY(.06)";
+  setTimeout(() => $("parpado").style.transform = "", 110);
+  setTimeout(parpadear, 2500 + Math.random() * 4000);
+})();
+
+function hablar(t) {
+  const u = new SpeechSynthesisUtterance(t); u.lang = "es-MX"; u.rate = 1.02;
+  const v = speechSynthesis.getVoices().find(v => v.lang.startsWith("es-MX")) || speechSynthesis.getVoices().find(v => v.lang.startsWith("es"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hace = s => s < 5 ? "ahorita" : s < 60 ? `hace ${s} s` : s < 3600 ? `hace ${Math.floor(s / 60)} min` : `hace ${Math.floor(s / 3600)} h`;
+
+for (const [m, t] of MODOS) { const b = document.createElement("button"); b.textContent = t; b.dataset.m = m; b.onclick = () => enviar({ accion: "modo", valor: m }); $("modos").appendChild(b); }
+$("stop").onclick = () => enviar({ accion: "stop" });
+document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => {
+  if (b.dataset.a === "olvidar" && !confirm("¿Borrar todo lo que Lumina recuerda?")) return;
+  enviar({ accion: b.dataset.a });
+});
+$("gestos").onchange = () => enviar({ accion: "gestos", valor: $("gestos").checked });
+$("vmax").oninput = () => { $("vmaxT").textContent = (+$("vmax").value).toFixed(2); };
+$("vmax").onchange = () => enviar({ accion: "vmax", valor: +$("vmax").value });
+$("bPreg").onclick = () => { enviar({ accion: "pregunta", texto: $("preg").value }); $("preg").value = ""; };
+$("preg").onkeydown = e => e.key === "Enter" && $("bPreg").onclick();
+$("bDice").onclick = () => { enviar({ accion: "decir", texto: $("dice").value }); $("dice").value = ""; };
+$("bEsc").onclick = () => enviar({ accion: "odo_escala", escala: +$("esc").value, escala_giro: +$("escG").value });
+$("bCod").onclick = () => enviar({ accion: "codigo", c: $("cod").value });
+document.addEventListener("keydown", e => { if (e.key === " " && control && document.activeElement.tagName !== "INPUT") { e.preventDefault(); enviar({ accion: "stop" }); } });
+conectar();
+</script>
+</body>
+</html>

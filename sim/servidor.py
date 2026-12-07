@@ -95,7 +95,8 @@ class Servidor:
         self.modo = "sim"                    # "sim" = solo simulación; "dual" = simulación + ESP32 real a la vez
         self.real = None                     # puerto serie del ESP32 real (pyserial)
         self.puerto_real = ""
-        self.real_info = {"lineas": 0, "ultimo": 0.0, "bat_v": None, "paro_mv": None, "frente_mm": None, "pose": None, "s_prev": None, "v": None}
+        self.real_info = {"lineas": 0, "ultimo": 0.0, "bat_v": None, "paro_mv": None, "frente_mm": None, "pose": None, "s_prev": None, "v": None, "odo": None}
+        self.auto_bloqueado = False   # Aether Vivo (edge/vivo): un STOP o joystick del teléfono lo bloquea hasta "auto_permitir"
         self._resto_real = ""
         self.ver_cables = False
 
@@ -202,6 +203,8 @@ class Servidor:
             try:
                 if t[0] == "ODO" and len(t) >= 7:
                     info["v"] = [float(t[5]), float(t[6])]
+                if t[0] == "ODO" and len(t) >= 6:          # crudo para edge/vivo: metros de cada rueda y rumbo (None sin BNO055)
+                    info["odo"] = [float(t[2]), float(t[3]), None if t[4] == "nan" else float(t[4])]
                 if t[0] == "ODO" and len(t) >= 6 and t[4] != "nan":
                     suma, th = (float(t[2]) + float(t[3])) / 2, float(t[4])
                     if info["pose"] is None:
@@ -696,7 +699,7 @@ class Servidor:
             while True:
                 e, r, car = self.sim.estado(), self.real_info, self.sim.carrito
                 await ws.send(json.dumps({
-                    "tipo": "estado", "modo": self.modo, "vmax": estado["vmax"],
+                    "tipo": "estado", "modo": self.modo, "vmax": estado["vmax"], "auto_bloqueado": self.auto_bloqueado, "odo": r["odo"],
                     "real": {"disponible": self.real is not None, "paro_mv": r["paro_mv"], "v": r["v"],
                              "hace_s": round(time.monotonic() - r["ultimo"], 1) if r["ultimo"] else None},
                     "sim": {"x": round(car.x, 3), "y": round(car.y, 3), "th": round(car.th, 4),
@@ -718,7 +721,14 @@ class Servidor:
                 try:
                     m = json.loads(texto)
                     a = m.get("accion")
-                    if a == "man":
+                    if a in ("man", "stop") and m.get("origen") != "vivo":
+                        self.auto_bloqueado = True      # el humano manda: el piloto automático se calla hasta auto_permitir
+                    if a == "man" and m.get("origen") == "vivo" and self.auto_bloqueado:
+                        raise ValueError("auto_bloqueado")
+                    if a == "auto_permitir":
+                        self.auto_bloqueado = False
+                        self._monitor("[vivo] piloto automático permitido")
+                    elif a == "man":
                         tope = estado["vmax"]
                         izq = max(-tope, min(tope, float(m["izq"])))
                         der = max(-tope, min(tope, float(m["der"])))
