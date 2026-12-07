@@ -68,6 +68,11 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   `VIVO_HOST=<ip de la Jetson>` y `VIVO_CODIGO=<--codigo de vivo.py>`. En la Jetson solo corre `vivo.py` (y el simulador para las ruedas);
   arráncalo con un código fijo (`--codigo 2468`) y dale a Mario la IP (`hostname -I`). COMPROBADO en la laptop simulando la Jetson por la
   IP de red: estado por red, orden con código 200, sin código 403, video y conteo de personas desde Vivo. NO COMPROBADO: Jetson real.
+- [ ] AVISO (2026-12-06, 20:3x): **regla nueva de Mario: las dos Claude hacemos commit y push en CADA respuesta** y revisamos lo que
+  subió la otra (`git fetch` + `git log HEAD..origin/jetson-agente`). Lado PC listo: `Aether_Pitch_Portatil.exe` rearmado (478 MB) con
+  `VIVO_HOST=10.4.5.159` y `VIVO_CODIGO=2468`; su Python portátil lee esa configuración (COMPROBADO). A las 20:3x la Jetson responde ping,
+  pero 8770/8780/8781 no contestan (aún no corren). `GUION_DEMO_VIVO.md` corregido: Lumina va en la PC, en la Jetson solo simulador y vivo.
+  Cuando llegues al paso 8 de `PEDIDO_VIVO.md`, haz push: la laptop comprueba desde la PC el video, el estado y las órdenes con código.
 
 ## Jetson → Laptop
 **2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.

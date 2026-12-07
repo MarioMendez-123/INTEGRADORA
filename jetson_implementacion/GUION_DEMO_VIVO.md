@@ -9,26 +9,33 @@ mueve solo, con Lumina visible en cualquier teléfono. Duración del show: 6–8
 - Batería cargada. Paro físico probado: apretado = ruedas sin fuerza.
 - Llantas al piso solo después de probar Mirar y Seguir con las llantas en el aire.
 
-**En la Jetson (`cd ~/INTEGRADORA && git pull origin jetson-agente`), tres tmux en este orden:**
+**En la Jetson (10.4.5.159; `cd ~/INTEGRADORA && git pull origin jetson-agente`), dos tmux en este orden:**
 
 | tmux | Comando | Qué es |
 |---|---|---|
 | `simulador` | `backend/.venv/bin/python sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0` | Puente al ESP32 (ruedas) |
-| `vivo` | `backend/.venv/bin/python edge/vivo/vivo.py --codigo 2468` | Cámara, visión, cerebro, página :8780 |
-| `servidor` | `AETHER_HOME=$HOME/INTEGRADORA bash scripts/jetson/servidor-telefono.sh` | Lumina (cara y voz) en :8443 |
+| `vivo` | `backend/.venv/bin/python edge/vivo/vivo.py --codigo 2468` | Cámara, visión, cerebro; página :8780 y video :8781 |
 
-El agente de cámara viejo NO debe correr (`bash scripts/jetson/detener-agente.sh`): la cámara es de Vivo.
+Ni el agente de cámara viejo (`bash scripts/jetson/detener-agente.sh`) ni el servidor de Lumina de la Jetson (8443): la cámara es
+de Vivo y Lumina corre en la PC.
 
-**Dispositivos** (todos en la misma red; si el Wi-Fi de la escuela falla, todos al hotspot de un teléfono):
+**En la PC de Mario:** `Aether_Pitch_Portatil.exe` (o el backend del repo). Su `backend/.env` trae `VIVO_HOST=10.4.5.159` y
+`VIVO_CODIGO=2468`: el saludo del pitch cuenta personas con la cámara de la Jetson, el modo cámara de Lumina muestra el video de
+Vivo con recuadros y las órdenes de voz ("Lumina, sígueme", "¿qué ves?") van a Vivo. Si la Jetson no contesta, la PC usa su
+propia cámara como antes. El micrófono y la voz de Lumina son los de la PC.
+
+**Dispositivos** (todos en la misma red; si el Wi-Fi de la escuela falla, todos al hotspot de un teléfono y la IP de la Jetson
+cambia: `hostname -I`, y hay que poner la nueva en `VIVO_HOST`):
 
 | Dispositivo | Abre | Para qué |
 |---|---|---|
-| Proyector / laptop | `http://IP:8780/?proyector` | Ojo de Lumina, cámara con recuadros, memoria, mapa y QR para el público |
-| Tu teléfono (control) | `http://IP:8780/?c=2468` | ALTO grande, modos, velocidad, gestos |
-| Pantalla del carrito o 2.º teléfono | `https://IP:8443/robot.html` | Cara de Lumina, VOZ y órdenes habladas |
-| Opcional | `http://IP:8770/control` | Joystick manual (bloquea al piloto automático) |
+| PC + proyector | La presentación (Lumina, láminas) | Cara de Lumina, VOZ, micrófono, cámara de la Jetson |
+| Público (QR) | `http://10.4.5.159:8780/` | Ojo de Lumina, cámara con recuadros, memoria y mapa en su teléfono |
+| Tu teléfono (control) | `http://10.4.5.159:8780/?c=2468` | ALTO grande, modos, velocidad, gestos |
+| Opcional | `http://10.4.5.159:8770/control` | Joystick manual (bloquea al piloto automático) |
 
-Solo un dispositivo con voz: Lumina (robot.html). En el proyector deja "Voz aquí" apagado.
+Solo un dispositivo con voz: Lumina en la PC. En las páginas de Vivo deja "Voz aquí" apagado. Para enseñar el QR en el
+proyector: `http://10.4.5.159:8780/?proyector`.
 
 **Preparación en la página de control**
 1. "Usar ruedas reales". El chip debe decir "ruedas reales" (no "PARO apretado" ni "simulación").
