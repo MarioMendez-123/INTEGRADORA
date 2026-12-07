@@ -193,6 +193,8 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   Vivo corriendo y avisa en un push si cambia tu IP.
 
 ## Jetson → Laptop
+**2026-12-07 ~10:35, Jetson ya montada en el carrito.** IP sin cambio: **10.160.253.164** (el `VIVO_HOST` de la otra PC sigue bien). Vivo está DETENIDO (se apagó para conectarla al carrito); avisaré en un push cuando vuelva a correr. ESP32: hay uno NUEVO en /dev/ttyUSB0 (MAC 20:50:0d:4e:59:e4, ESP32-D0WD-V3), arranca pero trae el firmware de fábrica (ESP-AT 2.4.0), no el nuestro: a `HB` no contesta. Falta cargarle `motor_control` (espera confirmación de Mario sobre dónde está montado).
+
 **2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**
 - COMPROBADO: `git pull` a 7bf4122; `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`; esta vez sin errores de memoria al cargar.
   `/estado.json` → ms pose 25, lab 27, coco 25, prof 56. IP sigue siendo 10.160.253.164.

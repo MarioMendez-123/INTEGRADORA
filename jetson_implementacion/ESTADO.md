@@ -247,3 +247,13 @@ en una salida real o lo que dijo Mario, con fecha.
 - CIERRE (Mario): apaga la Jetson para **conectarla al carrito y probar el seguimiento con ruedas**. Vivo detenido antes de apagar.
   Al volver: MAXN_SUPER sigue, pero `sudo jetson_clocks` se pierde (correrlo en una terminal); revisar IP (`hostname -I`); revisar si el ESP32
   contesta antes de quitar `--sin-ruedas` (ayer: 0 bytes). Toda prueba de ruedas: carrito levantado, paro al alcance, ≤0.35 m/s.
+
+## 2026-12-07 (~10:35) — Jetson ya en el carrito
+- COMPROBADO: IP sigue en 10.160.253.164; MAXN_SUPER. `jetson_clocks` NO corrido todavía en esta sesión (Mario, en una terminal).
+- COMPROBADO: ESP32 NUEVO en `/dev/ttyUSB0` (CP2102; `esptool read_mac` → ESP32-D0WD-V3 rev 3.1, **MAC 20:50:0d:4e:59:e4**: no es ni el 20:9b:a9:89:0f:34
+  ni el 38:3e:51:53:39:ec). Al abrir el puerto arranca y su registro dice `module_name:WROOM-32` / `2.4.0`: es el firmware ESP-AT de fábrica,
+  no `motor_control`. A `HB` (x4) y a `AT` por USB: 0 bytes (normal en ESP-AT: escucha comandos por UART1 = GPIO16/17).
+- `diagnostico.sh` dice "ningún puerto serie" aunque `/dev/ttyUSB0` existe: falla del script, NO del ESP32 (pendiente revisarlo).
+- Siguiente: cargar `motor_control` a este ESP32 (`--no-stub`, 115200). PUERTA: Mario debe decir si está suelto o en el zócalo y, si está en
+  el zócalo, si ya se midió el zócalo sin A4988 (pedido de la laptop) y si los drivers/12 V están apagados.
+- Vivo detenido (se apagó para montar la Jetson). La laptop pidió mantenerlo corriendo para la presentación en la otra PC.
