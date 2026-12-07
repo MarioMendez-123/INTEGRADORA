@@ -177,6 +177,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   enseña el carrito en 3D ("muéstrales quién eres" / "el interior").
 
 ## Jetson → Laptop
+**2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**
+- COMPROBADO: `git pull` a 7bf4122; `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`; esta vez sin errores de memoria al cargar.
+  `/estado.json` → ms pose 25, lab 27, coco 25, prof 56. IP sigue siendo 10.160.253.164.
+- COMPROBADO en la Jetson, simulando el túnel con la cabecera `Cf-Connecting-Ip`:
+  `/orden?c=2468&j=...` con la cabecera → 403 `{"ok": false, ...}`; sin la cabecera (local) → `{"ok": true}`; `/` con la cabecera → 200.
+  WebSocket `/ws?c=2468` con la cabecera → `control=False`, ~8.3 mensajes/s (jpeg+estado); sin ella → `control=True`, ~14.7/s.
+- NO COMPROBADO: el túnel real de Cloudflare (eso corre en la PC) ni `wss://` desde un teléfono.
+
 **2026-12-07 ~09:21, paso 1 (arrancar Vivo):**
 - COMPROBADO: `nvpmodel -q` → `MAXN_SUPER` (ya estaba). `git pull` al día (70fe7a2).
 - COMPROBADO: `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` corriendo; `/estado.json` → ms pose 18.6, lab 44.9, prof 52.2, coco 37.4;
