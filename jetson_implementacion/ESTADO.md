@@ -257,3 +257,11 @@ en una salida real o lo que dijo Mario, con fecha.
 - Siguiente: cargar `motor_control` a este ESP32 (`--no-stub`, 115200). PUERTA: Mario debe decir si está suelto o en el zócalo y, si está en
   el zócalo, si ya se midió el zócalo sin A4988 (pedido de la laptop) y si los drivers/12 V están apagados.
 - Vivo detenido (se apagó para montar la Jetson). La laptop pidió mantenerlo corriendo para la presentación en la otra PC.
+- (~10:37) Mario: "ya está puesto y todo está bien, carga el programa" (ESP32 en el zócalo; zócalo y 12 V: dicho por Mario, NO medido por Claude).
+- COMPROBADO: `PLATFORMIO_UPLOAD_FLAGS="--no-stub" pio run -e esp32dev -t upload --upload-port /dev/ttyUSB0` → MAC 20:50:0d:4e:59:e4, "Hash of data
+  verified" x4, SUCCESS. Lectura de 6 s mandando solo `HB`: `ODO ... 0.0000 0.0000`, `MOT 0 0 1`, `RNG 8190 8190 8190 8190` (los VL53L0X no leen),
+  `TWR -1 -1 0 0 0 -1`, `PWR 1146 2070` (paro ~2 V = suelto, como el 5-dic; batería 1146 mV: lectura rara, NO comprobado si el divisor de
+  GPIO39 está conectado o si los 12 V están en el ESP32). Antes llegaron ~3 KB ilegibles (igual que el 6-dic; no se vio el mensaje de arranque).
+- COMPROBADO: vivo reiniciado ~10:38 con `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`. Un `CUBLAS_STATUS_ALLOC_FAILED` al cargar
+  (falta de memoria de GPU; Firefox ocupa ~1.5 GB) y se recuperó solo: `/estado.json` → 14.8 fps, pose/coco/lab/prof cargados, modo quieto.
+- Siguiente: prueba de ruedas (PUERTA: carrito levantado, paro en la mano) y luego quitar `--sin-ruedas` a vivo.
