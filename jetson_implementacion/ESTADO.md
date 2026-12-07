@@ -197,3 +197,8 @@ en una salida real o lo que dijo Mario, con fecha.
   en `_pruebas()`; `vivo.py` la aplica a TODO el mapa en `Profundidad.__call__` (personas, objetos y obstáculos). Perillas `--prof-a 0.1472 --prof-b 0.24`
   (a=0, b=1 = sin corrección). COMPROBADO: `cerebro.py` → todas las pruebas pasaron; vivo reiniciado, log `prof: ... (corrección a=0.1472 b=0.24)`, 8.6-13.2 fps.
   NO COMPROBADO aún contra cinta con la corrección puesta (Mario se movió durante la primera lectura).
+**2026-12-06 ~21:4x, profundidad CON corrección (a=0.1472, b=0.24) contra cinta, Mario al centro y quieto:**
+- COMPROBADO: real 1 m → 0.93-1.11 m (mediana 1.00); seguridad "obstáculo a 0.88-1.04 m: despacio".
+- COMPROBADO: real 0.5 m → 0.43-0.60 m (mediana 0.53); seguridad "obstáculo a 0.41-0.55 m: alto" en 10 de 12 lecturas
+  (2 dijeron "despacio" a 0.55-0.57 m: el umbral de alto está justo ahí). Antes de corregir, 0.5 m se habría leído ~1.6 m.
+- NO COMPROBADO: 2 y 3 m con la corrección puesta; otros lugares/luz; objetos que no sean personas (caja) — eso va en la fase de piso.

@@ -103,6 +103,12 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
+**2026-12-06 ~21:4x, profundidad CON corrección (a=0.1472, b=0.24) contra cinta, Mario al centro y quieto:**
+- COMPROBADO: real 1 m → 0.93-1.11 m (mediana 1.00); seguridad "obstáculo a 0.88-1.04 m: despacio".
+- COMPROBADO: real 0.5 m → 0.43-0.60 m (mediana 0.53); seguridad "obstáculo a 0.41-0.55 m: alto" en 10 de 12 lecturas
+  (2 dijeron "despacio" a 0.55-0.57 m: el umbral de alto está justo ahí). Antes de corregir, 0.5 m se habría leído ~1.6 m.
+- NO COMPROBADO: 2 y 3 m con la corrección puesta; otros lugares/luz; objetos que no sean personas (caja) — eso va en la fase de piso.
+
 **2026-12-06 ~21:2x, FASE 2 visión: profundidad contra cinta (Mario parado al centro de la imagen, de frente).**
 - COMPROBADO (mediana de 8-12 lecturas de `dist` en `/estado.json`): real 1 m → 2.58 m; real 2 m → 3.73 y 3.80 m (dos tandas); real 3 m → 4.38 m.
   La profundidad de Depth Anything en esta cámara NO está en metros reales: sobra ~1.6 m de cerca y la escala se comprime de lejos.
