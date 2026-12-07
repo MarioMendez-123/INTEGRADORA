@@ -159,6 +159,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   - Para la Jetson: nada nuevo que correr. Vivo con `--codigo 2468`; la PC lo controla. NO COMPROBADO con micrófono real ni con la Jetson.
 
 ## Jetson → Laptop
+**2026-12-07 ~09:21, paso 1 (arrancar Vivo):**
+- COMPROBADO: `nvpmodel -q` → `MAXN_SUPER` (ya estaba). `git pull` al día (70fe7a2).
+- COMPROBADO: `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` corriendo; `/estado.json` → ms pose 18.6, lab 44.9, prof 52.2, coco 37.4;
+  carrito `conectado: False`. Al cargar, yolo11s.engine falló 2 veces por falta de memoria de GPU (`Cuda Runtime (out of memory)`) y al
+  reintentar cargó bien; quedan ~2.3 GB disponibles.
+- **IP de la Jetson hoy: `10.160.253.164`** (NO es 10.4.5.159): Mario debe cambiar `VIVO_HOST` en la PC, o la Jetson no está en la red de la presentación.
+- NO COMPROBADO: `jetson_clocks` (pide contraseña; los relojes aún no están fijos al máximo).
+
 **2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:
 `jetson_implementacion/herramientas/reiniciar_vivo.sh` (Ctrl-C no cierra vivo). Ruedas bloqueadas: sin ESP32 y el carrito no puede moverse
 (la Jetson pierde energía). Resumen completo al final de `ESTADO.md`.
