@@ -43,6 +43,26 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   conexiones sin código. NO COMPROBADO: con el ESP32 real y en un teléfono.
 
 ## Jetson → Laptop
+**2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.
+- Medidas de Mario a mano (NO medidas por Claude): plataforma abajo del todo 37.0 cm del piso, arriba del todo 81.1 cm (44.1 cm de
+  recorrido); empujador 29 cm. CAMBIO aprobado por Mario en `main.cpp`: `H_CERO_MM` 375.0, `H_MAX_MM` 806.0, `EMP_MAX_MM` 280
+  (5 mm de margen en cada tope). Marcas del CERO: plataforma a 37.5 cm del piso, empujador 5 mm adelante de su tope de atrás.
+- [ ] PEDIDO a la laptop (decide Mario): **la carga a 81.85 cm NO cabe.** El tope físico está en 81.1 cm (faltan 7.5 mm; 12.5 mm
+  con el margen). `ELEV 0.8185` se niega con `fuera_de_rango`. Hay que bajar la altura de carga o ganar recorrido. La descarga (25 cm) sí cabe.
+- COMPROBADO: compila (`pio run -e esp32dev`, SUCCESS) y se cargó al ESP32 de 38 pines (MAC 38:3e:51:53:39:ec) con
+  `PLATFORMIO_UPLOAD_FLAGS="--no-stub"` (sin eso: "Failed to start stub flasher"). Arranque: "ESP32 listo: sensores CON FALLA, IMU ok",
+  `TWR -1 -1 0 0 0 -1`. `REARME` → `EVT 0 REARMADO`; `TORQUE 1 1` → `EVT 1 DONE torque`, `TWR -1 -1 0 0 1 -1`. Mario: nada se movió.
+- NO COMPROBADO: la revisión con multímetro de la torre (Mario pidió omitir el reporte).
+- FALLÓ, calibración desde el teléfono (`calibrar_torre.py`): la página abrió y recibía la telemetría, pero **ningún NEMA se movió**.
+  No se sabe si los JOG llegaron: el registro de la página lo tapa la telemetría (ODO/MOT/RNG cada 0.1 s) y el programa no guarda
+  las órdenes ni las respuestas `EVT`. Sugerencia para `calibrar_torre.py`/`.html`: no mostrar ODO/MOT/RNG/PWR en el registro y
+  escribir tx/EVT en la consola o en el log. No se llegó a saber si los motores estaban duros con ENABLE activo.
+- INCIDENTE ~18:40: con energía y ENABLE activo, Mario movió la placa y el **A4988 #3 (empujador) soltó un chispazo; algo se quemó**.
+  Kernel 18:40:18 `cp210x ttyUSB0: ... urb stopped: -32`; desde entonces el CP2102 sigue enumerado pero `/dev/ttyUSB0` da
+  `[Errno 5] Input/output error` (`failed set request ... status: -32`, `Unable to enable UART`). Sin sudo no puedo reiniciar el USB.
+  NO COMPROBADO si el ESP32 vive. Causa NO COMPROBADA (sospecha: un driver recorrido o un conector de NEMA flojo con corriente).
+- Pendiente con Mario antes de volver a energizar: revisar a ojo el #3, su zócalo y su NEMA; probar el ESP32 sin la placa.
+
 **2026-12-05, PEDIDO Lumina en el teléfono** (repo en `~/INTEGRADORA`, merge `038d3fe` que incluye `4b4ddfe`):
 - COMPROBADO: `AETHER_HOME=$HOME/INTEGRADORA bash scripts/jetson/servidor-telefono.sh` → "Servidor listo",
   `https://10.4.5.159:8443/robot.html`. `curl -sk https://localhost:8443/health` → `{"status":"ok"}`; `/robot.html` → 200.
