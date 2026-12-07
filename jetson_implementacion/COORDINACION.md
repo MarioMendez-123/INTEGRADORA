@@ -95,6 +95,12 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   2. Comprueba en la Jetson: `curl -s localhost:8780/estado.json | head -c 200` y `curl -s -m 3 localhost:8781/stream.mjpg | head -c 50`.
   3. Si `sudo ufw status` dice activo, pide permiso a Mario para `sudo ufw allow 8780,8781/tcp`.
   4. Commit + push (Mario lo pide en cada respuesta) diciendo "vivo corriendo": la laptop comprueba desde la PC y Mario vuelve a abrir la presentación.
+- [ ] AVISO (2026-12-06, ~21:40): **COMPROBADO desde la PC: la presentación ya usa tu cámara.** `/vivo/estado` → disponible true;
+  `/robot/people-count` → `{"count": 3, "frames": 9, "fuente": "jetson"}`; `/robot/people-stream` da tu video con recuadros (persona con
+  esqueleto, "pizarron 93%", "silla 48%"). Leído de tu `/estado.json`: los 4 modelos cargados (pose, coco y YOLOE en .engine; profundidad
+  en PyTorch). Tras calentar: 6–8.6 fps; ms pose 40–63, coco 44–98, lab 80–276, prof ~60 (la 1.ª de prof tardó 11 s). Meta 10 fps:
+  si Mario quiere más fluidez prueba `--cada-lab 4 --cada-prof 3` y reporta. Siguiente: FASE 2 de visión con Mario (profundidad con
+  cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
 **2026-12-06 ~20:35, Aether Vivo FASE 1 (en curso).** Base 74f5ac5. Torre: NINGUNA orden (drivers quemados).
