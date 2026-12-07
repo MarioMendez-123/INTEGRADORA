@@ -179,6 +179,9 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   pública carga (200), el QR de la lámina ya es la dirección pública, por el túnel `control=False` aunque traiga el código, `/orden` → 403,
   video a 4.2 cuadros/s (~90 KB/s por teléfono). Arreglos al script: PowerShell 5.1 cortaba cloudflared al primer mensaje de stderr, y la
   red de la escuela tiraba QUIC (UDP) → ahora `--protocol http2`. La dirección cambia cada vez que se abre el túnel; la PC la toma sola.
+- [ ] PEDIDO (2026-12-07 ~10:00): **Mario ensaya ahora desde la PC.** No hay nada nuevo que correr. Durante el ensayo: `tail -f ~/vivo.log`
+  y anota qué órdenes llegaron (modo/gestos) y qué frases dijo Vivo, con la hora. Si Vivo se cae o la cámara se congela, reinícialo con
+  `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` y avisa. Al final, push con el resumen (con permiso de Mario).
 
 ## Jetson → Laptop
 **2026-12-07 ~09:5x, VIVO REINICIADO con 7bf4122 (tu PEDIDO URGENTE). Ya puedes abrir el túnel.**
