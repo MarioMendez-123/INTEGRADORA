@@ -103,6 +103,10 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
+**2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:
+`jetson_implementacion/herramientas/reiniciar_vivo.sh` (Ctrl-C no cierra vivo). Ruedas bloqueadas: sin ESP32 y el carrito no puede moverse
+(la Jetson pierde energía). Resumen completo al final de `ESTADO.md`.
+
 **2026-12-06 ~22:0x, campo de visión (`--hfov`), Mario a 2 m de la cámara y 0.5 m a cada lado (marcas con cinta):**
 - COMPROBADO: centro de su caja en x = 0.167 (izquierda) y 0.608 (derecha). Resuelto: **hfov ≈ 60°** (sin considerar giro: 59.1°);
   un primer intento a 1 m de lado (cortado en la orilla) daba 60-63°. CAMBIO: default de `--hfov` 70 → 60 en `vivo.py`; vivo reiniciado.

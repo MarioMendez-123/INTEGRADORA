@@ -224,3 +224,13 @@ en una salida real o lo que dijo Mario, con fecha.
   respecto al eje del carrito; si es la cámara, "Mirar"/"Seguir" dejarían a la persona ~7° de lado. Revisar en la fase de ruedas.
 - Visto: en las orillas de la imagen la profundidad marca de menos (persona a ~2.24 m real → 1.54-1.73 m).
 - Mario: el carrito NO se puede mover (la Jetson pierde energía: está conectada a cosas que no son la pila). Objetos de cerca: NO COMPROBADO.
+
+## 2026-12-06 ~22:1x — CIERRE de la sesión (Mario: "paramos por aquí")
+- Corriendo en la Jetson: tmux `vivo` (`vivo.py --codigo 2468 --sin-ruedas --cada-lab 4 --cada-prof 3`, ~11-12 fps, 4 modelos) y tmux `simulador`
+  (`--esp32 /dev/ttyUSB0 --host 0.0.0.0`, sin ESP32). MAXN_SUPER + jetson_clocks (se pierden al reiniciar la Jetson: volver a correrlos con sudo).
+- Para reiniciar vivo: `bash jetson_implementacion/herramientas/reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3` (log en `~/vivo.log`).
+- Modelos en `edge/vivo/modelos/` (no se suben): pose, yolo11s y YOLOE (25 clases) en TensorRT FP16; profundidad en PyTorch con corrección a=0.1472 b=0.24.
+- Hecho hoy (COMPROBADO): entorno, export, vivo en red (la PC toma la cámara), profundidad corregida (0.5 m→0.53, 1 m→1.00), gestos, objetos, hfov 60°.
+- BLOQUEADO: Fases de ruedas (aire, piso, odometría). Sin ESP32 que conteste (0 bytes; probablemente dañado por el chispazo, NO COMPROBADO) y el carrito
+  no se puede mover sin que la Jetson pierda energía (dicho por Mario). Antes de montar otro ESP32: medir el zócalo sin A4988 (pedido de la laptop).
+- Pendiente de visión: objetos de cerca (taladro, banda, bolsa, bote, puerta); revisar si la cámara está ~7° girada respecto al eje del carrito.
