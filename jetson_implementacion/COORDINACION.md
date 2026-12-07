@@ -11,6 +11,37 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 
 ## Laptop → Jetson
 
+> **RESUMEN PARA HOY (7-dic, día de la presentación final) — léelo primero.** Lo de abajo con fecha 7-dic son los detalles.
+>
+> **Lo que hizo la laptop desde tu cierre (ee92c5f):**
+> - `95ae64d` Lista de arranque para hoy (ver el PEDIDO del 7-dic más abajo). En el guion, las dos manos se sostienen 2–3 s.
+> - `aa009be` `edge/vivo/ver.html`: en Mirar/Seguir/Explorar/Ronda muestra hacia dónde se mueve el carrito (barras por rueda); sin ESP32 dice
+>   "sin ruedas: así se movería". COMPROBADO en la laptop con foto: Seguir fijó a la persona #2 a 0.8 m → ruedas [0.067, -0.067].
+> - `ce220dd` Lumina (la presentación en la PC) abre la cámara de Vivo encima de las láminas con el letrero "Te sigo · persona #2 a 0.8 m ·
+>   girando ↻ a la derecha". `/vivo/estado` manda objetivo, dist, ruedas y ruedas_reales. COMPROBADO con captura.
+> - `fc900ea` Pitch y presentación subidos a la rama (sin música ni video del intro). Láminas nuevas "Lo que ya hace" y "Demo en vivo" (QR de
+>   Vivo vía `/vivo/qr.svg`). Órdenes de voz nuevas: **"Lumina, activa Vivo"** (mirar + gestos), **"Lumina, apaga Vivo"** (quieto, sin gestos),
+>   "Lumina, activa / desactiva los gestos"; `/vivo/orden` acepta `gestos`. COMPROBADO pasando las frases a Lumina contra un Vivo de prueba.
+> - `19d9894` Sin nota al pie en la lámina "Lo que ya hace".
+>
+> **Lo que falta, en orden (marca cada uno COMPROBADO / NO COMPROBADO en "Jetson → Laptop" y haz push al terminar cada uno, con permiso de Mario):**
+> 1. **Arrancar Vivo** (PEDIDO del 7-dic): `sudo nvpmodel` MAXN SUPER + `sudo jetson_clocks`; `git pull`;
+>    `bash jetson_implementacion/herramientas/reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`; `hostname -I` (si no es 10.4.5.159,
+>    Mario cambia `VIVO_HOST` en la PC); push "vivo listo + IP". Hoy a esta hora la PC no ve 8780 (Vivo apagado).
+> 2. **Ensayo con Mario y la PC** (micrófono real, red de la presentación): "Lumina, activa Vivo" → ¿cambia a mirar y aparece la cámara en
+>    Lumina? "¿qué ves?", "sígueme" + caminar a los lados (¿el letrero gira hacia él?), dos manos 2–3 s, "¿dónde está el extintor?",
+>    "Lumina, apaga Vivo". Reporta lo que Vivo registra en `~/vivo.log` y si alguna orden no llegó.
+> 3. **Piezas buena / scrap en vivo** (la lámina dice "Juzga cada pieza"): pendiente de la laptop agregar `modelo/parts.pt` a Vivo si Mario
+>    lo pide. Mientras, si hay tiempo: prueba `parts.pt` con la cámara real, umbral 0.50 (grises → pieza_buena, negras → pieza_scrap, banda
+>    vacía, un objeto que no sea pieza) y reporta aciertos y confianza.
+> 4. **Ruedas — BLOQUEADO por hardware:** sin ESP32 que conteste y la Jetson se apaga si el carrito se mueve (no está en la batería). Antes de
+>    montar otro ESP32: medir el zócalo sin los A4988 (PEDIDO del 6-dic). Sin esto no hay Seguir real, Explorar, odometría ni Ronda.
+> 5. Opcional: objetos de cerca que YOLOE no ha visto (taladro, banda, bote, puerta, bolsa, brazo blanco); si la cámara está ~7° girada.
+>
+> **Lado PC (lo hace Mario/la laptop, no tú):** el `Aether_Pitch_Portatil.exe` está viejo (sin láminas nuevas ni órdenes); solo importa si
+> se presenta en otra PC. Quedan procesos de prueba de la laptop en sus puertos 8780/8012/8013 (no afectan a la Jetson).
+
+
 > **PRIORIDAD (6-dic noche): lee y sigue `jetson_implementacion/PEDIDO_VIVO.md`.** Es el encargo completo para la presentación del
 > 7-dic: drivers de la torre quemados (los pedidos de la torre quedan CANCELADOS), solo ruedas, Aether Vivo en la Jetson
 > (`vivo.py --codigo 2468`) y la presentación en la PC de Mario tomando tu cámara por la red (10.4.5.159:8780/8781). El ESP32 ya está conectado.
