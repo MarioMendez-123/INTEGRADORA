@@ -195,7 +195,7 @@ const opSlide = (from, to, sec, by, title) => ({
 });
 
 // ── Las láminas. `by` es quien la presenta. ──
-const SLIDES = [
+const SLIDES = window.AETHER_DECK?.() ?? [ // pitch.html trae su propia baraja (pitch.js)
   { by: "Mario", html: () => `<div class="slide title">${LOGO}<div class="word a" style="--i:1">AETHER</div><div class="sub a" style="--i:2">Industrial Systems</div><div class="names a" style="--i:3">Mario Iván Méndez Álvarez · Uriel Armando Rivero Rivero · Juan Emmanuel Martínez Aguirre · Pedro José Pallares Muñoz · David Gerardo Garnica Chaparro · Sadher Isaac Torres Galindo</div></div>` },
 
   { sec: T("Introduction", "Introducción"), by: "Isaac", title: T("A small manufacturing line that does <em>three jobs</em> usually solved apart", "Una línea de manufactura pequeña que une <em>tres trabajos</em> que suelen ir separados"), body: () => `<div class="cards c3 full">${photoCard("fig31.png", T("Inspect", "Inspecciona"), T("Computer vision checks every part on the belt.", "La visión artificial revisa cada pieza en la banda."), 1)}${photoCard("fig23.png", T("Eject", "Expulsa"), T("A piston removes the part when it is scrap.", "Un pistón retira la pieza cuando es scrap."), 2)}${photoCard("fig05.png", T("Transport", "Transporta"), T("A mobile robot carries good parts and keeps a traceable record.", "Un robot móvil lleva las piezas buenas y deja un registro trazable."), 3)}</div>` },
@@ -400,7 +400,7 @@ let current = 0;
 // ── Música de fondo: empieza al entrar a las diapositivas y se desvanece al salir. ──
 // Teclas: + y - ajustan el volumen, M silencia. MUSIC_VOL es el arranque: súbelo o bájalo tras probar en el salón.
 const MUSIC_VOL = 0.18;
-const music = new Audio("/assets/fondo_tech.wav");
+const music = new Audio(window.AETHER_MUSIC || "/assets/fondo_tech.wav"); // pitch.js pone la suya
 music.loop = true;
 music.volume = 0;
 let musicTarget = MUSIC_VOL, musicOn = false, fadeTimer = null;

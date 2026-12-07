@@ -31,6 +31,23 @@ estructura real, ya armada. El diseño lleva una torre de apilado para 6 fixture
 **Sé honesto si lo preguntan:** la torre está en integración (se quemaron sus drivers esta semana); hoy se demuestra la parte
 que sí funciona: ver, entender, recordar y moverse.
 
+## 3b. Lo que ya hace (~40 s) — lámina nueva
+"Esto no es un dibujo: ya funciona. En la Jetson del carrito corren 4 redes neuronales a la vez, a 11–12 cuadros por segundo y
+sin internet. Juzga cada pieza con un modelo que entrenamos con fotos de nuestra banda; nombra objetos del laboratorio sin
+reentrenar; mide distancias con una sola cámara —calibrada con cinta: a un metro marca 1.00—; obedece gestos; sigue a una
+persona; recuerda dónde vio cada cosa, y Lumina le da voz. Y todos pueden verlo desde su teléfono."
+
+## 3c. Demo en vivo (~2 min) — lámina nueva, con QR
+"Escaneen el QR: ven lo que ve el carrito." Luego, en voz alta:
+1. **"Lumina, activa Vivo"** → Lumina abre la cámara de la Jetson; "Te voy a mirar".
+2. **"Lumina, ¿qué ves?"** → describe a la gente y los objetos.
+3. Saluda con la mano → "¡Hola! Soy Lumina."
+4. **"Lumina, sígueme"** (o levanta una mano 1 s) → "Te sigo"; camina a un lado: el letrero dice hacia dónde giraría.
+5. Levanta las dos manos 2–3 s → "Me detengo".
+6. **"Lumina, ¿dónde está el extintor?"** → responde con su memoria.
+7. **"Lumina, apaga Vivo"** → se cierra la cámara. Sigue con **→** a Competencia.
+Si no hay ruedas, dilo: "hoy el carrito no se mueve; lo que ven es la orden que recibirían las ruedas."
+
 ## 4. Competencia (~35 s)
 "Un robot comercial cuesta de 15 a 80 mil dólares. El carrito autónomo más barato que encontramos anda en **$180,000 pesos**.
 Aether se vende en **$119,000**: es **1.5 veces más barato** que el más barato, y además cuenta lo que lleva, cosa que esos
@@ -51,7 +68,7 @@ operador."
 "Pedimos **$355,000 a cambio del 15 % de Aether**: $215,000 para 5 carritos piloto instalados, $80,000 para el escáner de
 seguridad y la certificación, y $60,000 para ventas y demos. Valuación de $2.37 millones después de la inversión."
 
-## 8. Demo en vivo (2–3 min) — antes de la lámina final
+## 8. (La demo ya va en la lámina 3c; aquí solo si no se hizo)
 "Antes de cerrar, véanlo funcionando." (Si Lumina sigue escuchando, todo es por voz; si no, usa el control del teléfono.)
 1. "Escaneen el QR": en sus teléfonos ven lo que ve el carrito, con nombres y recuadros.
 2. "Lumina, ¿qué ves?" → dice personas y objetos.

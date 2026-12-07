@@ -207,9 +207,11 @@ if (prefersReducedMotion) {
   let onScreen = true;
   let pageHidden = document.hidden;
 
+  let paused = false; // robot.js lo pausa mientras corre el video de la intro
   function running() {
-    return onScreen && !pageHidden;
+    return onScreen && !pageHidden && !paused;
   }
+  window.AetherNodeField = { pause: (on) => { paused = on; if (on) stop(); else start(); } };
 
   function stop() {
     if (!raf) return;

@@ -754,3 +754,35 @@ def test_media_src_permite_el_audio_de_elevenlabs_y_solo_eso_en_encabezado_y_met
         assert "blob:" not in politica["script-src"] and "data:" not in politica["script-src"]
         assert politica["connect-src"][0] == "'self'" and "blob:" not in politica["connect-src"]
     assert encabezado["script-src"] == ["'self'", "https://cdn.jsdelivr.net"] and meta["script-src"] == ["'self'"]
+
+
+class _FakePeoplePublisher:
+    """Cámara falsa para /robot/people-count: cada suscripción "procesa" estos conteos."""
+
+    def __init__(self, counts=None, opens=True):
+        self.counts, self.opens, self.subs = counts or [], opens, 0
+
+    def subscribe(self):
+        if not self.opens:
+            raise RuntimeError("No se pudo abrir la cámara (índice 0).")
+        self.subs += 1
+        main._people_counts.extend(self.counts)
+
+    def unsubscribe(self):
+        self.subs -= 1
+
+    def is_running(self):
+        return True
+
+
+def test_people_count_usa_el_maximo_y_suelta_la_camara(monkeypatch):
+    fake = _FakePeoplePublisher([3, 5, 4])
+    monkeypatch.setattr(main, "_people_publisher", fake)
+    r = TestClient(main.app).get("/robot/people-count?seconds=0")
+    assert r.status_code == 200 and r.json() == {"count": 5, "frames": 3}
+    assert fake.subs == 0
+
+
+def test_people_count_sin_camara_es_503_y_no_inventa(monkeypatch):
+    monkeypatch.setattr(main, "_people_publisher", _FakePeoplePublisher(opens=False))
+    assert TestClient(main.app).get("/robot/people-count").status_code == 503

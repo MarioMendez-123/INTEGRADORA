@@ -636,6 +636,7 @@ function mouthBoundaryBurst() {
 }
 
 function livelinessFrame() {
+  if (introVideoPlaying) return void requestAnimationFrame(livelinessFrame); // la cara está tapada por el video
   // --- Boca ---
   let bandsMoving = false;
   for (let i = 0; i < 3; i++) {
@@ -1163,6 +1164,46 @@ const INTRO = {
     ],
   },
 }[introLang];
+// Pitch para inversionistas (&deck=pitch): saluda con las personas que ve la cámara
+// (GET /robot/people-count) y el único paso abre las láminas de pitch.html.
+const introPitch = introParams.get("deck") === "pitch";
+const PITCH = {
+  es: {
+    // Más de 40 se dice "más de 40": así toda frase posible ya está grabada en backend/tts_cache (sin internet).
+    greet: (n) => `Buenas tardes. Soy Lumina, de Aether. ${n ? `Veo a ${n === 1 ? "una persona" : `${n > 40 ? "más de 40" : n} personas`} frente a mí. ${n === 1 ? "La cuento" : "Las cuento"} con la misma visión que utiliza nuestro carrito para detectar y contar piezas. ` : ""}Hoy les mostraremos cómo una tarea industrial que depende del trabajo manual puede automatizarse.`,
+    steps: [{ re: /(empecemos|comencemos|empieza|comienza|adelante)/, say: "Con gusto. Que comience Aether.", slides: true }],
+  },
+  en: {
+    greet: (n) => `Good afternoon. I'm Lumina, from Aether. ${n ? `I see ${n === 1 ? "one person" : `${n} people`} in front of me. I counted ${n === 1 ? "you" : "you all"} with the same vision our cart uses to count every part it carries. ` : ""}Today we will show you how a small factory can move and count every part without depending on the shift.`,
+    steps: [{ re: /(let'?s (start|begin)|go ahead)/, say: "With pleasure. Here is the team.", slides: true }],
+  },
+}[introLang];
+if (introPitch) Object.assign(INTRO, PITCH);
+let peopleCount = Promise.resolve(0);
+const peopleCamEl = document.getElementById("people-cam");
+const peopleCamImg = document.getElementById("people-cam-img");
+const peopleCamLabel = document.getElementById("people-cam-label");
+/** Ventana con la cámara en vivo y un recuadro en cada persona, mientras Lumina cuenta y saluda. */
+function showPeopleCam(on) {
+  peopleCamEl.hidden = !on;
+  if (on) peopleCamImg.src = "/robot/people-stream";
+  else peopleCamImg.removeAttribute("src"); // cierra el stream: el servidor suelta la cámara
+}
+peopleCamImg.addEventListener("error", () => { if (peopleCamImg.getAttribute("src")) peopleCamEl.hidden = true; });
+const countPeople = () => {
+  showPeopleCam(true);
+  peopleCamLabel.textContent = introLang === "en" ? "Looking at the room…" : "Viendo la sala…";
+  // 1.5 s con la cámara ya abierta: la webcam ajusta su exposición antes de contar.
+  peopleCount = waitSeconds(1.5)
+    .then(() => fetch("/robot/people-count"))
+    .then((r) => (r.ok ? r.json() : { count: 0 }))
+    .then((d) => d.count || 0)
+    .catch(() => 0)
+    .then((n) => {
+      if (n) peopleCamLabel.textContent = introLang === "en" ? `I see ${n} ${n === 1 ? "person" : "people"}` : `Veo ${n} ${n === 1 ? "persona" : "personas"}`;
+      return n;
+    });
+};
 const INTRO_NEXT_KEYS = ["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"];
 let introRunning = introMode;
 let introStep = 0; // siguiente paso del guion; lo adelantan la voz y la flecha por igual
@@ -1172,7 +1213,7 @@ const slidesFrameEl = document.getElementById("slides-frame");
 /** Dice un paso del guion. Ignora si Lumina está hablando, para que un doble toque no lo pise. */
 function runIntroStep(step) {
   if (conversationSubState !== "listening") return;
-  const { say, holo } = INTRO.steps[step];
+  const { say, holo, slides } = INTRO.steps[step];
   introStep = step + 1;
   if (holo) showHolo(holo);
   conversationSubState = "speaking";
@@ -1180,6 +1221,7 @@ function runIntroStep(step) {
     onend: () => {
       conversationSubState = "listening";
       setFaceExpression(restingExpression());
+      if (slides) openSlides();
     },
   });
 }
@@ -1225,22 +1267,34 @@ function showHolo(view) {
 /** Carga el modelo 3D y las diapositivas (invisibles, tapadas por la intro) mientras se espera el clic,
  * para que no compitan con el video ni causen un tirón justo cuando termina el logo. */
 function preloadIntroFrames() {
-  if (!holoFrameEl.getAttribute("src")) holoFrameEl.src = `/armado48.html?limpio=1&pose=armada&lang=${introLang}`;
-  if (!slidesFrameEl.getAttribute("src")) slidesFrameEl.src = `/slides.html?lang=${introLang}&v=5`;
+  if (!introPitch && !holoFrameEl.getAttribute("src")) holoFrameEl.src = `/armado48.html?limpio=1&pose=armada&lang=${introLang}`;
+  if (!slidesFrameEl.getAttribute("src")) slidesFrameEl.src = `/${introPitch ? "pitch" : "slides"}.html?lang=${introLang}&v=5`;
   holoFrameEl.hidden = false;
   slidesFrameEl.hidden = false;
 }
 
+// Mientras corre el video de la intro, todo lo demás de la página se detiene (ver INTRO más abajo).
+let introVideoPlaying = false;
+function setIntroVideoPlaying(on) {
+  introVideoPlaying = on;
+  window.AetherNodeField?.pause(on);
+}
+
 function finishIntro(introEl) {
+  setIntroVideoPlaying(false);
   introEl.classList.add("intro-screen--out");
   setTimeout(() => { introEl.hidden = true; }, 600);
-  preloadIntroFrames(); // normalmente ya cargaron durante el negro previo
+  preloadIntroFrames(); // en el pitch se cargan aquí, mientras Lumina saluda
+  if (introPitch) countPeople(); // al terminar el teaser: Lumina enciende en silencio y cuenta en vivo
   awakened = true;
-  playPowerOnAnimation(() => {
+  playPowerOnAnimation(async () => {
     enterConversationMode();
     conversationSubState = "speaking";
-    speak(INTRO.greet, {
+    // El conteo arrancó con el clic y corre durante el encendido; si tarda, saluda sin número.
+    const greet = introPitch ? INTRO.greet(await Promise.race([peopleCount, waitSeconds(6).then(() => 0)])) : INTRO.greet;
+    speak(greet, {
       onend: () => {
+        if (introPitch) showPeopleCam(false);
         introRunning = false;
         conversationSubState = "listening";
         setFaceExpression(restingExpression());
@@ -1253,9 +1307,13 @@ if (introMode) {
   document.body.classList.add("intro-show");
   const introEl = document.getElementById("intro-screen");
   const video = document.getElementById("intro-video");
-  video.src = "/assets/intro.mp4";
+  // Pitch: teaser propio (aether-video/intro/Teaser.tsx, música «Arrival»). Mientras corre el video NO
+  // se hace nada más: ni láminas, ni cámara, ni YOLO (el servidor lo precarga al arrancar), y el fondo
+  // y la cara se pausan (introVideoPlaying). Medido: cualquier carga en paralelo le quitaba cuadros.
+  video.preload = "auto";
+  video.src = introPitch ? "/assets/intro_pitch.mp4?v=1" : "/assets/intro.mp4";
   introEl.hidden = false;
-  preloadIntroFrames();
+  if (!introPitch) preloadIntroFrames();
   const start = (event) => {
     if (event.type === "keydown" && !INTRO_NEXT_KEYS.includes(event.key)) return;
     event.preventDefault();
@@ -1263,6 +1321,7 @@ if (introMode) {
     removeEventListener("pointerdown", start);
     document.documentElement.requestFullscreen?.().catch(() => {}); // en Edge --kiosk ya está a pantalla completa
     introEl.classList.add("intro-screen--playing");
+    setIntroVideoPlaying(true);
     video.play().catch((err) => {
       console.warn("Aether: el video de inicio no pudo reproducirse.", err);
       finishIntro(introEl);
@@ -2506,6 +2565,11 @@ const onlyLumina = (t) => LUMINA_PATTERN.test(t) && !t.replace(LUMINA_PATTERN, "
 // nada de esto cambia el comportamiento de antes.
 // ============================================================================
 const VIVO_ORDENES = [
+  // "Lumina, activa Vivo": el carrito te mira, obedece gestos y Lumina enseña su cámara. "Lumina, apaga Vivo": todo quieto.
+  { re: /\b(apaga|desactiva|det[eé]n)\s+(a\s+)?vivo\b/i, orden: [{ accion: "modo", valor: "quieto" }, { accion: "gestos", valor: false }] },
+  { re: /\b(activa|enciende|despierta|modo)\s+(a\s+)?vivo\b|\bvivo,?\s+despierta\b/i, orden: [{ accion: "modo", valor: "mirar" }, { accion: "gestos", valor: true }] },
+  { re: /\b(desactiva|apaga)\s+(los\s+)?gestos\b/i, orden: { accion: "gestos", valor: false } },
+  { re: /\b(activa|enciende)\s+(los\s+)?gestos\b/i, orden: { accion: "gestos", valor: true } },
   { re: /\b(s[ií]gueme|ven conmigo|s[ií]guelo|s[ií]guela)\b/i, orden: { accion: "modo", valor: "seguir" } },
   { re: /\b(m[ií]rame|voltea|v[eé]me)\b/i, orden: { accion: "modo", valor: "mirar" } },
   { re: /\b(explora|explorar|da una vuelta|pas[eé]ate)\b/i, orden: { accion: "modo", valor: "explorar" } },
@@ -2528,6 +2592,7 @@ function heardVivoCommand(transcript) {
 }
 
 function sendVivo(orden) {
+  if (Array.isArray(orden)) return orden.forEach(sendVivo);
   fetch("/vivo/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(orden) })
     .then((r) => { if (!r.ok) console.warn("Aether Vivo rechazó la orden", orden, r.status); })
     .catch((err) => console.warn("Aether Vivo no responde", err));

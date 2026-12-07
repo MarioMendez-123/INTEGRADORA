@@ -118,6 +118,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   Lumina abre la ventana de cámara con el video de Vivo (16:9, encima de las láminas) y el letrero "Te sigo · persona #2 a 1.2 m · girando
   ↻ a la derecha (sin ruedas: así se movería)". `/vivo/estado` ahora manda objetivo, dist, ruedas y ruedas_reales. COMPROBADO en la laptop
   con un Vivo de prueba (foto) y captura de la página. Nada que cambiar en la Jetson: solo `git pull` y reiniciar vivo por lo de `ver.html`.
+- [ ] AVISO (2026-12-07, mañana): **el pitch y la presentación (Lumina) ya están en la rama** (`dashboard/pitch.*`, `robot.*`, `slides.*`,
+  `backend/main.py`). Sin la música ni el video del intro (derechos / 23 MB): solo viven en la PC. Novedades:
+  - 2 láminas nuevas tras "La solución": **"Lo que ya hace"** (visión a bordo 11–12 fps, piezas buena/scrap, objetos del lab sin entrenar,
+    distancia 1 m→1.00, gestos, seguir, memoria, voz, QR) y **"Demo en vivo"** con el QR de Vivo (`/vivo/qr.svg`, proxy del backend) y las órdenes.
+  - Órdenes de voz nuevas (COMPROBADAS en la laptop pasando la frase a Lumina contra un Vivo de prueba):
+    "Lumina, activa Vivo" → modo mirar + gestos activados; "Lumina, apaga Vivo" → quieto + gestos apagados;
+    "Lumina, activa / desactiva los gestos". `/vivo/orden` ahora acepta `{"accion": "gestos", "valor": true|false}`.
+  - Para la Jetson: nada nuevo que correr. Vivo con `--codigo 2468`; la PC lo controla. NO COMPROBADO con micrófono real ni con la Jetson.
 
 ## Jetson → Laptop
 **2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:

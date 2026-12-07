@@ -22,7 +22,7 @@ import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 MODOS = {"quieto", "mirar", "seguir", "explorar", "ronda"}
 
@@ -45,12 +45,14 @@ def _estado(timeout: float = 1.5) -> dict | None:
 
 
 def _orden_valida(orden: dict) -> dict:
-    """Por voz solo se permite cambiar de modo, parar y preguntar: nada de calibrar, borrar ni velocidad."""
+    """Por voz solo se permite cambiar de modo, parar, preguntar y activar los gestos: nada de calibrar, borrar ni velocidad."""
     a = orden.get("accion")
     if a == "stop":
         return {"accion": "stop"}
     if a == "modo" and orden.get("valor") in MODOS:
         return {"accion": "modo", "valor": orden["valor"]}
+    if a == "gestos" and isinstance(orden.get("valor"), bool):
+        return {"accion": "gestos", "valor": orden["valor"]}
     if a == "pregunta" and isinstance(orden.get("texto"), str):
         return {"accion": "pregunta", "texto": orden["texto"][:200]}
     raise HTTPException(status_code=400, detail="orden no permitida")
@@ -65,6 +67,19 @@ def vivo_estado():
     return {"disponible": True, "modo": e.get("modo"), "frases": e.get("frases", []), "seg": e.get("seg"),
             "objetivo": e.get("objetivo"), "dist": obj and obj.get("dist"), "ruedas": e.get("ruedas"),
             "ruedas_reales": bool((e.get("carrito") or {}).get("conectado"))}
+
+
+@router.get("/vivo/qr.svg")
+def vivo_qr():
+    """El QR de la página pública de Vivo (lo arma Vivo con la IP de la Jetson), para la lámina de la demo."""
+    try:
+        with urllib.request.urlopen(f"{_config()[0]}/qr.svg", timeout=2.0) as r:
+            svg = r.read()
+        if b"xmlns=" not in svg[:300]:  # como <img> el navegador exige el namespace, y Vivo (segno) no lo pone
+            svg = svg.replace(b"<svg ", b'<svg xmlns="http://www.w3.org/2000/svg" ', 1)
+        return Response(svg, media_type="image/svg+xml")
+    except Exception as ex:
+        raise HTTPException(status_code=503, detail=f"Aether Vivo no responde: {ex}") from ex
 
 
 @router.post("/vivo/orden")

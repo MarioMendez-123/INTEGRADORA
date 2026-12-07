@@ -997,6 +997,37 @@ body.robot-body {
   pointer-events: auto;
 }
 
+/* Pitch: ventana con la cámara en vivo mientras Lumina cuenta a la sala (showPeopleCam en robot.js). */
+.people-cam {
+  position: fixed;
+  right: 3vw;
+  bottom: 6vh;
+  z-index: 15; /* sobre la cara y la vista de cámara (10), bajo los avisos (20) */
+  width: min(34vw, 560px);
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--positive);
+  box-shadow: 0 0 40px oklch(80% 0.15 200 / 0.35);
+  background: var(--night-deep);
+  animation: people-cam-in 500ms var(--ease-out) both;
+}
+.people-cam img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.people-cam figcaption {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: oklch(17% 0.036 268 / 0.75);
+  backdrop-filter: blur(10px);
+  color: var(--positive);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.people-cam figcaption:empty { display: none; }
+@keyframes people-cam-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }
+
 /* ============================================================
    HOLOGRAMA DE PÍXELES
    El SVG dibuja la cara igual que antes (mismas expresiones y animación);

@@ -33,7 +33,7 @@ from agent_config import extend_meta_csp, line_agent_url, perception_agent_url
 from agent_routes import create_router as create_agent_router
 from cell_line import celda
 from cell_routes import router as cell_router
-from vivo_puente import router as vivo_router, stream_vivo
+from vivo_puente import contar_personas_vivo, router as vivo_router, stream_vivo
 from camera_publisher import CameraPublisher, camera_options as _camera_options
 from dataset_store import (
     CONFIANZA_MINIMA,
@@ -91,6 +91,10 @@ async def lifespan(app: FastAPI):
         start_callback_server()
     except Exception:
         logger.exception("No pude abrir el callback de Spotify.")
+    if "pytest" not in sys.modules:
+        # Cargar YOLO cuesta ~20 s de CPU. Hacerlo aquí, mucho antes del show, y no cuando la
+        # página de Lumina lo pide: visto el 2026-11-28, esa carga trababa el video de la intro.
+        threading.Thread(target=_get_yolo_model, name="precarga-yolo", daemon=True).start()
     logger.info("Servidor backend iniciado.")
     yield
 
@@ -449,6 +453,44 @@ _line_vision_publisher = CameraPublisher(
 )
 
 
+# Conteo de personas para el saludo del pitch (robot.html?intro=1&deck=pitch).
+# Mismo modelo del entorno (COCO "person"); su propio publicador porque en la
+# intro nadie más usa la cámara. Es "personas que ve la cámara", no las de la
+# sala: la C920 abarca ~78°. Calibrar en el salón con PEOPLE_CONF y
+# PEOPLE_CAMERA_INDEX.
+PEOPLE_CAMERA_INDEX = int(os.environ.get("PEOPLE_CAMERA_INDEX", str(PERCEPTION_CAMERA_INDEX)))
+PEOPLE_CONF = float(os.environ.get("PEOPLE_CONF", "0.35"))
+_people_counts: deque = deque(maxlen=300)  # la vista en vivo puede quedar abierta minutos
+
+
+def _make_people_processor():
+    model = _get_yolo_model()
+    person = [k for k, v in model.names.items() if v == "person"]
+    if not person:
+        raise RuntimeError("El modelo del entorno no tiene la clase 'person'.")
+
+    def process(frame):
+        boxes = model(frame, classes=person, conf=PEOPLE_CONF, verbose=False)[0].boxes
+        for box in boxes:  # lo que se ve en /robot/people-stream
+            _draw_deteccion(frame, box, "persona", (230, 200, 60))
+        _people_counts.append(len(boxes))
+
+    return process
+
+
+_people_camera_options = _camera_options("PEOPLE")
+if sys.platform == "win32" and _people_camera_options["backend"] is None:
+    # Visto el 2026-11-28: con Media Foundation (el defecto de OpenCV en Windows)
+    # reabrir la webcam a veces se cuelga y deja el dispositivo tomado. DirectShow no.
+    _people_camera_options["backend"] = "dshow"
+_people_publisher = CameraPublisher(
+    camera_index=PEOPLE_CAMERA_INDEX,
+    make_processor=_make_people_processor,
+    label="people",
+    **_people_camera_options,
+)
+
+
 # ============================================================================
 # POST/GET /inventory/auto-refresh/* — Decisión 9 (ADR 0009): auto-refresh de
 # Declared Inventory. Versión reducida y parcial de la Opción C de la
@@ -645,6 +687,61 @@ def get_recent_perception_detections(limit: int = 10):
     with _recent_detections_lock:
         snapshot = list(_recent_detections)
     return list(reversed(snapshot))[:limit]
+
+
+@app.get("/robot/people-count")
+def get_people_count(seconds: float = 2.0):
+    """Cuántas personas ve la cámara: el máximo en ~2 s de cuadros (una
+    persona tapada en un cuadro sale en el siguiente). 503 si la cámara no
+    abre o no entrega cuadros: Lumina entonces saluda sin número, nunca
+    con uno inventado."""
+    vivo = contar_personas_vivo(seconds)          # Aether Vivo en la Jetson: su cámara, no la de esta PC
+    if vivo is not None:
+        return {"count": vivo[0], "frames": vivo[1], "fuente": "jetson"}
+    _people_counts.clear()  # antes de abrir: así no se pierden los primeros cuadros
+    try:
+        _people_publisher.subscribe()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    try:
+        deadline = time.monotonic() + 20  # la primera vez carga el modelo
+        while not _people_counts and time.monotonic() < deadline and _people_publisher.is_running():
+            time.sleep(0.1)
+        if not _people_counts:
+            raise HTTPException(status_code=503, detail="La cámara no entregó cuadros.")
+        time.sleep(max(0.0, min(seconds, 5.0)))
+        return {"count": max(_people_counts), "frames": len(_people_counts)}
+    finally:
+        _people_publisher.unsubscribe()
+
+
+@app.get("/robot/ready")
+def robot_ready():
+    """El lanzador del pitch (Aether_Pitch.exe) espera vision=true antes de abrir Edge:
+    así la carga de YOLO nunca coincide con el video de la intro."""
+    return {"vision": _yolo_model is not None}
+
+
+@app.get("/robot/people-stream")
+def people_stream():
+    """Video en vivo del conteo, con un recuadro en cada persona: Lumina lo
+    muestra mientras saluda en el pitch. Comparte la cámara con
+    /robot/people-count (mismo publicador), así que no se pelean por ella."""
+    vivo = stream_vivo()                            # con Aether Vivo: el video de la Jetson con sus recuadros
+    if vivo is not None:
+        return vivo
+    try:
+        _people_publisher.subscribe()
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    def generate():
+        try:
+            yield from _people_publisher.stream_frames()
+        finally:
+            _people_publisher.unsubscribe()
+
+    return StreamingResponse(generate(), media_type="multipart/x-mixed-replace; boundary=frame")
 
 
 @app.get("/line/vision/stream")
