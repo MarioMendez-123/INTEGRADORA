@@ -185,3 +185,11 @@ en una salida real o lo que dijo Mario, con fecha.
 - Detectó (sin validar con Mario): persona, silla, botella, laptop (coco); pizarrón, silla, extintor (lab). Fase 2 de visión NO hecha aún.
 - Ojo: Ctrl-C en tmux no cierra vivo.py (el hilo del MJPEG queda con el puerto 8781); hay que matar el proceso.
 - Simulador en tmux `simulador` (`--esp32 /dev/ttyUSB0 --host 0.0.0.0`), buscando ESP32; no hay ESP32 conectado.
+**2026-12-06 ~21:2x, FASE 2 visión: profundidad contra cinta (Mario parado al centro de la imagen, de frente).**
+- COMPROBADO (mediana de 8-12 lecturas de `dist` en `/estado.json`): real 1 m → 2.58 m; real 2 m → 3.73 y 3.80 m (dos tandas); real 3 m → 4.38 m.
+  La profundidad de Depth Anything en esta cámara NO está en metros reales: sobra ~1.6 m de cerca y la escala se comprime de lejos.
+- Ajuste (3 puntos, un solo lugar, NO validado fuera de 1-3 m): `1/vivo = 0.1472 + 0.2400/real`, o sea `real = 0.24 / (1/vivo - 0.1472)`.
+  Con eso: 2.58→1.00, 3.77→2.03, 4.38→2.95. Lecturas ≥ 6.8 m = "lejos". Un ajuste lineal da errores de 0.1-0.2 m.
+- RIESGO para la fase de piso: sin corrección, un obstáculo a 0.5 m reales leería ~1.6 m (extrapolado, NO medido): el freno por profundidad
+  (`D_ALTO`) actuaría mucho más tarde de lo que dice. Propuesta a Mario: aplicar la corrección en `Profundidad.__call__` (todo el mapa) y medir 0.5 m.
+- Visto: el seguimiento cambió el id de Mario (#55 → #75) cuando otra persona pasó junto a él.
