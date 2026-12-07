@@ -208,3 +208,12 @@ en una salida real o lo que dijo Mario, con fecha.
 - Dos manos sostenidas "uno, dos" (~1 s) → NO detectado la 1.ª vez. Sostenidas 3 s → COMPROBADO "Me detengo." 9 veces (21:20:21-21:21:22;
   se repite cada 3 s mientras siguen arriba). Para el show: decirle al público/Mario que sostenga las dos manos 2-3 s.
 - COMPROBADO sin gestos falsos en ~10 s quieto con los brazos abajo (una sola persona, una tanda corta: no es una tasa).
+**2026-12-06 ~21:4x, objetos del laboratorio (YOLOE):**
+- COMPROBADO (4 min, 940 muestras, lista original de 22): YOLOE solo dio pizarrón (0.95), extintor (0.86), caja de cartón (0.48) y silla (0.81).
+  Nunca: brazo robótico, banda, taladro, monitor, puerta, bote. Falso: el tablero de madera recargado en la pared salía "pizarrón" 35-67 %.
+- COMPROBADO con 86 fotos del laboratorio y 30 nombres en inglés: "industrial robot" encuadra el brazo (54 veces, máx 0.64; "robotic arm" 8, máx 0.36);
+  "wall mounted air conditioner" encuadra el minisplit (56, máx 0.80); "desk" 251 (máx 0.77; "workbench" no aparecía); "plywood sheet" toma el tablero
+  de madera. Sin resultado (no salieron de cerca en las fotos): conveyor, drill, garbage/trash, door. El segundo brazo (blanco) no lo encuadró ningún nombre.
+- CAMBIO `edge/vivo/objetos_lab.txt` (25 clases): robotic arm→industrial robot, workbench→desk, + minisplit, tablero de madera, bolsa negra.
+  YOLOE re-exportado solo (469 s, TensorRT FP16). Vivo reiniciado: `lab: yoloe-11s-seg.engine`, 12.6 fps, ya marca "tablero de madera".
+- NO COMPROBADO: taladro, banda, bolsa negra, puerta, bote de cerca.

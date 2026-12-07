@@ -103,6 +103,16 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
+**2026-12-06 ~21:4x, objetos del laboratorio (YOLOE):**
+- COMPROBADO (4 min, 940 muestras, lista original de 22): YOLOE solo dio pizarrón (0.95), extintor (0.86), caja de cartón (0.48) y silla (0.81).
+  Nunca: brazo robótico, banda, taladro, monitor, puerta, bote. Falso: el tablero de madera recargado en la pared salía "pizarrón" 35-67 %.
+- COMPROBADO con 86 fotos del laboratorio y 30 nombres en inglés: "industrial robot" encuadra el brazo (54 veces, máx 0.64; "robotic arm" 8, máx 0.36);
+  "wall mounted air conditioner" encuadra el minisplit (56, máx 0.80); "desk" 251 (máx 0.77; "workbench" no aparecía); "plywood sheet" toma el tablero
+  de madera. Sin resultado (no salieron de cerca en las fotos): conveyor, drill, garbage/trash, door. El segundo brazo (blanco) no lo encuadró ningún nombre.
+- CAMBIO `edge/vivo/objetos_lab.txt` (25 clases): robotic arm→industrial robot, workbench→desk, + minisplit, tablero de madera, bolsa negra.
+  YOLOE re-exportado solo (469 s, TensorRT FP16). Vivo reiniciado: `lab: yoloe-11s-seg.engine`, 12.6 fps, ya marca "tablero de madera".
+- NO COMPROBADO: taladro, banda, bolsa negra, puerta, bote de cerca.
+
 **2026-12-06 21:18-21:21, gestos con Mario a ~2 m (vivo `--sin-ruedas`, gestos sin mover ruedas):**
 - COMPROBADO una mano (1-2 s) → "Te veo. Activa los gestos para que pueda seguirte." (21:18:22).
 - COMPROBADO saludo → "¡Hola! Soy Lumina." (21:18:43).
