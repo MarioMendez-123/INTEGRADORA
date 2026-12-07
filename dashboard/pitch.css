@@ -1,3 +1,5 @@
+/* Pitch final en rojo (las láminas comparten slides.css, que trae el violeta). */
+:root { --v1: #ff4757; --v2: #d62839; }
 /* Pitch de Aether: encima de slides.css (mismo lienzo de 1920x1080 y mismos colores). */
 
 /* Fondo vivo: cuadrícula que avanza y un halo que respira, detrás de cada lámina. */
@@ -12,7 +14,7 @@
 #stage::after {
   content: ""; position: absolute; width: 1100px; height: 1100px; left: 50%; top: 40%; pointer-events: none;
   transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle, rgba(91, 79, 232, 0.16), transparent 65%);
+  background: radial-gradient(circle, rgba(214, 40, 57, 0.18), transparent 65%);
   animation: halo 9s ease-in-out infinite;
 }
 @keyframes grid { to { transform: translate(80px, 80px); } }
@@ -20,7 +22,7 @@
 .slide, .foot { z-index: 1; }
 
 /* ── Logo animado ── */
-.logo-anim { overflow: visible; filter: drop-shadow(0 0 30px #5b4fe8); }
+.logo-anim { overflow: visible; filter: drop-shadow(0 0 30px #d62839); }
 .logo-anim .hex { fill: none; stroke: var(--v1); stroke-width: 7; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.2s forwards; }
 .logo-anim .spoke { stroke: var(--v2); stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.6s ease-out forwards; animation-delay: calc(1.1s + var(--k) * 90ms); }
 .logo-anim .node { fill: var(--v1); transform-box: fill-box; transform-origin: center; transform: scale(0); animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, blink 3.6s ease-in-out infinite; animation-delay: calc(1.5s + var(--k) * 90ms), calc(2.6s + var(--k) * 600ms); }
@@ -91,7 +93,7 @@
 /* Paso por cada estación: llega a los 0 %, 27 %, 49 % y 71 % del ciclo de 6 s. */
 .flow .stn rect { animation: stn 6s ease-in-out infinite; animation-delay: calc(var(--k) * 1.32s); }
 @keyframes stn { 0%, 14%, 100% { stroke: var(--v2); filter: none; } 3%, 10% { stroke: #fff; filter: drop-shadow(0 0 12px var(--v1)); } }
-.flow .scan { fill: rgba(139, 127, 255, 0.18); stroke: var(--v1); stroke-dasharray: 6 6; animation: scan 6s ease-in-out infinite; }
+.flow .scan { fill: rgba(255, 71, 87, 0.18); stroke: var(--v1); stroke-dasharray: 6 6; animation: scan 6s ease-in-out infinite; }
 @keyframes scan { 0%, 48%, 60%, 100% { opacity: 0; } 51%, 57% { opacity: 1; } }
 .flow .cart rect { fill: #c9cde0; animation: cartcol 6s step-end infinite; }
 .flow .cart circle { fill: var(--dim); }

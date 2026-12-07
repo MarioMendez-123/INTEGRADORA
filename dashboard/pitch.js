@@ -90,11 +90,11 @@ const compareBars = () => {
 // ── Lámina 6: el costo se apila y se compara con el precio. ──
 const costStack = () => {
   const parts = [
-    [T("Materials (real spreadsheet)", "Materiales (Excel real)"), N.materiales, "#8b7fff"],
+    [T("Materials (real spreadsheet)", "Materiales (Excel real)"), N.materiales, "#ff4757"],
     [T("Build*", "Armado*"), N.armado, "#3ddc97"],
     [T("Install*", "Instalación*"), N.instalacion, "#e0a64a"],
-    [T("Development", "Desarrollo"), N.desarrollo, "#5b4fe8"],
-    [T("Warranty 8 %", "Garantía 8 %"), N.reserva, "#ff5d6c"],
+    [T("Development", "Desarrollo"), N.desarrollo, "#b3122e"],
+    [T("Warranty 8 %", "Garantía 8 %"), N.reserva, "#8b93ad"],
   ];
   let acc = 0;
   return `<div class="stack a" style="--i:1">
@@ -107,7 +107,7 @@ const costStack = () => {
 // ── Lámina 7: en qué se usa la inversión, dona que se dibuja. ──
 const donut = () => {
   const segs = [
-    [T(`${N.pilotos} pilot carts, installed`, `${N.pilotos} carritos piloto, instalados`), N.pilotosTotal, "#8b7fff"],
+    [T(`${N.pilotos} pilot carts, installed`, `${N.pilotos} carritos piloto, instalados`), N.pilotosTotal, "#ff4757"],
     [T("Safety scanner and certification", "Escáner de seguridad y certificación"), N.certificacion, "#3ddc97"],
     [T("Sales and demos", "Ventas y demos"), N.ventas, "#e0a64a"],
   ];
@@ -162,6 +162,26 @@ window.AETHER_DECK = () => [
       [T("MEMORY", "MEMORIA"), T("Remembers what it saw", "Recuerda lo que vio"), T("“Where did you see the extinguisher?” → “3 minutes ago, ahead of me.”", "«¿Dónde viste el extintor?» → «Hace 3 minutos, enfrente de mí».")],
       [T("VOICE", "VOZ"), T("Lumina", "Lumina"), T("Spanish voice without internet: takes orders and narrates what the cart sees.", "Voz en español sin internet: recibe órdenes y narra lo que ve el carrito.")],
       [T("ANY SCREEN", "CUALQUIER PANTALLA"), T("Seen from any phone", "Se ve desde cualquier teléfono"), T("A QR code: everyone sees what the cart sees, live.", "Con un QR, todos ven en vivo lo que ve el carrito.")],
+    ].map(([n, h, t], k) => card(h, t, 1 + k * 0.5, n)).join("")}</div>` },
+
+  { sec: "Lumina", by: "Aether", title: T("The voice of the cart: <em>you talk, it obeys</em>", "La voz del carrito: <em>le hablas y obedece</em>"),
+    body: () => `<div class="cards c3 feat">${[
+      [T("WAKE WORD", "SU NOMBRE"), T("Wakes up with “Lumina”", "Despierta con «Lumina»"), T("The rest of the time it listens quietly and never interrupts the team.", "El resto del tiempo escucha en silencio y no interrumpe al equipo.")],
+      [T("OFFLINE", "SIN INTERNET"), T("Speech on the computer", "Voz en el propio equipo"), T("Speech recognition runs locally: it works on a plant floor with no network.", "El reconocimiento de voz corre en el equipo: funciona en una planta sin red.")],
+      [T("VISION", "VISIÓN"), T("Counts the audience", "Cuenta al público"), T("When it woke up it counted you with the cart's own camera.", "Al despertar los contó con la cámara del propio carrito.")],
+      [T("3D", "3D"), T("Shows the cart inside out", "Enseña el carrito por dentro"), T("“Show them who you are”: the assembled cart and its interior, layer by layer.", "«Muéstrales quién eres»: el carrito armado y su interior, capa por capa.")],
+      [T("COMMANDS", "ÓRDENES"), T("Drives the cart by voice", "Manda al carrito por voz"), T("“Follow me”, “what do you see?”, “where is the extinguisher?”: the order reaches the Jetson.", "«Sígueme», «¿qué ves?», «¿dónde está el extintor?»: la orden llega a la Jetson.")],
+      [T("NARRATES", "NARRA"), T("Says what the cart sees", "Dice lo que ve el carrito"), T("Every new object or gesture becomes a sentence, spoken aloud.", "Cada objeto o gesto nuevo se vuelve una frase dicha en voz alta.")],
+    ].map(([n, h, t], k) => card(h, t, 1 + k * 0.5, n)).join("")}</div>` },
+
+  { sec: T("Inside", "Por dentro"), by: "Aether", title: T("How the cart <em>is built</em>", "Cómo está <em>hecho el carrito</em>"),
+    body: () => `<div class="cards c3 feat">${[
+      [T("BRAIN", "CEREBRO"), "Jetson Orin Nano Super", T("Runs vision with TensorRT: 16 frames per second, measured today.", "Corre la visión con TensorRT: 16 cuadros por segundo, medido hoy.")],
+      [T("EYES", "OJOS"), T("One 1080p camera", "Una cámara 1080p"), T("Objects, people, gestures and distance, all from the same image.", "Objetos, personas, gestos y distancia, todo de la misma imagen.")],
+      [T("MUSCLE", "MÚSCULO"), T("ESP32 + M0601 wheels", "ESP32 + ruedas M0601"), T("Real-time control over RS485; the Jetson sends speeds, the ESP32 drives.", "Control en tiempo real por RS485: la Jetson manda velocidades y el ESP32 maneja.")],
+      [T("TOWER", "TORRE"), T("Stacking tower", "Torre de apilado"), T("Lead screws, pusher and a hook: 6 fixtures per trip.", "Husillos, empujador y uña: 6 fixtures por viaje.")],
+      [T("SAFETY", "SEGURIDAD"), T("Stops on its own", "Se detiene solo"), T("Physical e-stop, and it brakes if it loses the camera or the connection.", "Paro de emergencia físico, y frena si pierde la cámara o la conexión.")],
+      [T("TRACEABILITY", "TRAZABILIDAD"), T("Logs every trip", "Registra cada viaje"), T("Each trip and each part is written down and never overwritten.", "Cada viaje y cada pieza quedan anotados y nunca se sobrescriben.")],
     ].map(([n, h, t], k) => card(h, t, 1 + k * 0.5, n)).join("")}</div>` },
 
   { sec: T("Live demo", "Demo en vivo"), by: "Aether", title: T("See it <em>right now</em>", "Véanlo <em>ahora mismo</em>"),

@@ -1171,11 +1171,20 @@ const PITCH = {
   es: {
     // Más de 40 se dice "más de 40": así toda frase posible ya está grabada en backend/tts_cache (sin internet).
     greet: (n) => `Buenas tardes. Soy Lumina, de Aether. ${n ? `Veo a ${n === 1 ? "una persona" : `${n > 40 ? "más de 40" : n} personas`} frente a mí. ${n === 1 ? "La cuento" : "Las cuento"} con la misma visión que utiliza nuestro carrito para detectar y contar piezas. ` : ""}Hoy les mostraremos cómo una tarea industrial que depende del trabajo manual puede automatizarse.`,
-    steps: [{ re: /(empecemos|comencemos|empieza|comienza|adelante)/, say: "Con gusto. Que comience Aether.", slides: true }],
+    // Mismas frases que la intro normal (ya grabadas en tts_cache): la flecha recorre armada → interior → láminas.
+    steps: [
+      { re: /(ens[eé][nñ]a|mu[eé]stra)\w*\b.*qui[eé]n eres/, say: "Soy el carrito. Así estoy armada.", holo: "armada" },
+      { re: /(mu[eé]stra|ens[eé][nñ]a|abre)\w*\b.*(interior|por dentro|adentro)/, say: "Te muestro el interior, capa por capa.", holo: "reveal" },
+      { re: /(empecemos|comencemos|empieza|comienza|adelante)/, say: "Con gusto. Que comience Aether.", slides: true },
+    ],
   },
   en: {
     greet: (n) => `Good afternoon. I'm Lumina, from Aether. ${n ? `I see ${n === 1 ? "one person" : `${n} people`} in front of me. I counted ${n === 1 ? "you" : "you all"} with the same vision our cart uses to count every part it carries. ` : ""}Today we will show you how a small factory can move and count every part without depending on the shift.`,
-    steps: [{ re: /(let'?s (start|begin)|go ahead)/, say: "With pleasure. Here is the team.", slides: true }],
+    steps: [
+      { re: /show\b.*who you are/, say: "I'm the cart. This is how I'm built.", holo: "armada" },
+      { re: /(show|open)\b.*(inside|interior)/, say: "Let me show you my interior, layer by layer.", holo: "reveal" },
+      { re: /(let'?s (start|begin)|go ahead)/, say: "With pleasure. Here is the team.", slides: true },
+    ],
   },
 }[introLang];
 if (introPitch) Object.assign(INTRO, PITCH);
@@ -1226,7 +1235,10 @@ function runIntroStep(step) {
   });
 }
 
-/** Diapositivas encima de todo. Mientras se ven, Lumina no escucha: habla el equipo. */
+/** Con las láminas abiertas (no durante el video) Lumina solo atiende y narra la demo de Vivo. */
+const laminasConVoz = () => !introVideoPlaying && slidesFrameEl.classList.contains("holo-frame--on");
+
+/** Diapositivas encima de todo. Mientras se ven, Lumina no conversa: habla el equipo (salvo la demo de Vivo). */
 function openSlides() {
   introRunning = true;
   slidesFrameEl.classList.add("holo-frame--on");
@@ -1267,8 +1279,8 @@ function showHolo(view) {
 /** Carga el modelo 3D y las diapositivas (invisibles, tapadas por la intro) mientras se espera el clic,
  * para que no compitan con el video ni causen un tirón justo cuando termina el logo. */
 function preloadIntroFrames() {
-  if (!introPitch && !holoFrameEl.getAttribute("src")) holoFrameEl.src = `/armado48.html?limpio=1&pose=armada&lang=${introLang}`;
-  if (!slidesFrameEl.getAttribute("src")) slidesFrameEl.src = `/${introPitch ? "pitch" : "slides"}.html?lang=${introLang}&v=5`;
+  if (!holoFrameEl.getAttribute("src")) holoFrameEl.src = `/armado48.html?limpio=1&pose=armada&lang=${introLang}`;
+  if (!slidesFrameEl.getAttribute("src")) slidesFrameEl.src = `/${introPitch ? "pitch" : "slides"}.html?lang=${introLang}&v=6`;
   holoFrameEl.hidden = false;
   slidesFrameEl.hidden = false;
 }
@@ -2600,7 +2612,7 @@ function sendVivo(orden) {
 
 function decirVivoSiguiente() {
   if (vivoHablando || !vivoCola.length) return;
-  if (mode === "script" || mode === "boot" || introRunning || conversationSubState !== "listening") {
+  if (mode === "script" || mode === "boot" || (introRunning && !laminasConVoz()) || conversationSubState !== "listening") {
     setTimeout(decirVivoSiguiente, 700);
     return;
   }
@@ -2663,12 +2675,19 @@ async function sondearVivo() {
 sondearVivo();
 
 function handleVoiceCommand(transcript) {
-  if (introRunning) return; // la música del video no debe contar como voz
+  if (introRunning && !laminasConVoz()) return; // la música del video no debe contar como voz
   if (Date.now() < luminaArmedUntil && !LUMINA_PATTERN.test(transcript) &&
       (START_WORD_PATTERN.test(transcript) || STOP_WORD_PATTERN.test(transcript))) {
     transcript = "Lumina " + transcript;
   }
   luminaArmedUntil = onlyLumina(transcript) ? Date.now() + LUMINA_ARMED_MS : 0;
+  if (introRunning) {
+    // Láminas abiertas: habla el equipo, pero la demo en vivo sí se manda por voz ("Lumina, activa Vivo", "sígueme", "¿qué ves?").
+    if (vivoDisponible && LUMINA_PATTERN.test(transcript) && heardStopCommand(transcript)) sendVivo({ accion: "stop" });
+    const orden = heardVivoCommand(transcript);
+    if (orden) sendVivo(orden);
+    return;
+  }
   if (introMode) {
     // En la presentación hay público hablando: solo cuenta lo que va dirigido a Lumina.
     if (!LUMINA_PATTERN.test(transcript)) return;

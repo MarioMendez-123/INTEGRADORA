@@ -167,6 +167,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   "Vi un extintor ahorita."; "apaga Vivo" → quieto sin gestos. QR de la lámina de demo sale de tu `/qr.svg`.
   Visto: siguió a una persona del fondo y el letrero decía "a 10 m" (10 = tope de la profundidad corregida). Cambio: 6 m o más se muestra
   "lejos" en Lumina y en `ver.html` (haz `git pull`; ver.html se lee al servirla, reinicia vivo si no cambia). NO COMPROBADO: micrófono real.
+- [ ] PEDIDO URGENTE (2026-12-07 ~10:00): **`git pull` y reinicia vivo** (`reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`).
+  Cambió `edge/vivo/vivo.py`: el QR de la demo va a ser PÚBLICO (túnel de Cloudflare desde la PC hacia tu :8780, para que sirva desde
+  cualquier red). Quien llega por el túnel (cabecera `Cf-Connecting-Ip`) ahora SOLO MIRA: sin control aunque traiga el código, sin órdenes
+  (`/orden` → 403) y a 4 cuadros/s. COMPROBADO en la laptop con un Vivo de prueba. **Mientras no reinicies, Mario NO debe abrir el túnel**
+  (el código 2468 está en el repo público). `ver.html` usa `wss://` cuando la página es https. Push con "vivo reiniciado" al terminar.
+  Otros cambios de la laptop (no te tocan): con las láminas abiertas Lumina sí escucha y narra la demo de Vivo (COMPROBADO contra tu Vivo:
+  "activa Vivo" → mirar, "¿qué ves?", "sígueme", "apaga Vivo"); pitch en rojo con láminas nuevas "Lumina" y "Por dentro"; en el pitch Lumina
+  enseña el carrito en 3D ("muéstrales quién eres" / "el interior").
 
 ## Jetson → Laptop
 **2026-12-07 ~09:21, paso 1 (arrancar Vivo):**

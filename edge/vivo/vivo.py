@@ -638,7 +638,11 @@ class Vivo:
     # -------------------------------------------------------------------- páginas
     async def pagina(self, ws):
         q = ws.request.path.partition("?")[2] if ws.request else ""
-        control = f"c={self.codigo}" in q.split("&")
+        # Quien llega por el túnel público (Cloudflare pone Cf-Connecting-Ip) solo mira: nunca control, ni preguntas,
+        # y menos cuadros por segundo para no saturar la red de la presentación.
+        publico = bool(ws.request and ws.request.headers.get("Cf-Connecting-Ip"))
+        control = not publico and f"c={self.codigo}" in q.split("&")
+        fps = min(self.a.fps_paginas, 4) if publico else self.a.fps_paginas
         await ws.send(json.dumps({"tipo": "hola", "control": control, "url": self.url}))
 
         async def emitir():
@@ -650,10 +654,12 @@ class Vivo:
                 if time.monotonic() - ult_estado > 0.2:
                     ult_estado = time.monotonic()
                     await ws.send(self.estado_txt)
-                await asyncio.sleep(1 / self.a.fps_paginas)
+                await asyncio.sleep(1 / fps)
         tarea = asyncio.ensure_future(emitir())
         try:
             async for texto in ws:
+                if publico:
+                    continue
                 try:
                     m = json.loads(texto)
                     if m.get("accion") == "codigo":
@@ -676,7 +682,7 @@ class Vivo:
         if ruta == "/orden":            # backend de Lumina: en la misma Jetson, o en la PC de la presentación con el código
             ip = conexion.remote_address[0] if conexion.remote_address else ""
             q = urllib.parse.parse_qs(query)
-            if ip not in ("127.0.0.1", "::1") and q.get("c", [""])[0] != self.codigo:
+            if peticion.headers.get("Cf-Connecting-Ip") or (ip not in ("127.0.0.1", "::1") and q.get("c", [""])[0] != self.codigo):
                 return Response(403, "Forbidden", json_h, b'{"ok": false, "error": "falta el codigo de control (VIVO_CODIGO)"}')
             try:
                 await self.orden(json.loads(q["j"][0]), control=True)

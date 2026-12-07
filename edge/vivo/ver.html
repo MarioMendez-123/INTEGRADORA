@@ -133,7 +133,7 @@ try { $("voz").checked = $("voz").checked || localStorage.getItem("vivo.voz") ==
 $("voz").onchange = () => { try { localStorage.setItem("vivo.voz", $("voz").checked ? "1" : "0"); } catch (e) {} };
 
 function conectar() {
-  ws = new WebSocket(`ws://${location.host}/ws${location.search}`);
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${location.search}`);
   ws.binaryType = "blob";
   ws.onmessage = async ev => {
     if (typeof ev.data !== "string") {

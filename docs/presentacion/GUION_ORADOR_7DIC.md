@@ -12,7 +12,9 @@ equipo); los que son estimación se dicen como estimación. Habla tú; Lumina ab
 | Tú | Lumina / pantalla |
 |---|---|
 | "Lumina." | Aparece, abre la cámara y cuenta a la gente: *"Buenas tardes. Soy Lumina, de Aether. Veo a N personas frente a mí. Las cuento con la misma visión que utiliza nuestro carrito para detectar y contar piezas. Hoy les mostraremos cómo una tarea industrial que depende del trabajo manual puede automatizarse."* |
-| "Lumina, empecemos." | *"Con gusto. Que comience Aether."* → láminas |
+| "Lumina, muéstrales quién eres." (o →) | *"Soy el carrito. Así estoy armada."* → el carrito en 3D |
+| "Lumina, muéstrales el interior." (o →) | *"Te muestro el interior, capa por capa."* |
+| "Lumina, empecemos." (o →) | *"Con gusto. Que comience Aether."* → láminas |
 
 ## 1. Portada (~25 s)
 "Somos Aether. Hicimos un carrito autónomo que mueve, cuenta y registra cada pieza, sin depender del turno. Somos seis:
@@ -37,7 +39,16 @@ sin internet. Juzga cada pieza con un modelo que entrenamos con fotos de nuestra
 reentrenar; mide distancias con una sola cámara —calibrada con cinta: a un metro marca 1.00—; obedece gestos; sigue a una
 persona; recuerda dónde vio cada cosa, y Lumina le da voz. Y todos pueden verlo desde su teléfono."
 
-## 3c. Demo en vivo (~2 min) — lámina nueva, con QR
+## 3c. Lumina (~30 s) — lámina nueva
+"Lumina es la voz del carrito: despierta con su nombre, el reconocimiento de voz corre en el propio equipo, los contó al entrar,
+les enseñó el carrito en 3D y, como van a ver, le manda órdenes al carrito y les dice lo que ve."
+
+## 3d. Por dentro (~30 s) — lámina nueva
+"El cerebro es una Jetson Orin Nano Super, que hoy corre la visión a 16 cuadros por segundo. Una sola cámara le da objetos,
+personas, gestos y distancia. El ESP32 maneja las ruedas M0601 en tiempo real por RS485. La torre lleva 6 fixtures por viaje,
+tiene paro de emergencia físico y frena si pierde la cámara o la conexión, y cada viaje queda registrado."
+
+## 3e. Demo en vivo (~2 min) — lámina nueva, con QR
 "Escaneen el QR: ven lo que ve el carrito." Luego, en voz alta:
 1. **"Lumina, activa Vivo"** → Lumina abre la cámara de la Jetson; "Te voy a mirar".
 2. **"Lumina, ¿qué ves?"** → describe a la gente y los objetos.

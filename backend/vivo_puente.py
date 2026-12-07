@@ -15,6 +15,7 @@ Se leen las variables en cada llamada (main.py carga backend/.env después de im
 No importa nada de edge/: son procesos y máquinas distintas.
 """
 import json
+from pathlib import Path
 import os
 import time
 import urllib.error
@@ -69,9 +70,27 @@ def vivo_estado():
             "ruedas_reales": bool((e.get("carrito") or {}).get("conectado"))}
 
 
+# scripts/lanzador/tunel_vivo.ps1 deja aquí la dirección pública (https://….trycloudflare.com) mientras el túnel está abierto.
+TUNEL_URL = Path(os.environ.get("LOCALAPPDATA", ".")) / "AetherPitch" / "tunel" / "url.txt"
+
+
 @router.get("/vivo/qr.svg")
 def vivo_qr():
-    """El QR de la página pública de Vivo (lo arma Vivo con la IP de la Jetson), para la lámina de la demo."""
+    """QR de la página pública de Vivo para la lámina de la demo: con túnel, la dirección pública (sirve desde cualquier red);
+    sin túnel, el de Vivo (solo la red local)."""
+    try:
+        publica = TUNEL_URL.read_text(encoding="ascii").strip()
+    except OSError:
+        publica = ""
+    if publica.startswith("https://"):
+        try:
+            import io
+            import segno
+            buf = io.BytesIO()
+            segno.make(publica, error="m").save(buf, kind="svg", scale=8, dark="#111", light="#fff")
+            return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+        except ImportError:
+            pass
     try:
         with urllib.request.urlopen(f"{_config()[0]}/qr.svg", timeout=2.0) as r:
             svg = r.read()
