@@ -173,3 +173,15 @@ en una salida real o lo que dijo Mario, con fecha.
 - COMPROBADO cámara "1080P Pro Stream" (uvc) en /dev/video0: 1280x720 MJPG ~30 fps.
 - `--exportar` (con YOLO_AUTOINSTALL=False): yolo11n-pose.engine COMPROBADO (628 s, poca memoria: TRT "out of memory" en tácticas); yolo11s y YOLOE en curso.
 - ESP32: NO aparece (/dev/ttyUSB0 ausente desde 19:25; 0 bytes aun suelto por USB). Sin él no hay FASE 2.
+**2026-12-06 20:57, VIVO CORRIENDO** en tmux `vivo`: `vivo.py --codigo 2468 --sin-ruedas --cada-lab 4 --cada-prof 3` (sin ESP32).
+- COMPROBADO `--exportar` terminó (código 0): yolo11n-pose.engine (628 s), yolo11s.engine (492 s), yoloe-11s-seg.engine con 22 clases (341 s). YOLOE SÍ funcionó.
+- COMPROBADO el log de vivo: `pose: yolo11n-pose.engine`, `coco: yolo11s.engine`, `lab: yoloe-11s-seg.engine`, `prof: Depth-Anything-V2-Metric-Indoor-Small-hf`.
+- ARREGLO: la profundidad fallaba (`Could not find DepthAnythingForDepthEstimation`): el venv tomaba el Pillow viejo del sistema (sin `Image.Resampling`).
+  Instalado pillow 11.3.0 en el venv; torch sin cambio.
+- COMPROBADO con defaults (cada-lab 3, cada-prof 2): 7.1-8.4 fps. Con `--cada-lab 4 --cada-prof 3`: 9.5-11.9 fps; ms pose 12-32, coco 19-85,
+  lab 46-59, prof 54-65. tegrastats: RAM 5424/7620 MB, swap 385 MB, CPU 81-93 % en los 6 núcleos @1728, GPU 49 %, 55 °C, 11.2 W.
+  El cuello es el CPU, no la GPU.
+- COMPROBADO por la IP 10.4.5.159: `/estado.json` responde, `:8781/stream.mjpg` da `--frame` JPEG, `/` 200, `/orden` sin código 403. ufw inactivo.
+- Detectó (sin validar con Mario): persona, silla, botella, laptop (coco); pizarrón, silla, extintor (lab). Fase 2 de visión NO hecha aún.
+- Ojo: Ctrl-C en tmux no cierra vivo.py (el hilo del MJPEG queda con el puerto 8781); hay que matar el proceso.
+- Simulador en tmux `simulador` (`--esp32 /dev/ttyUSB0 --host 0.0.0.0`), buscando ESP32; no hay ESP32 conectado.
