@@ -193,3 +193,7 @@ en una salida real o lo que dijo Mario, con fecha.
 - RIESGO para la fase de piso: sin corrección, un obstáculo a 0.5 m reales leería ~1.6 m (extrapolado, NO medido): el freno por profundidad
   (`D_ALTO`) actuaría mucho más tarde de lo que dice. Propuesta a Mario: aplicar la corrección en `Profundidad.__call__` (todo el mapa) y medir 0.5 m.
 - Visto: el seguimiento cambió el id de Mario (#55 → #75) cuando otra persona pasó junto a él.
+- 2026-12-06 ~21:3x CAMBIO aprobado por Mario ("sí, aplica corrección"): `cerebro.corregir_profundidad(prof, a, b)` (real = b/(1/modelo − a), tope 10 m) con prueba
+  en `_pruebas()`; `vivo.py` la aplica a TODO el mapa en `Profundidad.__call__` (personas, objetos y obstáculos). Perillas `--prof-a 0.1472 --prof-b 0.24`
+  (a=0, b=1 = sin corrección). COMPROBADO: `cerebro.py` → todas las pruebas pasaron; vivo reiniciado, log `prof: ... (corrección a=0.1472 b=0.24)`, 8.6-13.2 fps.
+  NO COMPROBADO aún contra cinta con la corrección puesta (Mario se movió durante la primera lectura).

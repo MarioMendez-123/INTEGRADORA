@@ -135,8 +135,9 @@ def _poner_clases(m, nombres):
 class Profundidad:
     """Depth Anything V2 métrico de interiores: metros por pixel. Entrada chica (múltiplos de 14) para ir rápido."""
 
-    def __init__(self, ancho: int = 448, alto: int = 252):
+    def __init__(self, ancho: int = 448, alto: int = 252, a: float = 0.0, b: float = 1.0):
         import torch
+        self.a_cal, self.b_cal = a, b
         from transformers import AutoModelForDepthEstimation
         self.torch, self.ancho, self.alto = torch, ancho, alto
         self.dev = "cuda" if torch.cuda.is_available() else "cpu"
@@ -152,7 +153,7 @@ class Profundidad:
         x = ((x - self.media) / self.desv).to(self.dtype)
         with t.inference_mode():
             d = self.m(pixel_values=x).predicted_depth[0]
-        return d.float().cpu().numpy()
+        return cb.corregir_profundidad(d.float().cpu().numpy(), self.a_cal, self.b_cal)
 
 
 def exportar(args):
@@ -192,7 +193,7 @@ class Vision(threading.Thread):
         cargas = [("pose", lambda: _yolo("yolo11n-pose", "pose"), True),
                   ("coco", lambda: _yolo("yolo11s", "detect"), not a.sin_coco),
                   ("lab", lambda: _yoloe(self.lab, a.lab_libre), not a.sin_lab),
-                  ("prof", lambda: (Profundidad(), REPO_PROF.split("/")[1]), not a.sin_profundidad)]
+                  ("prof", lambda: (Profundidad(a=a.prof_a, b=a.prof_b), REPO_PROF.split("/")[1] + f" (corrección a={a.prof_a} b={a.prof_b})"), not a.sin_profundidad)]
         m = {}
         for clave, f, usar in cargas:
             if not usar:
@@ -734,6 +735,8 @@ def main():
     ap.add_argument("--sin-coco", action="store_true")
     ap.add_argument("--sin-lab", action="store_true")
     ap.add_argument("--sin-profundidad", action="store_true")
+    ap.add_argument("--prof-a", type=float, default=0.1472, help="corrección de profundidad: real = b/(1/modelo - a); medida 6-dic")
+    ap.add_argument("--prof-b", type=float, default=0.24, help="(a=0 y b=1: sin corrección)")
     ap.add_argument("--sin-ruedas", action="store_true", help="no conectarse al simulador (solo ver)")
     ap.add_argument("--control", default="ws://127.0.0.1:8770/ws-control")
     ap.add_argument("--vmax", type=float, default=0.12, help="m/s al arrancar")

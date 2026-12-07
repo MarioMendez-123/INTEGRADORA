@@ -227,6 +227,16 @@ def obstaculo_en_camino(prof, ref_piso=None):
     return float(np.percentile(zona[mascara], 10)), lado
 
 
+def corregir_profundidad(prof, a: float, b: float, tope: float = 10.0):
+    """Pasa la profundidad del modelo a metros reales de ESTA cámara: real = b / (1/prof - a).
+    a y b salen de medir contra cinta (6-dic: 1 m -> 2.58, 2 m -> 3.77, 3 m -> 4.38 dieron a=0.1472, b=0.24).
+    Lo que el modelo pone a 1/a o más lejos sale como `tope`. a=0 y b=1 dejan el mapa igual."""
+    import numpy as np
+    d = np.asarray(prof, dtype=np.float32)
+    inv = 1.0 / np.maximum(d, 1e-3) - a
+    return np.where(inv > b / tope, b / np.maximum(inv, 1e-6), tope).astype(np.float32)
+
+
 def referencia_piso(prof):
     """Mediana por renglón del pasillo: se toma con el camino libre (botón 'calibrar piso')."""
     import numpy as np
@@ -585,6 +595,10 @@ def _pruebas():
 
     assert con_articulo("pinzas") == "unas pinzas" and con_articulo("silla") == "una silla" and con_articulo("multímetro") == "un multímetro"
     assert leer_objetos_lab("oscilloscope | osciloscopio  # x\n\n# nada\ndrill") == [("oscilloscope", "osciloscopio"), ("drill", "drill")]
+    import numpy as np
+    r = corregir_profundidad(np.array([[2.58, 3.77, 4.38, 7.0, 50.0]]), 0.1472, 0.24)[0]
+    assert abs(r[0] - 1.0) < 0.05 and abs(r[1] - 2.0) < 0.1 and abs(r[2] - 3.0) < 0.1 and r[3] == r[4] == 10.0
+    assert np.allclose(corregir_profundidad(np.array([[1.0, 3.0]]), 0.0, 1.0), [[1.0, 3.0]], atol=1e-5)
     print("cerebro: todas las pruebas pasaron")
 
 
