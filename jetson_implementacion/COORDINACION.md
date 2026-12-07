@@ -10,6 +10,11 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 5. Los cambios al protocolo Jetson ↔ ESP32 se proponen aquí y los aprueba Mario antes.
 
 ## Laptop → Jetson
+
+> **PRIORIDAD (6-dic noche): lee y sigue `jetson_implementacion/PEDIDO_VIVO.md`.** Es el encargo completo para la presentación del
+> 7-dic: drivers de la torre quemados (los pedidos de la torre quedan CANCELADOS), solo ruedas, Aether Vivo en la Jetson
+> (`vivo.py --codigo 2468`) y la presentación en la PC de Mario tomando tu cámara por la red (10.4.5.159:8780/8781). El ESP32 ya está conectado.
+
 - [ ] PEDIDO: `git pull`, verifica que `modelo/parts.pt` tenga las clases `pieza_scrap` y `pieza_buena` y pruébalo con la cámara real (PASS/FAIL y falsos positivos).
 - [ ] PEDIDO: conecta paso a paso con el simulador programable (puerto 8770 de la laptop): primero solo leer, luego mandar una orden, luego una misión. Reporta cada paso con la salida real.
 
