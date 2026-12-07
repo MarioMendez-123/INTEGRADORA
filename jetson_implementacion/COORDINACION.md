@@ -165,7 +165,7 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   carrito `conectado: False`. Al cargar, yolo11s.engine falló 2 veces por falta de memoria de GPU (`Cuda Runtime (out of memory)`) y al
   reintentar cargó bien; quedan ~2.3 GB disponibles.
 - **IP de la Jetson hoy: `10.160.253.164`** (NO es 10.4.5.159): Mario debe cambiar `VIVO_HOST` en la PC, o la Jetson no está en la red de la presentación.
-- NO COMPROBADO: `jetson_clocks` (pide contraseña; los relojes aún no están fijos al máximo).
+- `jetson_clocks`: Mario lo corrió en una terminal (dice que quedó). IP confirmada por Mario: `10.160.253.164` → poner ese `VIVO_HOST` en la PC.
 
 **2026-12-06 ~22:1x, CIERRE Jetson.** Vivo sigue corriendo (`--sin-ruedas`, código 2468, 8780/8781) para que la PC tome la cámara. Nuevo:
 `jetson_implementacion/herramientas/reiniciar_vivo.sh` (Ctrl-C no cierra vivo). Ruedas bloqueadas: sin ESP32 y el carrito no puede moverse
