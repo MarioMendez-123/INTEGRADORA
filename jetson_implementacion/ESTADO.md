@@ -272,3 +272,8 @@ en una salida real o lo que dijo Mario, con fecha.
   con este ESP32 (Mario no quiso por tiempo). `ver.html`: barra fija abajo (solo con código) con SÍGUEME / ALTO / Joystick (:8770/control).
   COMPROBADO: vivo reiniciado ~10:59 SIN `--sin-ruedas` (`reiniciar_vivo.sh --cada-lab 4 --cada-prof 3`), 11.4 fps; simulador puesto en `dual`
   por ws-control → `carrito: conectado, modo dual, paro_mv 2019, real True`; vmax de vivo 0.12 m/s. NO COMPROBADO: que el carrito siga bien.
+- (~11:10) Mario: "el joystick no me sigue" (no mueve). COMPROBADO: los mensajes del teléfono llegan (REARME → `EVT 0 REARMADO`, STOP → `DONE stop`).
+  Prueba directa por USB (simulador pausado): `VMAX 0.10`, `REARME`, `MAN 0.05 0.05` 1 s, `STOP` → `MOT 9 9 0` (el ESP32 pide 9 rpm) pero
+  `ODO ... 0.000 0.000` todo el tiempo: **ningún M0601 reporta giro**. Causa NO comprobada: sin 18 V en motores / relé K1, o el RS485
+  (GPIO16/17/4 → MAX485 → J3) no llega con este ESP32 nuevo. El firmware no avisa si un M0601 no contesta.
+  Simulador reiniciado (ahora con `python -u`, log en ~/simulador.log) y en `dual`; vivo reconectado (dual, paro 2006 mV).
