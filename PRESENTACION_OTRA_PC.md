@@ -4,6 +4,8 @@ Instrucciones para la Claude de la PC de la presentación (Windows). Mario te pa
 preguntar y deja abiertas las dos cosas**: la presentación (pitch con Lumina) en la pantalla principal y el video de simulación en
 la otra. Háblale en español. No hagas commit ni push desde esa PC.
 
+**Red (11:40):** la Jetson está en el hotspot "Redmi Note 13 Pro+ 5G" con IP **10.56.219.164**. Esta PC tiene que conectarse a ese mismo Wi-Fi.
+
 ## 0. El repo
 - La rama es **`jetson-agente`** (no `main`). Si el clon está en otra rama: `git fetch origin && git checkout jetson-agente && git pull`.
 - Confirma con `git log -1 --oneline` que estás en el commit de este archivo o uno más nuevo.
@@ -27,14 +29,14 @@ Crea `backend\.env` con exactamente esto:
 ```
 ELEVENLABS_VOICE_ID=U9TSK9KHMlMU2qkeXlQP
 AETHER_VOICE_MODEL=C:\aether-voz\vosk-model-small-es-0.42
-VIVO_HOST=10.160.253.164
+VIVO_HOST=10.56.219.164
 VIVO_CODIGO=2468
 ```
 - El ID de voz hace que Lumina use las frases ya grabadas en `backend\tts_cache\` (sin internet ni clave).
 - Las frases que no estén grabadas (por ejemplo la respuesta a "¿qué ves?") necesitan `ELEVENLABS_API_KEY`: si Mario quiere,
   que la escriba él a mano en ese `.env`. Nunca la pegues en el chat ni en un archivo del repo.
 - `VIVO_HOST` es la IP de la Jetson. Esta PC tiene que estar en la **misma red** que la Jetson. Compruébalo:
-  `curl -s -m 4 http://10.160.253.164:8780/estado.json` debe devolver un JSON con `"tipo": "estado"`. Si no contesta, pídele a
+  `curl -s -m 4 http://10.56.219.164:8780/estado.json` debe devolver un JSON con `"tipo": "estado"`. Si no contesta, pídele a
   Mario la IP actual de la Jetson (`hostname -I` en la Jetson) y cámbiala en `VIVO_HOST`.
 
 ## 4. Abrir las dos pantallas
