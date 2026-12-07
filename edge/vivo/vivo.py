@@ -6,6 +6,7 @@ Un solo proceso, dueño de la cámara:
   - profundidad métrica (Depth Anything V2 Metric Indoor Small) -> obstáculos sin sensores de distancia
   - memoria de objetos, odometría, comportamientos (cerebro.py) y frases de Lumina
   - página /ver para muchos dispositivos (QR) y control con código de 4 dígitos
+  - para Lumina (backend/vivo_puente.py): video con recuadros en :8781/stream.mjpg, /estado.json y /orden (solo local)
 
 Las ruedas se mueven por el mismo canal que el teléfono: ws://127.0.0.1:8770/ws-control del simulador
 (sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0). Ahí siguen los topes de velocidad, el relleno de MAN
@@ -24,10 +25,14 @@ import json
 import math
 import pathlib
 import random
+import re
 import socket
 import sys
 import threading
 import time
+import unicodedata
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cv2
 import numpy as np
@@ -175,7 +180,7 @@ class Vision(threading.Thread):
         super().__init__(daemon=True)
         self.cam, self.a = cam, args
         self.snap = {"id": 0, "t": 0.0, "t_proc": 0.0, "personas": [], "objs": [], "prof": None, "t_prof": 0.0}
-        self.jpeg, self.jpeg_n = None, 0
+        self.jpeg, self.jpeg_n, self.chico = None, 0, None
         self.modelos: dict[str, str] = {}
         self.ms: dict[str, float] = {}
         self.fps = 0.0
@@ -248,7 +253,7 @@ class Vision(threading.Thread):
             chico = cv2.resize(cuadro, (640, int(640 * h / w)))
             ok, buf = cv2.imencode(".jpg", chico, [cv2.IMWRITE_JPEG_QUALITY, 70])
             if ok:
-                self.jpeg, self.jpeg_n = buf.tobytes(), k
+                self.jpeg, self.jpeg_n, self.chico = buf.tobytes(), k, chico
             n_fps += 1
             if time.monotonic() - t_fps >= 1.0:
                 self.fps, n_fps, t_fps = round(n_fps / (time.monotonic() - t_fps), 1), 0, time.monotonic()
@@ -289,6 +294,91 @@ def _prof_en_caja(prof, caja) -> float | None:
     cx, cy, dx, dy = (x1 + x2) / 2, (y1 + y2) / 2, (x2 - x1) * 0.2, (y2 - y1) * 0.2
     zona = prof[max(0, int((cy - dy) * h)):max(1, int((cy + dy) * h)), max(0, int((cx - dx) * w)):max(1, int((cx + dx) * w))]
     return float(np.median(zona)) if zona.size else None
+
+
+# ---------------------------------------------------------------------------------------------- video anotado (MJPEG)
+ESQUELETO = [(5, 7), (7, 9), (6, 8), (8, 10), (5, 6), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (0, 5), (0, 6)]
+
+
+def _ascii(s: str) -> str:
+    """cv2.putText no dibuja acentos."""
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn").replace("ñ", "n")
+
+
+def anotar(img, snap, objetivo=None):
+    """Dibuja recuadros, etiquetas y esqueletos (coordenadas normalizadas) sobre img, en su lugar."""
+    h, w = img.shape[:2]
+
+    def caja(b, color, texto):
+        x1, y1, x2, y2 = int(b[0] * w), int(b[1] * h), int(b[2] * w), int(b[3] * h)
+        cv2.rectangle(img, (x1, y1), (x2, y2), color, 2)
+        (tw, th), _ = cv2.getTextSize(texto, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+        cv2.rectangle(img, (x1, max(0, y1 - th - 8)), (x1 + tw + 8, y1), color, -1)
+        cv2.putText(img, texto, (x1 + 4, max(th + 2, y1 - 5)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1, cv2.LINE_AA)
+    for o in snap["objs"]:
+        if o["c"] >= 0.35:
+            caja(o["b"], (59, 177, 255) if o["f"] == "lab" else (230, 214, 201), _ascii(f"{o['et']} {round(o['c'] * 100)}%"))
+    for p in snap["personas"]:
+        color = (132, 220, 61) if p["id"] == objetivo else (255, 209, 58)
+        caja(p["b"], color, f"persona #{p['id']}")
+        kp = p["kp"]
+        for a, b in ESQUELETO:
+            if kp[a][2] > 0.4 and kp[b][2] > 0.4:
+                cv2.line(img, (int(kp[a][0] * w), int(kp[a][1] * h)), (int(kp[b][0] * w), int(kp[b][1] * h)), color, 2, cv2.LINE_AA)
+
+
+class _MJPEG(BaseHTTPRequestHandler):
+    """GET /stream.mjpg: el video con los recuadros dibujados. Lo usa el modo cámara de Lumina (backend/vivo_puente.py)
+    para no abrir la cámara otra vez: la cámara es una sola y es de Vivo."""
+    vivo = None
+
+    def do_GET(self):
+        if self.path.split("?")[0] != "/stream.mjpg":
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=frame")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        ult = -1
+        try:
+            while True:
+                v = self.vivo.vision
+                if v.jpeg_n == ult or v.chico is None:
+                    time.sleep(0.02)
+                    continue
+                ult, img = v.jpeg_n, v.chico.copy()
+                anotar(img, v.snap, self.vivo.comp.objetivo)
+                ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                if ok:
+                    self.wfile.write(b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + buf.tobytes() + b"\r\n")
+                time.sleep(1 / 12)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    def log_message(self, *args):
+        pass
+
+
+def _plural(et: str, n: int) -> str:
+    if n == 1:
+        return cb.con_articulo(et)
+    p, _, resto = et.partition(" ")
+    p = p + ("s" if p[-1] in "aeiouáéíóú" else "es") if not p.endswith("s") else p
+    return f"{n} {p}" + (" " + resto if resto else "")
+
+
+def lo_que_veo(snap) -> str:
+    cuenta: dict[str, int] = {}
+    if snap["personas"]:
+        cuenta["persona"] = len(snap["personas"])
+    for o in snap["objs"]:
+        if o["c"] >= 0.4:
+            cuenta[o["et"]] = cuenta.get(o["et"], 0) + 1
+    if not cuenta:
+        return "Ahorita no veo nada que conozca."
+    cosas = [_plural(et, n) for et, n in cuenta.items()]
+    return "Veo " + (", ".join(cosas[:-1]) + " y " + cosas[-1] if len(cosas) > 1 else cosas[0]) + "."
 
 
 # ---------------------------------------------------------------------------------------------- el carrito
@@ -486,6 +576,9 @@ class Vivo:
         t, a = time.monotonic(), m.get("accion")
         if a == "pregunta":
             texto = str(m.get("texto", ""))[:200]
+            if re.search(r"\bque (ves|estas viendo|hay)\b", cb.sin_acentos(texto)):
+                self.nar.decir(t, lo_que_veo(self.vision.snap), urgente=True)
+                return
             et = self.mem.buscar(texto)
             self.nar.decir(t, self.mem.describir(et, time.time(), self.pose) if et else "Todavía no he visto eso.", urgente=True)
             return
@@ -572,10 +665,22 @@ class Vivo:
         finally:
             tarea.cancel()
 
-    def http(self, conexion, peticion):
+    async def http(self, conexion, peticion):
         if peticion.headers.get("Upgrade", "").lower() == "websocket":
             return None
-        ruta = peticion.path.split("?")[0]
+        ruta, _, query = peticion.path.partition("?")
+        json_h = Headers({"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"})
+        if ruta == "/estado.json":
+            return Response(200, "OK", json_h, self.estado_txt.encode())
+        if ruta == "/orden":                                  # solo desde la misma Jetson (el backend de Lumina)
+            ip = conexion.remote_address[0] if conexion.remote_address else ""
+            if ip not in ("127.0.0.1", "::1"):
+                return Response(403, "Forbidden", json_h, b'{"ok": false, "error": "solo local"}')
+            try:
+                await self.orden(json.loads(urllib.parse.parse_qs(query)["j"][0]), control=True)
+                return Response(200, "OK", json_h, b'{"ok": true}')
+            except Exception as ex:
+                return Response(400, "Bad Request", json_h, json.dumps({"ok": False, "error": f"{type(ex).__name__}: {ex}"}).encode())
         if ruta in ("/", "/ver"):
             return Response(200, "OK", Headers({"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}),
                             (AQUI / "ver.html").read_bytes())
@@ -593,6 +698,10 @@ class Vivo:
             pass
         self.cam.start()
         self.vision.start()
+        _MJPEG.vivo = self
+        mjpeg = ThreadingHTTPServer((self.a.host, self.a.puerto_mjpeg), _MJPEG)
+        mjpeg.daemon_threads = True
+        threading.Thread(target=mjpeg.serve_forever, daemon=True).start()
         async with serve(self.pagina, self.a.host, self.a.puerto, process_request=self.http, max_size=2 ** 20):
             print(f"[vivo] para ver (cualquier dispositivo):  {self.url}", flush=True)
             print(f"[vivo] para controlar:                   {self.url}?c={self.codigo}", flush=True)
@@ -630,6 +739,7 @@ def main():
     ap.add_argument("--vmax-tope", type=float, default=0.20, help="lo más que deja subir la página")
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--puerto", type=int, default=8780)
+    ap.add_argument("--puerto-mjpeg", type=int, default=8781, help="video con recuadros para el modo cámara de Lumina")
     ap.add_argument("--fps-paginas", type=float, default=12)
     ap.add_argument("--codigo", help="código de control (4 dígitos); si no, uno al azar")
     args = ap.parse_args()

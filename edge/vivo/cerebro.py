@@ -77,7 +77,7 @@ def con_articulo(et: str) -> str:
         return "unas " + et
     if p.endswith(("os", "es")) and len(p) > 3:
         return "unos " + et
-    fem = p.endswith("a") or p in ("impresora", "fuente", "banda", "mesa", "caja", "silla")
+    fem = p.endswith("a") or p in ("impresora", "fuente", "banda", "mesa", "caja", "silla", "laptop", "televisión")
     return ("una " if fem else "un ") + et
 
 

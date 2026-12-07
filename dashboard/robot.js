@@ -2499,6 +2499,74 @@ const LUMINA_ARMED_MS = 6000;
 let luminaArmedUntil = 0;
 const onlyLumina = (t) => LUMINA_PATTERN.test(t) && !t.replace(LUMINA_PATTERN, " ").replace(/[¿?¡!.,;:]/g, " ").trim();
 
+// ============================================================================
+// AETHER VIVO (edge/vivo en la Jetson): el carrito ve, recuerda y se mueve.
+// Si Vivo corre, Lumina le pasa estas órdenes de voz por el backend
+// (/vivo/orden) y dice en voz alta lo que Vivo narra (/vivo/estado). Sin Vivo,
+// nada de esto cambia el comportamiento de antes.
+// ============================================================================
+const VIVO_ORDENES = [
+  { re: /\b(s[ií]gueme|ven conmigo|s[ií]guelo|s[ií]guela)\b/i, orden: { accion: "modo", valor: "seguir" } },
+  { re: /\b(m[ií]rame|voltea|v[eé]me)\b/i, orden: { accion: "modo", valor: "mirar" } },
+  { re: /\b(explora|explorar|da una vuelta|pas[eé]ate)\b/i, orden: { accion: "modo", valor: "explorar" } },
+  { re: /\b(ronda|patrulla|recorrido)\b/i, orden: { accion: "modo", valor: "ronda" } },
+  { re: /\b(qu[eé]date|quiet[ao]|espera ah[ií]|no te muevas)\b/i, orden: { accion: "modo", valor: "quieto" } },
+];
+let vivoDisponible = false;
+let vivoUltimaFrase = null;
+const vivoCola = [];
+let vivoHablando = false;
+
+function heardVivoCommand(transcript) {
+  if (!vivoDisponible || !LUMINA_PATTERN.test(transcript)) return null;
+  const hit = VIVO_ORDENES.find(({ re }) => re.test(transcript));
+  if (hit) return hit.orden;
+  if (/\bd[oó]nde\b/i.test(transcript) || /\bqu[eé] (ves|est[aá]s viendo|hay)\b/i.test(transcript)) {
+    return { accion: "pregunta", texto: transcript };
+  }
+  return null;
+}
+
+function sendVivo(orden) {
+  fetch("/vivo/orden", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(orden) })
+    .then((r) => { if (!r.ok) console.warn("Aether Vivo rechazó la orden", orden, r.status); })
+    .catch((err) => console.warn("Aether Vivo no responde", err));
+}
+
+function decirVivoSiguiente() {
+  if (vivoHablando || !vivoCola.length) return;
+  if (mode === "script" || mode === "boot" || introRunning || conversationSubState !== "listening") {
+    setTimeout(decirVivoSiguiente, 700);
+    return;
+  }
+  vivoHablando = true;
+  const texto = vivoCola.shift();
+  const fin = () => { vivoHablando = false; decirVivoSiguiente(); };
+  speak(texto, { onend: fin }).catch(fin);
+}
+
+async function sondearVivo() {
+  try {
+    const e = await (await fetch("/vivo/estado", { cache: "no-store" })).json();
+    vivoDisponible = !!e.disponible;
+    const frases = (e.disponible && e.frases) || [];
+    if (frases.length) {
+      const ultima = Math.max(...frases.map((f) => f.id));
+      // La primera vez solo se toma la cuenta: no se repite lo que Vivo dijo antes de abrir esta página.
+      if (vivoUltimaFrase !== null) {
+        for (const f of frases) if (f.id > vivoUltimaFrase) vivoCola.push(f.texto);
+        vivoCola.splice(0, Math.max(0, vivoCola.length - 3)); // si se atrasa, solo las 3 más nuevas
+        decirVivoSiguiente();
+      }
+      vivoUltimaFrase = Math.max(vivoUltimaFrase ?? 0, ultima);
+    }
+  } catch (err) {
+    vivoDisponible = false;
+  }
+  setTimeout(sondearVivo, 1000);
+}
+sondearVivo();
+
 function handleVoiceCommand(transcript) {
   if (introRunning) return; // la música del video no debe contar como voz
   if (Date.now() < luminaArmedUntil && !LUMINA_PATTERN.test(transcript) &&
@@ -2557,6 +2625,15 @@ function handleVoiceCommand(transcript) {
 
   if (/\biniciar\b/i.test(transcript) && /\bpresentaci[oó]n\b/i.test(transcript)) {
     startPresentationFromVoice(transcript);
+    return;
+  }
+
+  // Aether Vivo: va antes de "inicia" para que "Lumina, inicia la ronda" sea la ronda y no la cámara.
+  // "Lumina, detente" además detiene al carrito (y sigue haciendo lo de siempre con la cámara).
+  if (vivoDisponible && heardStopCommand(transcript)) sendVivo({ accion: "stop" });
+  const vivoOrden = heardVivoCommand(transcript);
+  if (vivoOrden) {
+    sendVivo(vivoOrden);
     return;
   }
 

@@ -50,6 +50,14 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   COMPROBADO en la laptop (CPU, sin GPU): pruebas de `cerebro.py` pasan; con una foto como cámara y el simulador en modo sim, detecta
   2 personas con pose y una corbata, Lumina habla, modo mirar manda giro hacia la persona, sin código no se puede mover; página vista en
   PC y a 600 px. NO COMPROBADO: TensorRT, YOLOE, profundidad, cámara real, ruedas reales, odometría real. Orden y reglas en el prompt de Mario.
+- [ ] PEDIDO (2026-12-06, 2.º): **Lumina usa a Vivo**. `backend/vivo_puente.py` + 13 líneas en `backend/main.py`: si Vivo corre,
+  `/perception/stream` reenvía su video con recuadros (`:8781/stream.mjpg`) en vez de abrir la cámara; `/vivo/estado` y `/vivo/orden`
+  (solo modo, stop y pregunta). `dashboard/robot.js`: "Lumina, sígueme / mírame / explora / inicia la ronda / quieta / ¿dónde está…? /
+  ¿qué ves?" van a Vivo; "Lumina, detente" también para al carrito; Lumina dice en voz alta lo que Vivo narra. Guion del show:
+  `jetson_implementacion/GUION_DEMO_VIVO.md`. COMPROBADO en la laptop: backend + Vivo con una foto: `/vivo/estado` ok, pregunta y modo
+  responden `{"ok": true}`, órdenes no permitidas dan 400, `/perception/stream` entrega el video de Vivo con recuadros; pruebas del
+  backend 353 ok y 2 fallas en `/robot/ask` que ya fallaban antes (cambios locales de la laptop, no subidos). NO COMPROBADO: voz real
+  en el teléfono, en la Jetson.
 
 ## Jetson → Laptop
 **2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.

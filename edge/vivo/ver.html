@@ -122,7 +122,7 @@ const MODOS = [["quieto","Quieto"],["mirar","Mirar"],["seguir","Seguir"],["explo
 const COLOR_MODO = {quieto:"#3ad1ff", mirar:"#3ad1ff", seguir:"#3ddc84", explorar:"#a98bff", ronda:"#a98bff"};
 const ESQ = [[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16],[0,5],[0,6]];
 let ws, E = null, img = null, control = false, ultimaFrase = 0, dijo = 0, mirar = [0.5, 0.5], tMirar = 0;
-if (P.has("proyector")) { $("qr").style.display = "block"; $("voz").checked = true; }
+if (P.has("proyector")) $("qr").style.display = "block";   // la voz va en UN solo dispositivo (normalmente Lumina, robot.html)
 try { $("voz").checked = $("voz").checked || localStorage.getItem("vivo.voz") === "1"; } catch (e) {}
 $("voz").onchange = () => { try { localStorage.setItem("vivo.voz", $("voz").checked ? "1" : "0"); } catch (e) {} };
 
