@@ -202,3 +202,9 @@ en una salida real o lo que dijo Mario, con fecha.
 - COMPROBADO: real 0.5 m → 0.43-0.60 m (mediana 0.53); seguridad "obstáculo a 0.41-0.55 m: alto" en 10 de 12 lecturas
   (2 dijeron "despacio" a 0.55-0.57 m: el umbral de alto está justo ahí). Antes de corregir, 0.5 m se habría leído ~1.6 m.
 - NO COMPROBADO: 2 y 3 m con la corrección puesta; otros lugares/luz; objetos que no sean personas (caja) — eso va en la fase de piso.
+**2026-12-06 21:18-21:21, gestos con Mario a ~2 m (vivo `--sin-ruedas`, gestos sin mover ruedas):**
+- COMPROBADO una mano (1-2 s) → "Te veo. Activa los gestos para que pueda seguirte." (21:18:22).
+- COMPROBADO saludo → "¡Hola! Soy Lumina." (21:18:43).
+- Dos manos sostenidas "uno, dos" (~1 s) → NO detectado la 1.ª vez. Sostenidas 3 s → COMPROBADO "Me detengo." 9 veces (21:20:21-21:21:22;
+  se repite cada 3 s mientras siguen arriba). Para el show: decirle al público/Mario que sostenga las dos manos 2-3 s.
+- COMPROBADO sin gestos falsos en ~10 s quieto con los brazos abajo (una sola persona, una tanda corta: no es una tasa).

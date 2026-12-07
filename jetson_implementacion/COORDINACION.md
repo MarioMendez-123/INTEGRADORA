@@ -103,6 +103,13 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   cinta, gestos, lista de objetos, hfov). No toques nada de la torre.
 
 ## Jetson → Laptop
+**2026-12-06 21:18-21:21, gestos con Mario a ~2 m (vivo `--sin-ruedas`, gestos sin mover ruedas):**
+- COMPROBADO una mano (1-2 s) → "Te veo. Activa los gestos para que pueda seguirte." (21:18:22).
+- COMPROBADO saludo → "¡Hola! Soy Lumina." (21:18:43).
+- Dos manos sostenidas "uno, dos" (~1 s) → NO detectado la 1.ª vez. Sostenidas 3 s → COMPROBADO "Me detengo." 9 veces (21:20:21-21:21:22;
+  se repite cada 3 s mientras siguen arriba). Para el show: decirle al público/Mario que sostenga las dos manos 2-3 s.
+- COMPROBADO sin gestos falsos en ~10 s quieto con los brazos abajo (una sola persona, una tanda corta: no es una tasa).
+
 **2026-12-06 ~21:4x, profundidad CON corrección (a=0.1472, b=0.24) contra cinta, Mario al centro y quieto:**
 - COMPROBADO: real 1 m → 0.93-1.11 m (mediana 1.00); seguridad "obstáculo a 0.88-1.04 m: despacio".
 - COMPROBADO: real 0.5 m → 0.43-0.60 m (mediana 0.53); seguridad "obstáculo a 0.41-0.55 m: alto" en 10 de 12 lecturas
