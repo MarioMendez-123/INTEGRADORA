@@ -265,3 +265,6 @@ en una salida real o lo que dijo Mario, con fecha.
 - COMPROBADO: vivo reiniciado ~10:38 con `reiniciar_vivo.sh --sin-ruedas --cada-lab 4 --cada-prof 3`. Un `CUBLAS_STATUS_ALLOC_FAILED` al cargar
   (falta de memoria de GPU; Firefox ocupa ~1.5 GB) y se recuperó solo: `/estado.json` → 14.8 fps, pose/coco/lab/prof cargados, modo quieto.
 - Siguiente: prueba de ruedas (PUERTA: carrito levantado, paro en la mano) y luego quitar `--sin-ruedas` a vivo.
+- (~10:45) Mario: "no tengo tiempo de pruebas", pidió el joystick ya. Prueba de ruedas en el aire NO hecha con este ESP32.
+  COMPROBADO: simulador en tmux `simulador` (`sim/servidor.py --esp32 /dev/ttyUSB0 --host 0.0.0.0`, tiene abierto ttyUSB0); `/` y `/control` → 200
+  por 10.160.253.164:8770. Vivo sigue corriendo (13.4 fps) para el túnel de la PC.
