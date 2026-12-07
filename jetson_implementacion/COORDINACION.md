@@ -58,6 +58,11 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
   responden `{"ok": true}`, órdenes no permitidas dan 400, `/perception/stream` entrega el video de Vivo con recuadros; pruebas del
   backend 353 ok y 2 fallas en `/robot/ask` que ya fallaban antes (cambios locales de la laptop, no subidos). NO COMPROBADO: voz real
   en el teléfono, en la Jetson.
+- [ ] PEDIDO (2026-12-06, 3.º): **la presentación corre en la PC y toma la cámara de la Jetson.** `vivo.py`: `/orden` acepta peticiones
+  de otra máquina solo con `c=<código>`; el video (:8781) y `/estado.json` (:8780) ya escuchan en la red. En la PC: `backend/.env` con
+  `VIVO_HOST=<ip de la Jetson>` y `VIVO_CODIGO=<--codigo de vivo.py>`. En la Jetson solo corre `vivo.py` (y el simulador para las ruedas);
+  arráncalo con un código fijo (`--codigo 2468`) y dale a Mario la IP (`hostname -I`). COMPROBADO en la laptop simulando la Jetson por la
+  IP de red: estado por red, orden con código 200, sin código 403, video y conteo de personas desde Vivo. NO COMPROBADO: Jetson real.
 
 ## Jetson → Laptop
 **2026-12-06, PEDIDOS torre (5-dic y 6-dic): DETENIDO por un driver quemado.** Repo en `~/INTEGRADORA`, commit base `d8206e3`.

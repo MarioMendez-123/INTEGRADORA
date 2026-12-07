@@ -1,25 +1,47 @@
-"""Puente con Aether Vivo (edge/vivo, en la misma Jetson): la página de Lumina (robot.html) le pide cosas por voz
-y muestra su video, sin abrir la cámara otra vez. La cámara es una sola y, cuando Vivo corre, es de Vivo.
+"""Puente con Aether Vivo (edge/vivo, en la Jetson): la página de Lumina (robot.html) le pide cosas por voz y
+muestra su video, sin abrir otra cámara. Funciona con el backend en la misma Jetson o en la PC de la presentación.
 
-  GET  /vivo/estado  -> {"disponible": bool, "modo", "frases", "seg"}   (frases = lo que Lumina debe decir)
-  POST /vivo/orden   -> una orden de la lista de abajo; Vivo solo acepta /orden desde 127.0.0.1
-  abrir_stream_vivo() -> el MJPEG con recuadros de Vivo, o None si no corre (entonces /perception/stream usa la cámara)
+Configuración (variables de entorno o backend/.env):
+  VIVO_HOST=10.4.5.x       IP de la Jetson (sin esto: 127.0.0.1, el backend corre en la propia Jetson)
+  VIVO_CODIGO=2468         el --codigo de vivo.py; hace falta cuando el backend NO está en la Jetson
+  VIVO_URL / VIVO_MJPEG_URL  para cambiar los puertos 8780 / 8781 si hiciera falta
 
-Solo red local, sin importar nada de edge/ (son procesos distintos).
+  GET  /vivo/estado   -> {"disponible": bool, "modo", "frases", "seg"}   (frases = lo que Lumina debe decir)
+  POST /vivo/orden    -> solo modo, stop y pregunta
+  stream_vivo()       -> StreamingResponse con el MJPEG con recuadros de Vivo, o None si Vivo no contesta
+  contar_personas_vivo(s) -> (máximo de personas en s segundos, muestras), o None si Vivo no contesta
+
+Se leen las variables en cada llamada (main.py carga backend/.env después de importar este módulo).
+No importa nada de edge/: son procesos y máquinas distintas.
 """
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 
-VIVO_URL = os.environ.get("VIVO_URL", "http://127.0.0.1:8780")
-VIVO_MJPEG_URL = os.environ.get("VIVO_MJPEG_URL", "http://127.0.0.1:8781/stream.mjpg")
 MODOS = {"quieto", "mirar", "seguir", "explorar", "ronda"}
 
 router = APIRouter()
+
+
+def _config():
+    host = os.environ.get("VIVO_HOST", "").strip() or "127.0.0.1"
+    url = os.environ.get("VIVO_URL", "").strip() or f"http://{host}:8780"
+    mjpeg = os.environ.get("VIVO_MJPEG_URL", "").strip() or f"http://{host}:8781/stream.mjpg"
+    return url.rstrip("/"), mjpeg, os.environ.get("VIVO_CODIGO", "").strip()
+
+
+def _estado(timeout: float = 1.5) -> dict | None:
+    try:
+        with urllib.request.urlopen(_config()[0] + "/estado.json", timeout=timeout) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
 
 
 def _orden_valida(orden: dict) -> dict:
@@ -36,10 +58,8 @@ def _orden_valida(orden: dict) -> dict:
 
 @router.get("/vivo/estado")
 def vivo_estado():
-    try:
-        with urllib.request.urlopen(VIVO_URL + "/estado.json", timeout=0.8) as r:
-            e = json.loads(r.read())
-    except Exception:
+    e = _estado()
+    if e is None:
         return {"disponible": False}
     return {"disponible": True, "modo": e.get("modo"), "frases": e.get("frases", []), "seg": e.get("seg")}
 
@@ -47,8 +67,10 @@ def vivo_estado():
 @router.post("/vivo/orden")
 def vivo_orden(orden: dict):
     o = _orden_valida(orden)
+    url, _, codigo = _config()
+    q = "j=" + urllib.parse.quote(json.dumps(o)) + ("&c=" + urllib.parse.quote(codigo) if codigo else "")
     try:
-        with urllib.request.urlopen(VIVO_URL + "/orden?j=" + urllib.parse.quote(json.dumps(o)), timeout=2.0) as r:
+        with urllib.request.urlopen(f"{url}/orden?{q}", timeout=3.0) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as ex:
         raise HTTPException(status_code=ex.code, detail=ex.read().decode(errors="replace")) from ex
@@ -56,8 +78,28 @@ def vivo_orden(orden: dict):
         raise HTTPException(status_code=503, detail=f"Aether Vivo no responde: {ex}") from ex
 
 
-def abrir_stream_vivo():
+def stream_vivo():
     try:
-        return urllib.request.urlopen(VIVO_MJPEG_URL, timeout=1.5)
+        fuente = urllib.request.urlopen(_config()[1], timeout=2.0)
     except Exception:
         return None
+
+    def reenviar():
+        try:
+            while bloque := fuente.read(16384):
+                yield bloque
+        finally:
+            fuente.close()
+    return StreamingResponse(reenviar(), media_type="multipart/x-mixed-replace; boundary=frame")
+
+
+def contar_personas_vivo(segundos: float = 2.0):
+    """Máximo de personas que ve Vivo en ~segundos (una persona tapada en un cuadro sale en el siguiente)."""
+    fin, maximo, muestras = time.monotonic() + max(0.5, min(segundos, 5.0)), 0, 0
+    while time.monotonic() < fin:
+        e = _estado(timeout=1.0)
+        if e is None:
+            return None if muestras == 0 else (maximo, muestras)
+        maximo, muestras = max(maximo, len(e.get("personas", []))), muestras + 1
+        time.sleep(0.2)
+    return maximo, muestras

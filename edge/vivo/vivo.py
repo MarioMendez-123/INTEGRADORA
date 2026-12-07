@@ -672,12 +672,13 @@ class Vivo:
         json_h = Headers({"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"})
         if ruta == "/estado.json":
             return Response(200, "OK", json_h, self.estado_txt.encode())
-        if ruta == "/orden":                                  # solo desde la misma Jetson (el backend de Lumina)
+        if ruta == "/orden":            # backend de Lumina: en la misma Jetson, o en la PC de la presentación con el código
             ip = conexion.remote_address[0] if conexion.remote_address else ""
-            if ip not in ("127.0.0.1", "::1"):
-                return Response(403, "Forbidden", json_h, b'{"ok": false, "error": "solo local"}')
+            q = urllib.parse.parse_qs(query)
+            if ip not in ("127.0.0.1", "::1") and q.get("c", [""])[0] != self.codigo:
+                return Response(403, "Forbidden", json_h, b'{"ok": false, "error": "falta el codigo de control (VIVO_CODIGO)"}')
             try:
-                await self.orden(json.loads(urllib.parse.parse_qs(query)["j"][0]), control=True)
+                await self.orden(json.loads(q["j"][0]), control=True)
                 return Response(200, "OK", json_h, b'{"ok": true}')
             except Exception as ex:
                 return Response(400, "Bad Request", json_h, json.dumps({"ok": False, "error": f"{type(ex).__name__}: {ex}"}).encode())

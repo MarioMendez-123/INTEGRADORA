@@ -33,7 +33,7 @@ from agent_config import extend_meta_csp, line_agent_url, perception_agent_url
 from agent_routes import create_router as create_agent_router
 from cell_line import celda
 from cell_routes import router as cell_router
-from vivo_puente import abrir_stream_vivo, router as vivo_router
+from vivo_puente import router as vivo_router, stream_vivo
 from camera_publisher import CameraPublisher, camera_options as _camera_options
 from dataset_store import (
     CONFIANZA_MINIMA,
@@ -617,15 +617,9 @@ def perception_stream():
 
     Si Aether Vivo (edge/vivo) corre en esta máquina, la cámara es suya: se reenvía su video con recuadros.
     """
-    vivo = abrir_stream_vivo()
+    vivo = stream_vivo()
     if vivo is not None:
-        def reenviar():
-            try:
-                while bloque := vivo.read(16384):
-                    yield bloque
-            finally:
-                vivo.close()
-        return StreamingResponse(reenviar(), media_type="multipart/x-mixed-replace; boundary=frame")
+        return vivo
     try:
         _perception_publisher.subscribe()
     except RuntimeError as exc:
