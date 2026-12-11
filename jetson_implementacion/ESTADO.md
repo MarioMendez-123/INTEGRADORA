@@ -285,3 +285,7 @@ en una salida real o lo que dijo Mario, con fecha.
   **NO tiene `motor_control`**. El carrito no puede moverse con este ESP32 hasta cargarle el firmware. Se leyó con el simulador pausado
   (SIGSTOP/SIGCONT); el ESP32 se reinició varias veces. Por un error mío, el primer intento congeló unos segundos el simulador y mi terminal; ya
   reanudados. Commit 8b5ff54: izquierda = ID 1 (invertido), derecha = ID 2, compila (SUCCESS 11-dic); NO cargado a ningún ESP32 todavía.
+- 2026-12-11 ~13:50 Mario: paro apretado, luego REARME y joystick → no se movió. Mario dice que este ESP32 (el de 30 pines) ya se había probado.
+  COMPROBADO: servicios activos; `:8780/estado.json` → `carrito: conectado, dual, real True, paro_mv None`: el simulador no recibe ni un `PWR`
+  del ESP32, coherente con que tiene ESP-AT y no `motor_control` (causa del joystick sin efecto). Los MAC anotados no coinciden: el de 30 pines
+  del 27-nov era 20:9b:a9:89:0f:34; el conectado hoy es 08:b6:1f:4f:e6:cc. Carga de `motor_control` pendiente de autorización de Mario.
