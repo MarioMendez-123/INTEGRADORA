@@ -6,8 +6,8 @@
 (function (global) {
   const { trama } = global.AetherSim;
   const RPM = 2 * Math.PI / 60, R = 0.051, B = 0.259, DE = 4, PARO = 34, XSHUT = [32, 33, 15];
-  const SIGNO_DER = -1;   // 3-dic-2026: el M0601 derecho real gira al revés con +rpm (igual que main.cpp)
-  const ID_IZQ = 2, ID_DER = 1;   // 5-dic-2026: la izquierda es el ID 2 y la derecha el ID 1 (igual que main.cpp)
+  const SIGNO_IZQ = -1, SIGNO_DER = 1;   // 7-dic-2026: el M0601 ID 1 (ahora el izquierdo) gira al revés con +rpm (igual que main.cpp)
+  const ID_IZQ = 1, ID_DER = 2;   // 7-dic-2026: la izquierda es el ID 1 y la derecha el ID 2 (igual que main.cpp)
   const A_ACEL = 0.5, A_FRENO = 0.6;   // m/s²: rampa de las ruedas (igual que main.cpp, 4-dic-2026)
   const angDif = (a, b) => { let d = a - b; while (d > 180) d -= 360; while (d < -180) d += 360; return d; };
 
@@ -53,7 +53,7 @@
       for (let k = 0; k + 10 <= rx.length; k += 10) {
         const r = rx.slice(k, k + 10); if (global.AetherSim.crc8(r, 9) !== r[9]) continue;
         let v = (r[4] << 8) | r[5]; if (v & 0x8000) v -= 0x10000;
-        if (r[0] === ID_IZQ) this.rpmL = v; else if (r[0] === ID_DER) this.rpmR = SIGNO_DER * v;
+        if (r[0] === ID_IZQ) this.rpmL = SIGNO_IZQ * v; else if (r[0] === ID_DER) this.rpmR = SIGNO_DER * v;
       }
       this.sL += this.rpmL * RPM * R * dt; this.sR += this.rpmR * RPM * R * dt;
       this.leerUsb();
@@ -68,7 +68,8 @@
       frenar = frenar && this.vRampa[0] === 0 && this.vRampa[1] === 0;
       const rpm = v => Math.round(v / (R * RPM));
       this.objL = rpm(this.vRampa[0]); this.objR = rpm(this.vRampa[1]);
-      this.enviar(trama(ID_IZQ, 0x64, this.objL >> 8, this.objL, 0, 0, 0, frenar ? 0xFF : 0, 0));
+      const oI = SIGNO_IZQ * this.objL;
+      this.enviar(trama(ID_IZQ, 0x64, oI >> 8, oI, 0, 0, 0, frenar ? 0xFF : 0, 0));
       const oD = SIGNO_DER * this.objR;
       this.enviar(trama(ID_DER, 0x64, oD >> 8, oD, 0, 0, 0, frenar ? 0xFF : 0, 0));
       if (this.t - this.tOdo >= 0.1) { this.tOdo = this.t; const th = this.rumbo(); this.usb(`ODO ${Math.round(this.t * 1000)} ${this.sL.toFixed(4)} ${this.sR.toFixed(4)} ${th === null ? 'nan' : th.toFixed(2)} ${(this.rpmL * RPM * R).toFixed(3)} ${(this.rpmR * RPM * R).toFixed(3)}`); this.usb(`MOT ${this.objL} ${this.objR} ${frenar ? 1 : 0}`); }

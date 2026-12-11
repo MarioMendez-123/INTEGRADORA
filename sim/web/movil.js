@@ -131,7 +131,7 @@ const activas = new Set();
 function aplicarFallas() {
   sim.c.reiniciar();
   for (const [k, , , f] of FALLAS) if (activas.has(k) && f) f(sim.c);
-  sim.md.invertido = !activas.has('mismoLado');
+  sim.mi.invertido = !activas.has('mismoLado');   // 7-dic-2026: el invertido es el ID 1, el izquierdo
   sim.c.evaluar();
 }
 $('p-fallas').innerHTML = '<p>Activa una falla y mira qué pasa. Son errores reales de armado; cada una cambia los cables del circuito simulado.</p>' +

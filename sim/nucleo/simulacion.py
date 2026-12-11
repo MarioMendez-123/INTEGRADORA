@@ -60,9 +60,9 @@ class Simulacion:
         self.t = 0.0
         self.circuito = Circuito()
         self.carrito = Carrito()
-        self.motor_izq = M0601(2, "izquierdo")   # 5-dic-2026: en el carrito real la izquierda es el ID 2
-        self.motor_der = M0601(1, "derecho")
-        self.motor_der.invertido = True      # 3-dic-2026: así es el carrito real; el firmware lo compensa (SIGNO_DER)
+        self.motor_izq = M0601(1, "izquierdo")   # 7-dic-2026: en el carrito real la izquierda es el ID 1
+        self.motor_der = M0601(2, "derecho")
+        self.motor_izq.invertido = True      # 7-dic-2026: el ID 1 gira al revés; el firmware lo compensa (SIGNO_IZQ)
         self.sensores = Sensores(self)
         self.esp32 = Esp32Virtual(self.circuito, [self.motor_izq, self.motor_der], self.sensores)
         self.torre = Torre(self.circuito, self.esp32)

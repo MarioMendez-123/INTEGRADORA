@@ -610,7 +610,7 @@ class Servidor:
         elif a == "masa":
             sim.carrito.masa = float(m["valor"])
         elif a == "motor_invertido":
-            sim.motor_der.invertido = not bool(m["valor"])     # casilla = "un M0601 de cada lado": el firmware ya invierte el derecho (3-dic)
+            sim.motor_izq.invertido = not bool(m["valor"])     # casilla = "un M0601 de cada lado": el firmware ya invierte el ID 1, el izquierdo (7-dic)
         elif a == "reset_esp32":
             self.detener_firmware()
             if self.ref:

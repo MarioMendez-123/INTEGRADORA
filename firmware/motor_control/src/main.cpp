@@ -39,10 +39,10 @@ static const int XSHUT[3] = {32, 33, 15};          // frente, izquierdo, derecho
 static const float R_RUEDA = 0.051f, VIA = 0.259f;
 // 3-dic-2026, medido con las ruedas en el aire: con el mismo +rpm la izquierda avanza y la derecha retrocede
 // (los dos M0601 giran como si fueran del mismo lado). El signo del motor derecho se invierte aquí, al mandar y al leer.
-static const int SIGNO_DER = -1;
-// 5-dic-2026 (dicho por Mario: "estaban al revés"): la rueda izquierda es el ID 2 y la derecha el ID 1.
-// SIGNO_DER sigue con el lado derecho (depende de cómo va montado el motor, no de su ID).
-static const uint8_t ID_IZQ = 2, ID_DER = 1;
+// 7-dic-2026 (Mario, con el ESP32 nuevo: "izquierda es derecha y derecha es izquierda"; adelante ya iba bien):
+// la rueda izquierda es el ID 1 y la derecha el ID 2. El signo invertido se queda con el motor ID 1 (así adelante no cambia).
+static const int SIGNO_IZQ = -1, SIGNO_DER = 1;
+static const uint8_t ID_IZQ = 1, ID_DER = 2;
 static const float RPM_A_RADS = 2.0f * PI / 60.0f;
 static const float CICLO_S = 0.02f;                // 50 Hz: los M0601 sueltan la rueda si llegan menos tramas
 static const float LATIDO_MAX_S = 1.0f;
@@ -477,7 +477,7 @@ void loop() {
   objIzq = (int)lroundf(vRampaIzq / (R_RUEDA * RPM_A_RADS));
   objDer = (int)lroundf(vRampaDer / (R_RUEDA * RPM_A_RADS));
   int r;
-  if (intercambiar(ID_IZQ, objIzq, frenar, r)) rpmIzq = r;
+  if (intercambiar(ID_IZQ, SIGNO_IZQ * objIzq, frenar, r)) rpmIzq = SIGNO_IZQ * r;
   if (intercambiar(ID_DER, SIGNO_DER * objDer, frenar, r)) rpmDer = SIGNO_DER * r;
   sIzq += rpmIzq * RPM_A_RADS * R_RUEDA * dt;
   sDer += rpmDer * RPM_A_RADS * R_RUEDA * dt;
