@@ -304,3 +304,5 @@ en una salida real o lo que dijo Mario, con fecha.
   levanta) sí: llegan `ODO`/`PWR` (`paro_mv ~2030` = paro suelto; `bat_v 1.83` no es real), tras la basura de siempre al abrir el puerto.
   Volvió en `sim` y se puso en `dual` por ws-control → Vivo: `conectado, dual, paro_mv 1999, real True`. Causa de las 0 líneas: NO conocida
   (probable: el puerto se abrió mientras el ESP32 arrancaba junto con la Jetson). NO COMPROBADO aún: que el joystick mueva las ruedas ahora.
+- 2026-12-11 ~15:10 Mario: "ya funciona nuevamente" (el joystick mueve las ruedas tras reiniciar el simulador y ponerlo en `dual`). Pila nueva
+  sin medir (dicho por Mario: prueba breve). Se le ofreció que el simulador espere al ESP32 y se ponga solo en `dual` al arrancar: no pedido.
