@@ -279,3 +279,9 @@ en una salida real o lo que dijo Mario, con fecha.
   Simulador reiniciado (ahora con `python -u`, log en ~/simulador.log) y en `dual`; vivo reconectado (dual, paro 2006 mV).
 - 2026-12-11 13:26 COMPROBADO: modo de energía cambiado de MAXN_SUPER a **25W** (`nvpmodel -q` → `25W`, id 1; lo corrió Mario a pedido suyo).
   Servicios activos; Vivo 12.5 fps (antes 15.6 en MAXN_SUPER), modo quieto. IP 10.4.5.28. Para volver: `sudo nvpmodel -m 2`.
+- 2026-12-11 ~13:40 COMPROBADO (Mario pidió revisar si el ESP32 tiene el código correcto): el ESP32 en `/dev/ttyUSB0` es OTRO, **MAC 08:b6:1f:4f:e6:cc**
+  (ESP32-D0WD rev v1.1; no es 20:50:0d:4e:59:e4 del 7-dic). `esptool verify_flash 0x10000 firmware.bin` → "digest mismatch". Su tabla de
+  particiones es la de fábrica de ESP-AT (`at_customize`, `ota_0` en 0x100000) y en `ota_0` está `esp-at v2.3.0.0` (May 20 2022):
+  **NO tiene `motor_control`**. El carrito no puede moverse con este ESP32 hasta cargarle el firmware. Se leyó con el simulador pausado
+  (SIGSTOP/SIGCONT); el ESP32 se reinició varias veces. Por un error mío, el primer intento congeló unos segundos el simulador y mi terminal; ya
+  reanudados. Commit 8b5ff54: izquierda = ID 1 (invertido), derecha = ID 2, compila (SUCCESS 11-dic); NO cargado a ningún ESP32 todavía.
