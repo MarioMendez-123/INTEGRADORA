@@ -295,3 +295,6 @@ en una salida real o lo que dijo Mario, con fecha.
   El simulador perdió el puerto tras la carga: se reinició (SIGTERM, systemd lo levantó) y volvió en modo `sim`; puesto en `dual` por ws-control
   → Vivo: `conectado, dual, paro_mv 142, real True`. OJO: tras reiniciar el simulador queda en `sim` y el joystick no mueve el carrito real.
   NO COMPROBADO: que los M0601 contesten y giren con este ESP32 (el 7-dic, con otro ESP32, ODO se quedó en 0); sentido de giro con IDs nuevos.
+- 2026-12-11 ~14:10 Mario: "las ruedas ya se mueven" (con el joystick). COMPROBADO desde Vivo: `paro_mv 1949` (paro suelto), modo `dual`,
+  pose de odometría (0.104, 0.016, 0.139): los M0601 sí reportan giro con este ESP32 (el 7-dic, con el 20:50:0d:4e:59:e4, ODO se quedaba en 0).
+  NO COMPROBADO por Claude: sentido de cada rueda (adelante/atrás, izquierda/derecha); falta que Mario lo confirme.
