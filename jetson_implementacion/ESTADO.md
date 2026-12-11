@@ -277,3 +277,5 @@ en una salida real o lo que dijo Mario, con fecha.
   `ODO ... 0.000 0.000` todo el tiempo: **ningún M0601 reporta giro**. Causa NO comprobada: sin 18 V en motores / relé K1, o el RS485
   (GPIO16/17/4 → MAX485 → J3) no llega con este ESP32 nuevo. El firmware no avisa si un M0601 no contesta.
   Simulador reiniciado (ahora con `python -u`, log en ~/simulador.log) y en `dual`; vivo reconectado (dual, paro 2006 mV).
+- 2026-12-11 13:26 COMPROBADO: modo de energía cambiado de MAXN_SUPER a **25W** (`nvpmodel -q` → `25W`, id 1; lo corrió Mario a pedido suyo).
+  Servicios activos; Vivo 12.5 fps (antes 15.6 en MAXN_SUPER), modo quieto. IP 10.4.5.28. Para volver: `sudo nvpmodel -m 2`.
