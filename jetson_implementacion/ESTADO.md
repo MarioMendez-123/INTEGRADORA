@@ -298,3 +298,9 @@ en una salida real o lo que dijo Mario, con fecha.
 - 2026-12-11 ~14:10 Mario: "las ruedas ya se mueven" (con el joystick). COMPROBADO desde Vivo: `paro_mv 1949` (paro suelto), modo `dual`,
   pose de odometría (0.104, 0.016, 0.139): los M0601 sí reportan giro con este ESP32 (el 7-dic, con el 20:50:0d:4e:59:e4, ODO se quedaba en 0).
   NO COMPROBADO por Claude: sentido de cada rueda (adelante/atrás, izquierda/derecha); falta que Mario lo confirme.
+- 2026-12-11 ~15:00 La Jetson se apagó (se descargó la pila anterior; Mario cambió de pila). Mario: motores energizados y "se reacomodan",
+  pero el joystick no mueve. COMPROBADO: tras el arranque (14:52) el simulador tenía `/dev/ttyUSB0` abierto y estaba en `dual`, pero
+  `real.lineas = 0`: **ni una línea del ESP32 desde el arranque**. Un pulso RTS no lo arregló. Reiniciar el simulador (SIGTERM, systemd lo
+  levanta) sí: llegan `ODO`/`PWR` (`paro_mv ~2030` = paro suelto; `bat_v 1.83` no es real), tras la basura de siempre al abrir el puerto.
+  Volvió en `sim` y se puso en `dual` por ws-control → Vivo: `conectado, dual, paro_mv 1999, real True`. Causa de las 0 líneas: NO conocida
+  (probable: el puerto se abrió mientras el ESP32 arrancaba junto con la Jetson). NO COMPROBADO aún: que el joystick mueva las ruedas ahora.
