@@ -28,6 +28,9 @@ Si algo no responde, dice qué falta. No hace falta entrar al escritorio ni volv
 Direcciones fijas en la misma red: `http://mario-desktop.local:8780/?c=CÓDIGO` (Vivo; sin `?c=` solo se mira), `http://mario-desktop.local:8770/control` (joystick) y
 `https://mario-desktop.local:8443/robot.html` (Lumina). La celda de la Raspberry Pi es otro equipo y no se enciende con esto.
 
+**Si `.local` no abre** (pasa en la red de la universidad y en algunos hotspots): al terminar de encender, la bocina dice la IP dos veces, cifra
+por cifra. Escríbela en lugar de `mario-desktop.local`; lo demás de la dirección queda igual.
+
 **NO COMPROBADO en la Jetson** (10-dic): se probó en la PC la lógica del anuncio, no el arranque real. Los pasos de abajo siguen sirviendo a mano.
 
 ## 1. Encender (en este orden)
