@@ -11,6 +11,12 @@ No hay conexión directa entre las dos sesiones: el canal es este repo (rama `je
 
 ## Laptop → Jetson
 
+**2026-12-11 (laptop) — Arranque automático al energizar.** Pedido de Mario: conectar la Jetson y que todo arranque solo, sin entrar a nada.
+Se instala una vez: `bash jetson_implementacion/herramientas/autoarranque.sh instalar` (pide sudo; lo corre Mario en una terminal). Deja 4
+servicios de systemd: `aether-simulador` (8770), `aether-vivo` (8780/8781), `aether-servidor` (8443) y `aether-listo` (aviso por la bocina).
+Ya instalados, no abras lo mismo en tmux: usa `autoarranque.sh estado | reiniciar | parar`. La celda no se incluye (decisión de Mario).
+NO COMPROBADO en la Jetson: arranque tras quitar y poner la corriente, bocina, y que Vivo y el servidor quepan juntos en la memoria.
+
 **2026-12-07 ~11:50 (laptop) — URGENTE: seguir pierde a Mario aunque esté enfrente.** Causa: `Comportamiento._elegir` se amarraba al id de ByteTrack; si la detección parpadea, ByteTrack le da otro id a la misma persona y Vivo la daba por perdida. Arreglado en `edge/vivo/cerebro.py`: si el id desaparece, retoma a la persona que esté donde estaba (cx ±0.25, alto ±50 %). `python3 cerebro.py` pasa. **Haz `git pull` y reinicia vivo** (`reiniciar_vivo.sh --cada-lab 4 --cada-prof 3`), luego prueba "sígueme" con Mario caminando de lado a lado y reporta si ya no lo pierde.
 
 **2026-12-07 ~11:40 (laptop).** Te encontré en el hotspot "Redmi Note 13 Pro+ 5G": **10.56.219.164** (13.5 fps, dual, conectado). Cambié `VIVO_HOST` de la laptop y `PRESENTACION_OTRA_PC.md` a esa IP. No cambies de red sin avisar en push.

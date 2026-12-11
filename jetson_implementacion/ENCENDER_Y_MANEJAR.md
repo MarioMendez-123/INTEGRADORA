@@ -4,6 +4,32 @@ Probado el 2026-12-03: desde el teléfono, en modo "Simulación + ruedas reales"
 (visto por Mario, llantas en el aire). El simulador corre en la **Jetson**. El teléfono y la PC solo abren su página por Wi-Fi.
 El ESP32 real recibe las mismas órdenes que el carrito virtual, al mismo tiempo.
 
+## 0. Que arranque sola (una sola vez)
+
+En la Jetson, con internet, la cámara y una bocina conectadas (USB o monitor HDMI con audio: la Jetson no trae bocina):
+
+```bash
+cd ~/INTEGRADORA && git pull
+bash jetson_implementacion/herramientas/autoarranque.sh instalar
+```
+
+Pide la contraseña de `sudo` y el código de 4 dígitos para mover el carrito (Enter deja el de siempre). Desde entonces, al encender la Jetson arrancan solos el
+simulador con el joystick, Vivo y el servidor de Lumina, y la bocina dice **"Aether activado. Todo está encendido y el sistema está listo."**
+Si algo no responde, dice qué falta. No hace falta entrar al escritorio ni volver a bajar el repo: basta con darle corriente. Ninguna rueda se mueve al encender: hay que tocar SÍGUEME o elegir las ruedas reales.
+
+| Comando (`autoarranque.sh ...`) | Para qué |
+|---|---|
+| `estado` | Qué corre, qué falta y las direcciones |
+| `voz` | Probar la bocina |
+| `reiniciar` | Arrancar todo otra vez, con anuncio |
+| `parar` | Apagarlo hasta el siguiente encendido |
+| `quitar` | Que ya no arranque solo |
+
+Direcciones fijas en la misma red: `http://mario-desktop.local:8780/?c=CÓDIGO` (Vivo; sin `?c=` solo se mira), `http://mario-desktop.local:8770/control` (joystick) y
+`https://mario-desktop.local:8443/robot.html` (Lumina). La celda de la Raspberry Pi es otro equipo y no se enciende con esto.
+
+**NO COMPROBADO en la Jetson** (10-dic): se probó en la PC la lógica del anuncio, no el arranque real. Los pasos de abajo siguen sirviendo a mano.
+
 ## 1. Encender (en este orden)
 
 1. Carrito **levantado** (llantas en el aire) y el **paro apretado**.

@@ -35,6 +35,10 @@ direcciones() {
   for ip in $(hostname -I); do case "$ip" in *:*) ;; *) echo "    https://$ip:$PUERTO/robot.html" ;; esac; done
 }
 
+if systemctl is-active -q aether-servidor 2>/dev/null; then
+  echo "El servidor ya corre como servicio (autoarranque.sh). En el telefono abre:"; direcciones; exit 0
+fi
+
 if tmux has-session -t "$SESION" 2>/dev/null; then
   echo "El servidor ya corre (tmux '$SESION'). En el telefono abre:"; direcciones; exit 0
 fi
