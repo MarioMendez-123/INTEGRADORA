@@ -289,3 +289,9 @@ en una salida real o lo que dijo Mario, con fecha.
   COMPROBADO: servicios activos; `:8780/estado.json` → `carrito: conectado, dual, real True, paro_mv None`: el simulador no recibe ni un `PWR`
   del ESP32, coherente con que tiene ESP-AT y no `motor_control` (causa del joystick sin efecto). Los MAC anotados no coinciden: el de 30 pines
   del 27-nov era 20:9b:a9:89:0f:34; el conectado hoy es 08:b6:1f:4f:e6:cc. Carga de `motor_control` pendiente de autorización de Mario.
+- 2026-12-11 ~14:00 COMPROBADO (Mario: "ya apreté el paro, carga el programa"): `motor_control` (commit 8b5ff54: izq = ID 1 invertido, der = ID 2)
+  cargado al ESP32 08:b6:1f:4f:e6:cc con `--no-stub`, 115200 → "Hash of data verified" x4, SUCCESS. Lectura de 4 s: "ESP32 listo: sensores CON
+  FALLA, IMU ok", `EVT 0 FAULT paro`, ODO 26 / MOT 26 / RNG 13 / TWR 13 / PWR 6, `PWR 852 142` (paro apretado; batería 852 mV no es real).
+  El simulador perdió el puerto tras la carga: se reinició (SIGTERM, systemd lo levantó) y volvió en modo `sim`; puesto en `dual` por ws-control
+  → Vivo: `conectado, dual, paro_mv 142, real True`. OJO: tras reiniciar el simulador queda en `sim` y el joystick no mueve el carrito real.
+  NO COMPROBADO: que los M0601 contesten y giren con este ESP32 (el 7-dic, con otro ESP32, ODO se quedó en 0); sentido de giro con IDs nuevos.
