@@ -15,7 +15,7 @@ def _falta(monkeypatch, vivo=BIEN, caidos=(), red=True):
             return None
         return json.dumps(vivo).encode() if "estado.json" in url else b'{"status": "ok"}'
     monkeypatch.setattr(an, "pide", pide)
-    monkeypatch.setattr(an, "hay_red", lambda: red)
+    monkeypatch.setattr(an, "mi_ip", lambda: "10.0.0.5" if red else "")
     return an.revisar()
 
 
@@ -55,4 +55,15 @@ def test_carrito_apagado_no_espera_cinco_minutos(monkeypatch):
 
 
 def test_cada_frase_tiene_su_grabacion():
-    assert {p.stem for p in an.VOZ.glob("*.wav")} == set(an.FRASES)
+    assert set(an.VOZ.glob("*.wav")) == {an.archivo(c) for c in an.FRASES}
+
+
+def test_dice_la_ip_dos_veces(monkeypatch, tmp_path):
+    monkeypatch.setattr(an, "mi_ip", lambda: "10.56.219.164")
+    d = an.direccion()
+    assert "".join(d) == "direccion10.56.219.164repito10.56.219.164"
+    an.unir(["listo", *d], tmp_path / "a.wav")
+    with an.wave.open(str(tmp_path / "a.wav")) as w:
+        assert 12 < w.getnframes() / w.getframerate() < 30
+    monkeypatch.setattr(an, "mi_ip", lambda: "")
+    assert an.direccion() == []

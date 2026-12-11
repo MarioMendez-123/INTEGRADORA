@@ -10,15 +10,18 @@ responda todo anuncia que el sistema está listo.
   python3 anunciar.py --esperar-vision N   espera hasta N segundos a que la visión cargue
 """
 import json
+import os
 import pathlib
 import re
 import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
+import wave
 
 VOZ = pathlib.Path(__file__).resolve().parent / "voz"
 SIN_CERT = ssl._create_unverified_context()     # el certificado es propio y la petición no sale de la Jetson
@@ -34,6 +37,10 @@ FRASES = {               # cada una es voz/<clave>.wav; si cambias un texto hay 
     "camara": "La cámara no responde. Revisa su cable.",
     "ruedas": "Las ruedas no responden. Revisa que el carrito esté encendido.",
     "servidor": "El servidor de Lumina no arrancó.",
+    "direccion": "Mi dirección es:",
+    "repito": "Repito:",
+    ".": "punto", "0": "cero", "1": "uno", "2": "dos", "3": "tres", "4": "cuatro",
+    "5": "cinco", "6": "seis", "7": "siete", "8": "ocho", "9": "nueve",
 }
 
 
@@ -45,13 +52,15 @@ def pide(url):
         return None
 
 
-def hay_red():
+def mi_ip():
+    """La IP de la Jetson en la red, o "" si no hay."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         s.connect(("8.8.8.8", 9))        # no manda nada: solo pregunta por dónde saldría
-        return not s.getsockname()[0].startswith("127.")
+        ip = s.getsockname()[0]
+        return "" if ip.startswith("127.") else ip
     except OSError:
-        return False
+        return ""
     finally:
         s.close()
 
@@ -72,7 +81,7 @@ def revisar():
     """Lista de lo que falta, en el orden en que se dice. Vacía = todo listo."""
     e = estado_vivo()
     falta = []
-    if not hay_red():
+    if not mi_ip():
         falta.append("red")
     if pide("http://127.0.0.1:8770/control") is None:
         falta.append("simulador")
@@ -87,9 +96,30 @@ def revisar():
     return falta
 
 
-def sonar(clave):
+def archivo(clave):
+    return VOZ / f"{'punto' if clave == '.' else clave}.wav"
+
+
+def direccion():
+    """Claves para decir la IP dos veces, cifra por cifra: sirve cuando el teléfono no entiende mario-desktop.local."""
+    ip = mi_ip()
+    return ["direccion", *ip, "repito", *ip] if ip else []
+
+
+def unir(claves, destino):
+    """Pega las grabaciones en un solo WAV para que se oigan seguidas."""
+    with wave.open(str(destino), "wb") as sal:
+        for i, c in enumerate(claves):
+            with wave.open(str(archivo(c)), "rb") as ent:
+                if i == 0:
+                    sal.setparams(ent.getparams())
+                sal.writeframes(ent.readframes(ent.getnframes()))
+
+
+def sonar(claves):
     """Suena por la salida predeterminada; si no hay sesión de audio, prueba cada tarjeta. False = no hubo por dónde."""
-    wav = str(VOZ / f"{clave}.wav")
+    wav = str(pathlib.Path(tempfile.gettempdir()) / f"aether-anuncio-{os.getpid()}.wav")
+    unir(claves, wav)
     ordenes = [["paplay", wav]]
     try:
         lista = subprocess.run(["aplay", "-l"], capture_output=True, text=True, timeout=5).stdout
@@ -98,7 +128,7 @@ def sonar(clave):
         pass
     for o in ordenes:
         try:
-            if subprocess.run(o, capture_output=True, timeout=20).returncode == 0:
+            if subprocess.run(o, capture_output=True, timeout=90).returncode == 0:
                 return True
         except Exception:
             continue
@@ -107,10 +137,10 @@ def sonar(clave):
 
 def decir(claves):
     texto = " ".join(FRASES[c] for c in claves)
-    print(texto, flush=True)
+    print(texto, mi_ip(), flush=True)
     # También por las páginas abiertas: Lumina y Vivo leen en voz alta lo que Vivo narra.
     pide("http://127.0.0.1:8780/orden?" + urllib.parse.urlencode({"j": json.dumps({"accion": "decir", "texto": texto})}))
-    if not all([sonar(c) for c in claves]):
+    if not sonar(claves + direccion()):
         print("AVISO: no encontré bocina. Conecta una USB o un monitor HDMI con audio y prueba: autoarranque.sh voz", flush=True)
 
 
@@ -135,7 +165,7 @@ if __name__ == "__main__":
         f = revisar()
         print("Todo responde." if not f else "Falta: " + " ".join(FRASES[c] for c in f))
     elif a[:1] == ["--probar-voz"]:
-        sys.exit(0 if sonar("listo") else "No encontré bocina: conecta una USB o un monitor HDMI con audio.")
+        sys.exit(0 if sonar(["listo", *direccion()]) else "No encontré bocina: conecta una USB o un monitor HDMI con audio.")
     elif a[:1] == ["--esperar-vision"]:
         limite = time.monotonic() + float(a[1])
         while time.monotonic() < limite and not vision_lista(estado_vivo()):
