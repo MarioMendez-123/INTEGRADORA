@@ -246,7 +246,7 @@ def referencia_piso(prof):
 
 # ---------------------------------------------------------------------------------------------- seguridad
 def seguridad(edad_cuadro: float, edad_vision: float, tiene_prof: bool, obst_m: float | None,
-              persona_m: float | None) -> tuple[float, str]:
+              persona_m: float | None, d_alto: float = D_ALTO, d_lento: float = D_LENTO) -> tuple[float, str]:
     """Factor 0..1 para la velocidad de AVANCE (girar en su lugar sigue permitido si la cámara está viva) y el motivo.
     Factor -1 = alto total, ni girar."""
     if edad_cuadro > EDAD_MAX_CUADRO or edad_vision > EDAD_MAX_VISION:
@@ -257,10 +257,10 @@ def seguridad(edad_cuadro: float, edad_vision: float, tiene_prof: bool, obst_m: 
     for d, que in ((obst_m, "obstáculo"), (persona_m, "persona")):
         if d is None:
             continue
-        if d < D_ALTO:
+        if d < d_alto:
             return 0.0, f"{que} a {d:.2f} m: alto"
-        if d < D_LENTO:
-            g = 0.25 + 0.75 * (d - D_ALTO) / (D_LENTO - D_ALTO)
+        if d < d_lento:
+            g = 0.25 + 0.75 * (d - d_alto) / (d_lento - d_alto)
             if g < f:
                 f, motivo = g, f"{que} a {d:.2f} m: despacio"
     return f, motivo
@@ -364,7 +364,46 @@ class Narrador:
 
 
 # ---------------------------------------------------------------------------------------------- comportamientos
-MODOS = ("quieto", "mirar", "seguir", "explorar", "ronda")
+MODOS = ("quieto", "mirar", "seguir", "explorar", "ronda", "programa")
+
+# Programas autónomos (se arman en la página de Vivo). Un paso es un dict con "t" (tipo) y su valor:
+#   avanzar m | retroceder m (sin sensor trasero: máx. RETRO_MAX) | girar g (grados, + = izquierda) | esperar s
+#   decir x (texto) | seguir s (seguir a la persona s segundos) | estacion n (ir a la estación n de la ruta grabada)
+PASOS = ("avanzar", "retroceder", "girar", "esperar", "decir", "seguir", "estacion")
+RETRO_MAX = 0.6        # m por paso de reversa (no hay sensor atrás)
+V_RETRO = 0.08         # m/s en reversa
+T_PASO_MAX = 90.0      # s: un paso que tarda más se cancela (algo lo detiene)
+MAX_PASOS = 40
+
+
+def validar_programa(pasos) -> list[dict]:
+    """Revisa y recorta un programa que llega de la página. Lanza ValueError si algo no tiene sentido."""
+    if not isinstance(pasos, list) or not pasos:
+        raise ValueError("el programa está vacío")
+    if len(pasos) > MAX_PASOS:
+        raise ValueError(f"máximo {MAX_PASOS} pasos")
+    lim = {"avanzar": (0.05, 5.0), "retroceder": (0.05, RETRO_MAX), "girar": (-360.0, 360.0), "esperar": (0.5, 120.0),
+           "seguir": (2.0, 300.0), "estacion": (1, 50)}
+    out = []
+    for i, p in enumerate(pasos, 1):
+        t = p.get("t") if isinstance(p, dict) else None
+        if t not in PASOS:
+            raise ValueError(f"paso {i}: tipo desconocido")
+        if t == "decir":
+            x = str(p.get("v", "")).strip()[:200]
+            if not x:
+                raise ValueError(f"paso {i}: falta el texto")
+            out.append({"t": t, "v": x})
+            continue
+        try:
+            v = float(p.get("v"))
+        except (TypeError, ValueError):
+            raise ValueError(f"paso {i}: falta el número") from None
+        lo, hi = lim[t]
+        if not lo <= v <= hi or (t == "girar" and abs(v) < 2):
+            raise ValueError(f"paso {i}: {t} va de {lo} a {hi}")
+        out.append({"t": t, "v": int(v) if t == "estacion" else round(v, 2)})
+    return out
 
 
 class Comportamiento:
@@ -381,6 +420,16 @@ class Comportamiento:
         self.i_ruta = 0
         self._t_estacion = None
         self._t_bloq = None
+        self.d_seguir = 1.1            # m: al seguir, se acerca hasta aquí
+        self.prog: list[dict] = []
+        self.prog_nombre = ""
+        self.prog_repetir = False
+        self.i_prog = 0
+        self._ini = None               # (t, pose) al empezar el paso actual
+
+    def programa(self, pasos: list[dict], t: float, nombre: str = "", repetir: bool = False):
+        self.prog, self.prog_nombre, self.prog_repetir = validar_programa(pasos), nombre, repetir
+        self.cambiar("programa", t)
 
     def cambiar(self, modo: str, t: float, objetivo: int | None = None):
         if modo not in MODOS:
@@ -389,6 +438,7 @@ class Comportamiento:
         self._t_estacion = self._t_bloq = None
         if modo == "ronda":
             self.i_ruta = 0
+        self.i_prog, self._ini = 0, None
 
     def paso(self, t: float, personas: list[dict], seg: tuple[float, str], obst_m, lado_libre: int,
              tiene_prof: bool, pose, vistos_ahora: list[str]) -> tuple[float, float]:
@@ -408,7 +458,7 @@ class Comportamiento:
                 w = max(-W_MAX, min(W_MAX, -2.2 * err))
             if self.modo == "seguir":
                 d = p["dist"]
-                v = 0.0 if d < 0.95 else min(self.vmax, 0.45 * (d - 1.1)) if d > 1.1 else 0.0
+                v = min(self.vmax, 0.45 * (d - self.d_seguir)) if d > self.d_seguir else 0.0
                 if abs(err) > 0.3:
                     v *= 0.3
         elif self.modo == "explorar":
@@ -427,8 +477,15 @@ class Comportamiento:
             w = 0.25 * math.sin(t / 2.5)
         elif self.modo == "ronda":
             v, w = self._ronda(t, pose, f, vistos_ahora)
+        elif self.modo == "programa":
+            r = self._programa(t, personas, pose, f, vistos_ahora)
+            if r is None:
+                return 0.0, 0.0
+            v, w = r
+            if v < 0:                                  # reversa: la cámara no ve atrás, el factor no aplica; va lenta
+                return a_ruedas(max(v, -V_RETRO), w, self.vmax)
         v *= max(f, 0.0)
-        if f == 0.0 and self.modo in ("ronda", "explorar"):
+        if f == 0.0 and self.modo in ("ronda", "explorar", "programa"):
             if self._t_bloq is None:
                 self._t_bloq = t
             elif t - self._t_bloq > 2:
@@ -436,6 +493,92 @@ class Comportamiento:
         else:
             self._t_bloq = None
         return a_ruedas(v, w, self.vmax)
+
+    def _programa(self, t, personas, pose, f, vistos_ahora):
+        """(v, w) del paso actual, o None si el programa terminó o se canceló (entonces el modo queda en quieto)."""
+        if self.i_prog >= len(self.prog):
+            if self.prog_repetir and self.prog:
+                self.i_prog, self._ini = 0, None
+            else:
+                self.n.decir(t, "Terminé el programa.", urgente=True)
+                self.cambiar("quieto", t)
+                return None
+        p = self.prog[self.i_prog]
+        tipo, val = p["t"], p["v"]
+        if tipo in ("avanzar", "retroceder", "girar", "estacion") and pose is None:
+            self.n.decir(t, "Sin odometría no puedo hacer el programa.", urgente=True)
+            self.cambiar("quieto", t)
+            return None
+        if self._ini is None:
+            self._ini = (t, pose)
+            if tipo == "decir":
+                self.n.decir(t, val, urgente=True)
+        t0, p0 = self._ini
+        if t - t0 > max(T_PASO_MAX, val + 5 if tipo in ("esperar", "seguir") else 0):
+            self.n.decir(t, f"El paso {self.i_prog + 1} tardó demasiado. Cancelo el programa.", urgente=True)
+            self.cambiar("quieto", t)
+            return None
+        hecho = False
+        v = w = 0.0
+        if tipo == "decir":
+            hecho = True
+        elif tipo == "esperar":
+            hecho = t - t0 >= val
+        elif tipo == "seguir":
+            hecho = t - t0 >= val
+            if not hecho:
+                q = self._elegir(personas, t)
+                if q is not None:
+                    err = q["cx"] - 0.5
+                    if abs(err) > 0.08:
+                        w = max(-W_MAX, min(W_MAX, -2.2 * err))
+                    d = q["dist"]
+                    v = min(self.vmax, 0.45 * (d - self.d_seguir)) if d > self.d_seguir else 0.0
+                    if abs(err) > 0.3:
+                        v *= 0.3
+        elif tipo in ("avanzar", "retroceder"):
+            recorrido = math.hypot(pose[0] - p0[0], pose[1] - p0[1])
+            resto = val - recorrido
+            if resto <= 0.02:
+                hecho = True
+            else:
+                sig = 1.0 if tipo == "avanzar" else -1.0
+                v = sig * min(self.vmax, 0.5 * resto + 0.04)
+                w = max(-0.5, min(0.5, 1.5 * ang(p0[2] - pose[2])))      # mantener el rumbo del inicio del paso
+        elif tipo == "girar":
+            e = ang(p0[2] + math.radians(val) - pose[2]) if abs(val) <= 180 else None
+            if e is None:                                              # vueltas de más de 180°: en dos mitades
+                self.prog[self.i_prog:self.i_prog + 1] = [{"t": "girar", "v": val / 2}, {"t": "girar", "v": val / 2}]
+                self._ini = None
+                return 0.0, 0.0
+            if abs(e) < 0.05:
+                hecho = True
+            else:
+                w = max(-W_MAX, min(W_MAX, 1.5 * e))
+                w = math.copysign(max(abs(w), 0.25), w)
+        elif tipo == "estacion":
+            if not self.ruta or val > len(self.ruta):
+                self.n.decir(t, f"No tengo la estación {val}. Cancelo el programa.", urgente=True)
+                self.cambiar("quieto", t)
+                return None
+            gx, gy = self.ruta[val - 1]
+            dx, dy = gx - pose[0], gy - pose[1]
+            d = math.hypot(dx, dy)
+            if d < 0.12:
+                hecho = True
+                cosas = ", ".join(dict.fromkeys(vistos_ahora)) or "nada nuevo"
+                self.n.decir(t, f"Estación {val}. Veo: {cosas}.", urgente=True)
+            else:
+                e = ang(math.atan2(dy, dx) - pose[2])
+                if abs(e) > 0.35:
+                    v, w = 0.0, max(-W_MAX, min(W_MAX, 1.5 * e))
+                else:
+                    v, w = min(self.vmax, 0.5 * d + 0.05), 1.5 * e
+        if hecho:
+            self.i_prog += 1
+            self._ini = None
+            return 0.0, 0.0
+        return v, w
 
     def _elegir(self, personas, t):
         if not personas:
@@ -610,6 +753,31 @@ def _pruebas():
     r = corregir_profundidad(np.array([[2.58, 3.77, 4.38, 7.0, 50.0]]), 0.1472, 0.24)[0]
     assert abs(r[0] - 1.0) < 0.05 and abs(r[1] - 2.0) < 0.1 and abs(r[2] - 3.0) < 0.1 and r[3] == r[4] == 10.0
     assert np.allclose(corregir_profundidad(np.array([[1.0, 3.0]]), 0.0, 1.0), [[1.0, 3.0]], atol=1e-5)
+    # programa: avanzar 0.5 m, girar 90°, decir, retroceder 0.3 m, con un carrito ideal
+    try:
+        validar_programa([{"t": "retroceder", "v": 2}])
+        raise AssertionError("la reversa larga debió rechazarse")
+    except ValueError:
+        pass
+    c = Comportamiento(Narrador(pausa=0), vmax=0.15)
+    c.programa([{"t": "avanzar", "v": 0.5}, {"t": "girar", "v": 90}, {"t": "decir", "v": "listo"}, {"t": "retroceder", "v": 0.3}], 0.0)
+    x = y = th = 0.0
+    tt = 0.0
+    while c.modo == "programa" and tt < 60:
+        tt += 0.1
+        izq, der = c.paso(tt, [], libre, None, 1, True, (x, y, th), [])
+        v, w = (izq + der) / 2, (der - izq) / VIA
+        th += w * 0.1
+        x += v * math.cos(th) * 0.1
+        y += v * math.sin(th) * 0.1
+        assert max(abs(izq), abs(der)) <= 0.15 + 1e-9
+    assert c.modo == "quieto", c.modo
+    assert abs(th - math.pi / 2) < 0.08, th
+    assert abs(x - 0.5) < 0.06 and abs(y - (-0.3)) < 0.06, (x, y)
+    assert any(f["texto"] == "listo" for f in c.n.frases)
+    # con algo enfrente (factor 0) no avanza
+    c.programa([{"t": "avanzar", "v": 1.0}], 0.0)
+    assert c.paso(0.1, [], (0.0, "obstáculo a 0.40 m: alto"), 0.4, 1, True, (0.0, 0.0, 0.0), []) == (0.0, 0.0)
     print("cerebro: todas las pruebas pasaron")
 
 

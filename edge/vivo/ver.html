@@ -51,6 +51,35 @@ small{color:var(--tenue)}
 #mov .rueda{height:54px;border:1px solid var(--borde);border-radius:8px;position:relative;overflow:hidden}
 #mov .rueda i{position:absolute;left:0;right:0;background:var(--ok);transition:all .15s}
 #mov b{display:block;color:var(--texto);font-size:15px}
+.prog{display:grid;gap:12px;background:#0a0f16;border:1px solid var(--borde);border-radius:14px;padding:14px;margin-top:8px}
+.paleta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.paleta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.paleta button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;font-size:13.5px;min-height:62px;background:#111a26}
+.paleta button i{font-style:normal;font-size:22px;line-height:1}
+.paleta button:hover{border-color:var(--ojo)}
+#pasos{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:none;overflow:visible}
+#pasos li{display:grid;grid-template-columns:28px 26px minmax(0,1fr) auto;align-items:center;gap:6px 8px;background:var(--panel);border:1px solid var(--borde);border-left:4px solid var(--c,#3ad1ff);border-radius:12px;padding:8px 10px;font-size:15px}
+#pasos li.ahora{border-color:var(--ok);box-shadow:0 0 0 2px color-mix(in srgb,var(--ok) 35%,transparent)}
+#pasos li.hecho{opacity:.5}
+#pasos .num{width:28px;height:28px;border-radius:50%;background:#1b2636;display:grid;place-items:center;font-size:13px;color:var(--tenue);font-weight:700}
+#pasos .ico{font-size:20px;text-align:center}
+#pasos .nom{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pasos .val{grid-column:3/-1;display:flex;align-items:center;gap:6px;color:var(--tenue)}
+#pasos .val button{min-height:36px;min-width:40px;padding:0;font-size:18px}
+#pasos input{width:76px;text-align:center;padding:6px 8px;background:#0a0f16;border:1px solid #27364a;color:var(--texto);border-radius:8px;font:inherit}
+#pasos input.texto{flex:1;width:auto;text-align:left}
+#pasos .acc{display:flex;gap:4px}
+#pasos .acc button{min-height:32px;min-width:32px;padding:0 6px;font-size:14px}
+.vacio{color:var(--tenue);text-align:center;padding:16px;border:1px dashed var(--borde);border-radius:12px;background:transparent!important;display:block!important}
+.pie{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pie input[type=text]{flex:1;min-width:160px;background:#0a0f16;border:1px solid #27364a;color:var(--texto);border-radius:10px;padding:10px;font:inherit}
+#bPEjecutar{background:var(--ok);color:#03140b;border-color:transparent;font-weight:700;min-width:130px}
+#resumen{font-size:13px;color:var(--tenue)}
+#pEstado{display:none;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,transparent);border:1px solid var(--ok);color:var(--texto);font-size:14px}
+#guardados{display:flex;flex-wrap:wrap;gap:8px;max-height:none}
+#guardados li{border:1px solid var(--borde);border-radius:99px;padding:2px 4px 2px 12px;gap:6px;align-items:center;background:var(--panel)}
+#guardados li button{min-height:30px;padding:2px 10px;border-radius:99px;font-size:13px}
+.ayudag{font-size:13px;color:var(--tenue);margin:4px 0 0}
 #rapido{position:fixed;left:0;right:0;bottom:0;display:none;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(7,9,13,.94);border-top:1px solid var(--borde);z-index:8}
 #rapido button,#rapido a{flex:1;min-height:58px;font-size:18px;font-weight:700;border-radius:12px;display:grid;place-items:center;text-decoration:none}
 #bSigue{background:var(--ok);color:#03140b;border-color:transparent}
@@ -109,6 +138,27 @@ body.conrapido{padding-bottom:90px}
     <label><input type="checkbox" id="gestos"> Los gestos pueden moverme</label>
     <label>Velocidad <input type="range" id="vmax" min="0.05" max="0.20" step="0.01"> <span id="vmaxT"></span> m/s</label>
   </div>
+  <p class="ayudag">Gestos: <b>una mano arriba</b> (1 s) = te sigo · <b>las dos manos arriba</b> = alto · <b>saludar</b> = me presento.</p>
+  <h2 style="margin-top:14px">Distancia de seguridad</h2>
+  <div class="botones">
+    <label>Me detengo si algo está a <input type="number" id="dAlto" min="0.4" max="2" step="0.05" style="width:80px"> m</label>
+    <label>Te sigo a <input type="number" id="dSeguir" min="0.6" max="3" step="0.05" style="width:80px"> m</label>
+    <button id="bSeg">Guardar distancias</button>
+  </div>
+  <small>Entre la distancia de alto y 0.55 m más, avanza despacio. Ve con la cámara (no hay sensor atrás): la reversa va lenta y máximo 0.6 m.</small>
+  <h2 style="margin-top:16px">Programas autónomos</h2>
+  <div class="prog">
+    <div class="paleta" id="paleta"></div>
+    <ol id="pasos"></ol>
+    <div id="resumen"></div>
+    <div id="pEstado"></div>
+    <div class="pie">
+      <input type="text" id="pNombre" placeholder="Nombre del programa (para guardarlo)">
+      <label><input type="checkbox" id="pRepetir"> Repetir</label>
+      <button id="bPLimpiar">Limpiar</button><button id="bPGuardar">Guardar</button><button id="bPEjecutar">▶ Ejecutar</button>
+    </div>
+    <div><small>Guardados:</small><ul id="guardados"></ul></div>
+  </div>
   <div class="botones">
     <button data-a="ruedas_reales">Usar ruedas reales</button>
     <button data-a="calibrar_piso">Calibrar piso (camino libre)</button>
@@ -132,7 +182,7 @@ body.conrapido{padding-bottom:90px}
 const $ = id => document.getElementById(id);
 const P = new URLSearchParams(location.search);
 const MODOS = [["quieto","Quieto"],["mirar","Mirar"],["seguir","Seguir"],["explorar","Explorar"],["ronda","Ronda"]];
-const COLOR_MODO = {quieto:"#3ad1ff", mirar:"#3ad1ff", seguir:"#3ddc84", explorar:"#a98bff", ronda:"#a98bff"};
+const COLOR_MODO = {programa:"#3ddc84", quieto:"#3ad1ff", mirar:"#3ad1ff", seguir:"#3ddc84", explorar:"#a98bff", ronda:"#a98bff"};
 const ESQ = [[5,7],[7,9],[6,8],[8,10],[5,6],[5,11],[6,12],[11,12],[11,13],[13,15],[12,14],[14,16],[0,5],[0,6]];
 let ws, E = null, img = null, control = false, ultimaFrase = 0, dijo = 0, mirar = [0.5, 0.5], tMirar = 0;
 if (P.has("proyector")) $("qr").style.display = "block";   // la voz va en UN solo dispositivo (normalmente Lumina, robot.html)
@@ -200,6 +250,8 @@ function pintar() {
     if (document.activeElement !== $("vmax")) { $("vmax").value = E.vmax; }
     $("vmaxT").textContent = (+$("vmax").value).toFixed(2);
     $("gestos").checked = E.gestos_mueven;
+    if (E.ajustes && ![$("dAlto"), $("dSeguir")].includes(document.activeElement) && !editandoSeg) { $("dAlto").value = E.ajustes.d_alto; $("dSeguir").value = E.ajustes.d_seguir; }
+    pintarProg();
     $("modelos").textContent = "Modelos: " + Object.entries(E.modelos).map(([k, v]) => `${k}: ${v}`).join(" · ") + (E.piso ? " · piso calibrado" : " · piso SIN calibrar");
   }
   mapa();
@@ -279,6 +331,89 @@ const hace = s => s < 5 ? "ahorita" : s < 60 ? `hace ${s} s` : s < 3600 ? `hace 
 
 for (const [m, t] of MODOS) { const b = document.createElement("button"); b.textContent = t; b.dataset.m = m; b.onclick = () => enviar({ accion: "modo", valor: m }); $("modos").appendChild(b); }
 $("stop").onclick = () => enviar({ accion: "stop" });
+// ---------- distancias y programas
+let editandoSeg = false, pasos = [];
+$("dAlto").oninput = $("dSeguir").oninput = () => editandoSeg = true;
+$("bSeg").onclick = () => { enviar({ accion: "seguridad", d_alto: +$("dAlto").value, d_seguir: +$("dSeguir").value }); editandoSeg = false; };
+// tipo: [icono, nombre, unidad, valor por omisión, paso del +/-, mínimo, máximo, color]
+const TIPOS = {
+  avanzar:    ["⬆", "Avanzar", "m", 0.5, 0.1, 0.05, 5, "#3ad1ff"],
+  retroceder: ["⬇", "Retroceder", "m", 0.3, 0.1, 0.05, 0.6, "#ffb13b"],
+  izq:        ["↺", "Girar izquierda", "°", 90, 15, 2, 360, "#a98bff"],
+  der:        ["↻", "Girar derecha", "°", 90, 15, 2, 360, "#a98bff"],
+  esperar:    ["⌛", "Esperar", "s", 2, 1, 0.5, 120, "#7d8a9c"],
+  decir:      ["💬", "Decir", "", "Hola, soy Lumina", 0, 0, 0, "#3ddc84"],
+  seguir:     ["👣", "Seguirme", "s", 10, 5, 2, 300, "#3ddc84"],
+  estacion:   ["📍", "Ir a la estación", "n.º", 1, 1, 1, 50, "#ff7ab6"],
+};
+for (const [k, [ico, nom]] of Object.entries(TIPOS)) {
+  const b = document.createElement("button"); b.innerHTML = `<i>${ico}</i>${nom.replace("Girar a la ", "Girar ")}`;
+  b.onclick = () => { pasos.push({ k, v: TIPOS[k][3] }); dibujarPasos(); const l = $("pasos").lastElementChild; l && l.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+  $("paleta").appendChild(b);
+}
+// la página usa k (izq/der); Vivo recibe t y v (girar con signo: + izquierda)
+const aVivo = p => p.k === "izq" ? { t: "girar", v: +p.v } : p.k === "der" ? { t: "girar", v: -p.v } : { t: p.k, v: p.k === "decir" ? String(p.v) : +p.v };
+const deVivo = p => p.t === "girar" ? { k: p.v >= 0 ? "izq" : "der", v: Math.abs(p.v) } : { k: p.t, v: p.v };
+const txtPaso = p => { const q = deVivo(p), T = TIPOS[q.k]; return q.k === "decir" ? `Decir «${q.v}»` : `${T[1]} ${q.v} ${T[2]}`; };
+function dibujarPasos() {
+  const P = E && E.prog, corre = E && E.modo === "programa";
+  if (!pasos.length) { $("pasos").innerHTML = `<li class="vacio">Toca los botones de arriba para armar el programa, paso por paso.</li>`; }
+  else $("pasos").innerHTML = pasos.map((p, i) => { const [ico, nom, u, , st, mn, mx, c] = TIPOS[p.k];
+    const val = p.k === "decir" ? `<input class="texto" data-i="${i}" value="${esc(p.v)}" maxlength="200">`
+      : `<button data-menos="${i}" aria-label="menos">−</button><input type="number" data-i="${i}" value="${p.v}" step="${st}" min="${mn}" max="${mx}" inputmode="decimal"><button data-mas="${i}" aria-label="más">+</button> ${u}`;
+    return `<li style="--c:${c}"><span class="num">${i + 1}</span><span class="ico">${ico}</span><b class="nom">${nom}</b>
+      <span class="acc"><button data-sube="${i}" title="Subir" ${i ? "" : "disabled"}>↑</button><button data-baja="${i}" title="Bajar" ${i < pasos.length - 1 ? "" : "disabled"}>↓</button><button data-dup="${i}" title="Duplicar">⧉</button><button data-quita="${i}" title="Quitar">✕</button></span><span class="val">${val}</span></li>`; }).join("");
+  resumen();
+  marcarPaso.ult = null; marcarPaso();
+}
+function resumen() {
+  let m = 0, s = 0, g = 0;
+  for (const p of pasos) { const v = +p.v || 0;
+    if (p.k === "avanzar" || p.k === "retroceder") { m += v; s += v / Math.max(E ? E.vmax : 0.12, 0.05) + 1; }
+    else if (p.k === "izq" || p.k === "der") { g += v; s += v / 30 + 1; } else if (p.k === "esperar" || p.k === "seguir") s += v; else if (p.k === "decir") s += 2; }
+  $("resumen").textContent = pasos.length ? `${pasos.length} paso${pasos.length > 1 ? "s" : ""} · ${m.toFixed(2)} m de recorrido · ${Math.round(g)}° de giro · unos ${Math.round(s)} s` : "";
+}
+function marcarPaso() {          // solo cambia clases: no rehace la lista (si no, los botones y casillas no responden)
+  const P = E && E.prog, corre = E && E.modo === "programa", clave = corre ? P.nombre + ":" + P.i : "";
+  if (marcarPaso.ult === clave) return; marcarPaso.ult = clave;
+  $("pEstado").style.display = corre ? "block" : "none";
+  if (corre) $("pEstado").textContent = `▶ Ejecutando «${P.nombre || "sin nombre"}» — paso ${Math.min(P.i + 1, P.pasos.length)} de ${P.pasos.length}: ${P.pasos[P.i] ? txtPaso(P.pasos[P.i]) : "terminando"}${P.repetir ? " (se repite)" : ""}. ALTO lo detiene.`;
+  const mismo = corre && JSON.stringify(P.pasos) === JSON.stringify(pasos.map(aVivo));
+  [...$("pasos").children].forEach((li, i) => { li.classList.toggle("ahora", !!mismo && i === P.i); li.classList.toggle("hecho", !!mismo && i < P.i); });
+}
+$("pasos").addEventListener("input", e => { const i = e.target.dataset.i; if (i == null) return; pasos[+i].v = e.target.value; resumen(); });
+$("pasos").onclick = e => { const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+  const ajusta = (i, sg) => { const T = TIPOS[pasos[i].k]; pasos[i].v = Math.round(Math.min(T[6], Math.max(T[5], (+pasos[i].v || 0) + sg * T[4])) * 100) / 100; };
+  if (d.quita != null) pasos.splice(+d.quita, 1);
+  else if (d.dup != null) pasos.splice(+d.dup + 1, 0, { ...pasos[+d.dup] });
+  else if (d.sube != null && +d.sube > 0) { const i = +d.sube; [pasos[i - 1], pasos[i]] = [pasos[i], pasos[i - 1]]; }
+  else if (d.baja != null && +d.baja < pasos.length - 1) { const i = +d.baja; [pasos[i + 1], pasos[i]] = [pasos[i], pasos[i + 1]]; }
+  else if (d.mas != null) ajusta(+d.mas, 1);
+  else if (d.menos != null) ajusta(+d.menos, -1);
+  else return;
+  dibujarPasos(); };
+function revisar() {
+  if (!pasos.length) { aviso("Agrega pasos primero"); return null; }
+  for (const [i, p] of pasos.entries()) { const T = TIPOS[p.k];
+    if (p.k === "decir" ? !String(p.v).trim() : !(+p.v >= T[5] && +p.v <= T[6])) { aviso(`Paso ${i + 1} (${T[1]}): ${p.k === "decir" ? "escribe qué decir" : `va de ${T[5]} a ${T[6]} ${T[2]}`}`); return null; } }
+  return pasos.map(aVivo);
+}
+$("bPLimpiar").onclick = () => { if (!pasos.length || confirm("¿Borrar todos los pasos del editor?")) { pasos = []; $("pNombre").value = ""; dibujarPasos(); } };
+$("bPGuardar").onclick = () => { const v = revisar(); if (!v) return; if (!$("pNombre").value.trim()) return aviso("Ponle nombre para guardarlo"); enviar({ accion: "programa_guardar", nombre: $("pNombre").value.trim(), pasos: v }); };
+$("bPEjecutar").onclick = () => { const v = revisar(); if (!v) return;
+  if (confirm(`El carrito se va a mover solo (${pasos.length} pasos). ¿Camino libre y paro al alcance de tu mano?`)) enviar({ accion: "programa_ejecutar", nombre: $("pNombre").value.trim(), pasos: v, repetir: $("pRepetir").checked }); };
+function pintarProg() {
+  marcarPaso();
+  const clave = JSON.stringify(E.programas || {});
+  if (pintarProg.clave === clave) return; pintarProg.clave = clave;
+  const nombres = Object.keys(E.programas || {});
+  $("guardados").innerHTML = nombres.map(n => `<li><span>${esc(n)} · ${E.programas[n].length}</span><button data-carga="${esc(n)}">Abrir</button><button data-corre="${esc(n)}">▶</button><button data-borra="${esc(n)}">✕</button></li>`).join("") || "<li style='border-style:dashed'><span>ninguno todavía</span></li>";
+}
+$("guardados").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.carga) { pasos = E.programas[b.dataset.carga].map(deVivo); $("pNombre").value = b.dataset.carga; dibujarPasos(); }
+  else if (b.dataset.corre && confirm(`¿Ejecutar «${b.dataset.corre}»? El carrito se va a mover solo.`)) enviar({ accion: "programa_ejecutar", nombre: b.dataset.corre });
+  else if (b.dataset.borra && confirm(`¿Borrar «${b.dataset.borra}»?`)) enviar({ accion: "programa_borrar", nombre: b.dataset.borra }); };
+dibujarPasos();
 $("bAlto").onclick = () => enviar({ accion: "stop" });
 $("bSigue").onclick = () => { if (!E || !E.carrito || E.carrito.modo !== "dual") enviar({ accion: "ruedas_reales" }); enviar({ accion: "modo", valor: "seguir" }); };
 $("bJoy").href = `http://${location.hostname}:8770/control`;

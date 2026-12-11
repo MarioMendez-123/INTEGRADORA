@@ -396,7 +396,11 @@ class Vivo:
         self.odo = cb.Odometria(**self._leer("odo.json", {}))
         self.ref_piso = self._leer("piso.json", None)
         self.comp.ruta = [tuple(p) for p in self._leer("ruta.json", [])]
-        self.gestos_mueven = False
+        aj = self._leer("ajustes.json", {})
+        self.gestos_mueven = bool(aj.get("gestos_mueven", True))     # pedido de Mario 7-dic: gestos activos de inicio
+        self.d_alto = float(aj.get("d_alto", cb.D_ALTO))
+        self.comp.d_seguir = float(aj.get("d_seguir", self.comp.d_seguir))
+        self.programas = self._leer("programas.json", {})
         try:
             self.mem.de_json((DATOS / "memoria.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -421,6 +425,9 @@ class Vivo:
 
     def _guardar(self, nombre, valor):
         (DATOS / nombre).write_text(json.dumps(valor, ensure_ascii=False), encoding="utf-8")
+
+    def _guardar_ajustes(self):
+        self._guardar("ajustes.json", {"gestos_mueven": self.gestos_mueven, "d_alto": self.d_alto, "d_seguir": self.comp.d_seguir})
 
     # -------------------------------------------------------------------- canal con el simulador / ESP32
     async def canal_ruedas(self):
@@ -460,6 +467,12 @@ class Vivo:
             if not self.odo.rastro or math.hypot(s["x"] - self.odo.rastro[-1][0], s["y"] - self.odo.rastro[-1][1]) > 0.03:
                 self.odo.rastro.append((s["x"], s["y"]))
             self.pose = (s["x"], s["y"], s["th"])
+
+    async def _permitir(self):
+        """Devuelve el mando al piloto automático. Se marca aquí mismo: si se espera al siguiente estado del simulador,
+        el ciclo todavía ve el bloqueo viejo y regresa a quieto."""
+        await self._al_srv({"accion": "auto_permitir"})
+        self.srv["auto_bloqueado"] = False
 
     async def _al_srv(self, msg: dict):
         if self.ws_srv is not None:
@@ -514,7 +527,8 @@ class Vivo:
 
         obst, lado = cb.obstaculo_en_camino(prof, self.ref_piso) if tiene_prof else (None, 1)
         cerca = [p["dist"] for p in personas if 0.3 < p["cx"] < 0.7]
-        seg = cb.seguridad(t - self.cam.t, t - s["t_proc"], tiene_prof, obst, min(cerca) if cerca else None)
+        seg = cb.seguridad(t - self.cam.t, t - s["t_proc"], tiene_prof, obst, min(cerca) if cerca else None,
+                           self.d_alto, self.d_alto + 0.55)
 
         vistos = []
         if nuevo:
@@ -552,6 +566,8 @@ class Vivo:
             "pose": None if self.pose is None else [round(v, 3) for v in self.pose], "imu": self.odo.imu,
             "rastro": list(self.odo.rastro)[-300:], "ruta": self.comp.ruta, "i_ruta": self.comp.i_ruta,
             "piso": self.ref_piso is not None, "carrito": self.srv, "ruedas": [izq, der],
+            "ajustes": {"d_alto": self.d_alto, "d_seguir": self.comp.d_seguir}, "programas": self.programas,
+            "prog": {"nombre": self.comp.prog_nombre, "i": self.comp.i_prog, "pasos": self.comp.prog, "repetir": self.comp.prog_repetir},
             "frases": list(self.nar.frases)[-8:], "cam_edad": round(t - self.cam.t, 2) if self.cam.t else None,
         }, ensure_ascii=False)
 
@@ -563,7 +579,7 @@ class Vivo:
             self.nar.decir(t, "Me detengo.", urgente=True)
         elif g == "una_mano":
             if self.gestos_mueven:
-                await self._al_srv({"accion": "auto_permitir"})
+                await self._permitir()
                 self.comp.cambiar("seguir", t, objetivo=tid)
                 self.nar.decir(t, "¡Te sigo! Levanta las dos manos para que me detenga.", urgente=True)
             else:
@@ -587,8 +603,10 @@ class Vivo:
             raise PermissionError("solo con código de control")
         if a == "modo":
             v = m["valor"]
+            if v == "programa":
+                raise ValueError("los programas se arrancan con Ejecutar")
             if v != "quieto":
-                await self._al_srv({"accion": "auto_permitir"})
+                await self._permitir()
             self.comp.cambiar(v, t)
             self.nar.decir(t, {"quieto": "Me quedo quieta.", "mirar": "Te voy a mirar.", "seguir": "Te sigo.",
                                "explorar": "Voy a explorar.", "ronda": "Empiezo la ronda."}[v], urgente=True)
@@ -599,6 +617,26 @@ class Vivo:
             self.comp.vmax = max(0.05, min(self.a.vmax_tope, float(m["valor"])))
         elif a == "gestos":
             self.gestos_mueven = bool(m["valor"])
+            self._guardar_ajustes()
+        elif a == "seguridad":
+            self.d_alto = max(0.4, min(2.0, float(m["d_alto"])))
+            self.comp.d_seguir = max(self.d_alto + 0.2, min(3.0, float(m["d_seguir"])))
+            self._guardar_ajustes()
+            self.nar.decir(t, f"Me detengo a {self.d_alto:.1f} metros de lo que tenga enfrente y te sigo a {self.comp.d_seguir:.1f}.", urgente=True)
+        elif a == "programa_guardar":
+            nombre = str(m.get("nombre", "")).strip()[:40]
+            if not nombre:
+                raise ValueError("ponle nombre al programa")
+            self.programas[nombre] = cb.validar_programa(m.get("pasos"))
+            self._guardar("programas.json", self.programas)
+        elif a == "programa_borrar":
+            self.programas.pop(str(m.get("nombre", "")), None)
+            self._guardar("programas.json", self.programas)
+        elif a == "programa_ejecutar":
+            pasos = m.get("pasos") or self.programas.get(str(m.get("nombre", "")))
+            await self._permitir()
+            self.comp.programa(pasos, t, str(m.get("nombre", ""))[:40], bool(m.get("repetir")))
+            self.nar.decir(t, f"Empiezo el programa {self.comp.prog_nombre}.".replace("  ", " ").replace(" .", "."), urgente=True)
         elif a == "calibrar_piso":
             s = self.vision.snap
             if s["prof"] is None:
